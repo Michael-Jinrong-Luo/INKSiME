@@ -188,6 +188,89 @@ function tagRelations(tag) {
   return { center: { kind: 'tag', id: t, title: `#${t}`, day: '', rec: null }, items };
 }
 
+/* ---------- 滑块皮肤 ----------
+   原生 input 留着（可点、可键盘、可读屏），只是把外观交给一层自己画的轨道与拇指：
+   墨色填充、朱砂拇指、拖动时的晕染与扫光，全部由 CSS 变量 --p（0–100）驱动。 */
+const GX_SKINS = new WeakMap();
+
+function gxSkinRange(input) {
+  if (!input || GX_SKINS.has(input)) return GX_SKINS.get(input);
+  const wrap = document.createElement('span');
+  wrap.className = 'gx-range';
+  const parent = input.parentNode;
+  parent.insertBefore(wrap, input);
+  wrap.appendChild(input);
+
+  const track = document.createElement('i');
+  track.className = 'gx-range-track';
+  const fill = document.createElement('i');
+  fill.className = 'gx-range-fill';
+  const ink = document.createElement('i');
+  ink.className = 'gx-range-ink';
+  track.appendChild(fill);
+  track.appendChild(ink);
+
+  const thumb = document.createElement('i');
+  thumb.className = 'gx-range-thumb';
+  wrap.appendChild(track);
+  wrap.appendChild(thumb);
+
+  const step = Number(input.dataset.ticks || 0);
+  let ticks = [];
+  if (step > 0) {
+    const box = document.createElement('i');
+    box.className = 'gx-range-ticks';
+    const min0 = Number(input.min || 0);
+    const max0 = Number(input.max || 100);
+    for (let v = min0; v <= max0 + 1e-6; v += step) {
+      const t = document.createElement('i');
+      t.style.left = `${((v - min0) / (max0 - min0 || 1)) * 100}%`;
+      box.appendChild(t);
+    }
+    wrap.appendChild(box);
+    ticks = [...box.children];
+  }
+
+  const sync = () => {
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 100);
+    const v = Number(input.value);
+    const p = max > min ? (v - min) / (max - min) : 0;
+    wrap.style.setProperty('--p', String(Number((p * 100).toFixed(2))));
+    // 刻度条只在「按步长」的滑块上有，读到当前这一步就让它亮一下
+    if (ticks.length) {
+      const i = Math.round((v - min) / step);
+      const t = ticks[Math.max(0, Math.min(ticks.length - 1, i))];
+      ticks.forEach((x) => x.classList.remove('on'));
+      t.classList.add('on');
+    }
+  };
+
+  let tickT = 0;
+  const tickFade = () => {
+    clearTimeout(tickT);
+    tickT = setTimeout(() => ticks.forEach((x) => x.classList.remove('on')), 420);
+  };
+
+  input.addEventListener('input', () => { sync(); tickFade(); });
+  input.addEventListener('pointerdown', () => wrap.classList.add('is-drag'));
+  input.addEventListener('keydown', () => { sync(); tickFade(); });
+  const stop = () => wrap.classList.remove('is-drag');
+  window.addEventListener('pointerup', stop, true);
+  window.addEventListener('pointercancel', stop, true);
+  input.addEventListener('blur', stop);
+
+  sync();
+  const api = { sync };
+  GX_SKINS.set(input, api);
+  return api;
+}
+
+function gxSyncRange(input) {
+  const api = input && GX_SKINS.get(input);
+  if (api) api.sync();
+}
+
 /** 以某条记录为中心，算出全部相关项（带强度与理由），已按强弱排序。 */
 export function relationsOf(kind, id) {
   if (kind === 'tag') return tagRelations(id);
@@ -426,7 +509,7 @@ export function renderGraph(ctx) {
           </div>
           <div class="gx-dock-row">
             <span class="gx-dock-k">上限</span>
-            <input type="range" id="gxLimit" min="4" max="26" step="1" value="${gx.limit}" aria-label="连接上限">
+            <input type="range" id="gxLimit" min="4" max="26" step="1" value="${gx.limit}" data-ticks="2" aria-label="连接上限">
             <b id="gxLimN" class="mono">${gx.limit}</b>
           </div>
           <div class="gx-dock-chips">
@@ -437,7 +520,7 @@ export function renderGraph(ctx) {
           </div>
         </section>
 
-        <section class="gx-deck" id="gxDeck" aria-label="功能卡片">
+        <section class="gx-deck" id="gxDeck" tabindex="0" aria-label="功能卡片（← → 翻卡）">
           <header class="gx-deck-head">
             <b id="gxDeckT">这张纸</b>
             <span class="gx-deck-n mono" id="gxDeckN">1 / 12</span>
@@ -620,6 +703,8 @@ function mountGraph(root, ctx, firstData) {
   const qEl = root.querySelector('#gxQ');
   const dropEl = root.querySelector('#gxDrop');
   const nilEl = root.querySelector('#gxNil');
+  // 所有滑块换成自绘的轨道 + 拇指（原生 input 仍然在上面，负责点击与键盘）
+  root.querySelectorAll('.gx-workspace input[type="range"]').forEach((el) => gxSkinRange(el));
 
   const st = {
     W: 0, H: 0, R: 0,
@@ -1553,6 +1638,14 @@ function mountGraph(root, ctx, firstData) {
     setCard(cardAt + dir);
   }, { passive: false });
 
+  deckEl?.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); e.stopPropagation(); setCard(cardAt + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); e.stopPropagation(); setCard(cardAt - 1); }
+    else if (k === 'Home') { e.preventDefault(); e.stopPropagation(); setCard(0); }
+    else if (k === 'End') { e.preventDefault(); e.stopPropagation(); setCard(cards.length - 1); }
+  });
+
   root.querySelector('#gxDeckPrev')?.addEventListener('click', () => setCard(cardAt - 1));
   root.querySelector('#gxDeckNext')?.addEventListener('click', () => setCard(cardAt + 1));
   /* 触屏：在卡片上左右划也能翻（滚轮在手机上不存在，得有一条对等的路） */
@@ -1627,8 +1720,8 @@ function mountGraph(root, ctx, firstData) {
     const ia = Math.max(0, values.indexOf(gx.slice.from));
     const ib = Math.max(0, values.indexOf(gx.slice.to));
     const label = (v) => (unit === 'day' ? v.slice(5) : v);
-    if (sliceA) { sliceA.max = String(Math.max(0, values.length - 1)); sliceA.value = String(ia); sliceA.disabled = values.length < 2; }
-    if (sliceB) { sliceB.max = String(Math.max(0, values.length - 1)); sliceB.value = String(ib); sliceB.disabled = values.length < 2; }
+    if (sliceA) { sliceA.max = String(Math.max(0, values.length - 1)); sliceA.value = String(ia); sliceA.disabled = values.length < 2; gxSyncRange(sliceA); }
+    if (sliceB) { sliceB.max = String(Math.max(0, values.length - 1)); sliceB.value = String(ib); sliceB.disabled = values.length < 2; gxSyncRange(sliceB); }
     if (sliceAL) sliceAL.textContent = gx.slice.from ? label(gx.slice.from) : '—';
     if (sliceBL) sliceBL.textContent = gx.slice.to ? label(gx.slice.to) : '—';
     if (sliceHint) sliceHint.textContent = gx.slice.on ? `${label(gx.slice.from)} → ${label(gx.slice.to)}` : '全部时间';
@@ -1916,8 +2009,8 @@ function mountGraph(root, ctx, firstData) {
     if (Array.isArray(v.rot) && v.rot.length === 9) st.rot = v.rot.slice();
     st.zoom = st.zoomTo = clamp(Number(v.zoom) || 1, 0.66, 1.32);
     gx.limit = clamp(Number(v.limit) || 12, 4, 26);
-    if (limEl) limEl.value = String(gx.limit);
-    if (limN) limN.textContent = String(gx.limit);
+    if (limEl) { limEl.value = String(gx.limit); gxSyncRange(limEl); }
+    if (limN) { limN.textContent = String(gx.limit); bumpNum(limN); }
     if (v.weights) gx.weights = { ...GX_W_DEF, ...v.weights };
     gx.cluster = !!v.cluster;
     root.querySelector('#gxTeam')?.classList.toggle('on', gx.cluster);
@@ -2043,6 +2136,7 @@ function mountGraph(root, ctx, firstData) {
   /* ---------- 低动效 ---------- */
   const applyMotion = () => {
     canvas.classList.toggle('is-lite', lite());
+    root.querySelector('.gx-workspace')?.classList.toggle('is-lite', lite());
     motionBtn?.classList.toggle('on', lite());
     if (lite()) { st.velX = 0; st.velY = 0; }
   };
@@ -2568,9 +2662,18 @@ function mountGraph(root, ctx, firstData) {
     };
   });
 
+  const bumpNum = (el) => {
+    if (!el || gx.motion === 'lite') return;
+    el.classList.remove('is-bump');
+    void el.offsetWidth;
+    el.classList.add('is-bump');
+    setTimeout(() => el.classList.remove('is-bump'), 340);
+  };
+
   limEl?.addEventListener('input', () => {
     gx.limit = Number(limEl.value) || 12;
-    if (limN) limN.textContent = String(gx.limit);
+    gxSyncRange(limEl);
+    if (limN && limN.textContent !== String(gx.limit)) { limN.textContent = String(gx.limit); bumpNum(limN); }
     gxSave();
     if (gx.mode === 'mesh') { st.pool = null; st.slots = new Map(); st.slots3 = new Map(); st.slotSeq = 0; }
     syncDom();
@@ -2717,14 +2820,18 @@ function mountGraph(root, ctx, firstData) {
     const pct = gxWeightPct();
     const bar = root.querySelector('#gxWBar');
     if (bar) {
-      bar.innerHTML = GX_W_ORDER.map((k, i) => `<i style="width:${pct[i]}%;--s:${1 - i * 0.18}" title="${GX_W_LABEL[k]} ${pct[i]}%"></i>`).join('');
+      bar.innerHTML = GX_W_ORDER.map((k, i) => `<i style="width:${pct[i]}%;--s:${(1 - i * 0.22).toFixed(2)}" title="${GX_W_LABEL[k]} ${pct[i]}%"></i>`).join('');
     }
     root.querySelectorAll('[data-w]').forEach((el) => {
       const i = GX_W_ORDER.indexOf(el.dataset.w);
       if (i < 0) return;
       if (Number(el.value) !== pct[i]) el.value = String(pct[i]);
+      gxSyncRange(el);
       const out = root.querySelector(`[data-wv="${el.dataset.w}"]`);
-      if (out) out.textContent = `${pct[i]}%`;
+      if (out && out.textContent !== `${pct[i]}%`) {
+        out.textContent = `${pct[i]}%`;
+        bumpNum(out);
+      }
     });
   };
 
@@ -3111,6 +3218,9 @@ function mountGraph(root, ctx, firstData) {
     if (busy) return;
     const tg = e.target;
     if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
+    // 牌堆里的方向键归翻卡，其余键（Esc / ⌫ / 回车）照旧
+    if (tg && tg.closest && tg.closest('#gxDeck')
+      && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) return;
     if (st.roam) stopRoam();
     if (e.key === 'Escape') {
       if (dropEl && !dropEl.hidden) { closeDrop(); return; }
