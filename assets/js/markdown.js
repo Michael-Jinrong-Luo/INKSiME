@@ -150,8 +150,21 @@ function renderInline(src, ctx, depth = 0) {
           flush();
           const wm = /^\|(\d{1,4})$/.exec(altRaw.trim());
           const alt = wm ? '' : altRaw;
-          if (ref.url && (/^data:image\//i.test(ref.url) || /^https?:\/\//i.test(ref.url))) {
-            out += `<img src="${esc(ref.url)}" alt="${esc(alt)}"${ref.title ? ` title="${esc(ref.title)}"` : ''}${wm ? ` width="${Math.min(2000, Number(wm[1]))}"` : ''} loading="lazy">`;
+          let url = ref.url || '';
+          let assetId = '';
+          const am = /^asset:([A-Za-z0-9-]+)$/.exec(url);
+          if (am) {
+            assetId = am[1];
+            const hit = assetLookup ? assetLookup(assetId) : null;
+            url = hit && hit.src ? hit.src : '';
+          }
+          if (url && (/^data:image\//i.test(url) || /^https?:\/\//i.test(url))) {
+            out += `<img src="${esc(url)}" alt="${esc(alt)}"${ref.title ? ` title="${esc(ref.title)}"` : ''}${wm ? ` width="${Math.min(2000, Number(wm[1]))}"` : ''}${assetId ? ` data-asset="${esc(assetId)}"` : ''} loading="lazy">`;
+            i = next;
+            continue;
+          }
+          if (assetId) {
+            out += `<span class="img-missing">图片暂时取不到${alt ? `：${esc(alt)}` : ''}</span>`;
             i = next;
             continue;
           }
@@ -641,6 +654,11 @@ function footnotesHtml(ctx) {
 }
 
 /* ---------- 对外 ---------- */
+let assetLookup = null;
+/** 让 markdown 认识 asset:<id>：由 app 注入一个「id → {src}」的查询函数。 */
+export function setAssetLookup(fn) { assetLookup = fn; }
+export function resolveAsset(id) { return assetLookup ? assetLookup(id) : null; }
+
 export function md(src) {
   if (!src) return '';
   const ctx = {

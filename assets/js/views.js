@@ -10,6 +10,7 @@ import {
   bumpHabitToday, activeAccounts, accountBalance, accountName, reconcileAccount,
   recurringList, recurringDueList, recurringNext, recordRecurring, loadBoard,
   checkinsOn, addCheckin, removeCheckin, checkinNameStats,
+  listSnapshots, restoreSnapshot,
 } from './store.js';
 import { icon } from './icons.js';
 import {
@@ -31,6 +32,11 @@ import { openFindBar, closeFindBars } from './findbar.js';
 import { revOpts, setRevOpts, pushRev, saveRev, noteRevs, revDelta, clearRevs, wordsOf } from './revs.js';
 import { noteHtml, downloadHtmlFile, printDoc } from './exportdoc.js';
 import { setMomentInsertHandler } from './moment.js';
+import { mountVoicePlayer } from './voice.js';
+import { openAttachments } from './attachments.js';
+import { renderAchievements, markAch, freezeLeft, useFreeze } from './achievements.js';
+import { renderHealth } from './health.js';
+import { openSubsCalendar } from './subscriptions.js';
 import { focusCard, bindFocus } from './focus.js';
 import { pickBoardAt, quoteToBoard } from './bridge.js';
 import { renderGraph } from './relgraph.js';
@@ -574,7 +580,7 @@ export function renderNotes(ctx, params) {
         <button class="btn danger sm" id="nsbDel">删除</button>
         <button class="btn quiet icon" id="nsbCancel" title="退出选择">${icon('x', 15)}</button>
       </div>`
-      : emptyState('还没有笔记。第一句往往最难，也最值得。', `<button class="btn sm" data-act="new">写第一则</button>`)}`;
+      : emptyState('还没有笔记。第一句往往最难，也最值得。', `<button class="btn sm" data-act="new">写第一则</button><button class="btn ghost sm" data-example="note">填入一条示例</button>`)}`;
 
   return {
     html,
@@ -1345,6 +1351,7 @@ function openNoteEditor(note, ctx, isNewFromCapture = false, opts = {}) {
     ${opts.fromNote ? `<button class="note-return" id="nReturn">${icon('chevL', 13)} 回到《${esc(opts.fromNote.title || '上一则笔记')}》</button>` : ''}
     <input class="note-title-input" id="nTitle" placeholder="标题" value="${esc(current.title || '')}" data-autofocus>
     ${metaGrid(current, { seal: true })}
+    <div class="voice-strip" id="nVoice" ${current.voice ? '' : 'hidden'}></div>
     <div class="note-split" data-moment-kind="note" data-moment-ref="${current.id}" data-moment-display="${esc(current.title || '一则笔记')}">
       <div class="note-main">
         <div class="tag-input" id="nTagRow" style="margin-top:0;padding-top:12px;border-top:0;border-bottom:1px solid var(--line-2);padding-bottom:12px">
@@ -1405,6 +1412,10 @@ function openNoteEditor(note, ctx, isNewFromCapture = false, opts = {}) {
       const st = sheet.querySelector('#nStatus');
       const tagRow = sheet.querySelector('#nTagRow');
       fillRich(bEl, current.body || '');
+      if (current.voice && current.voice.src) {
+        const host = sheet.querySelector('#nVoice');
+        if (host) { host.hidden = false; mountVoicePlayer(host, current.voice); }
+      }
       if (opts.highlight) {
         setTimeout(() => {
           if (!flashText(bEl, opts.highlight)) {
@@ -2369,7 +2380,7 @@ export function renderTodos(ctx) {
     ${section('今天', dueToday)}
     ${section('接下来', upcoming)}
     ${section('随时', someday)}
-    ${!open.length ? emptyState('清单是空的。享受这一刻。', `<button class="btn sm" data-act="new">添加第一项</button>`) : ''}`}
+    ${!open.length ? emptyState('清单是空的。享受这一刻。', `<button class="btn sm" data-act="new">添加第一项</button><button class="btn ghost sm" data-example="todo">填入一条示例</button>`) : ''}`}
 
     ${done.length ? `<section class="card" style="margin-top:16px">
       <div class="card-head"><h3>已完成</h3>
@@ -2697,7 +2708,8 @@ export function renderJournal(ctx) {
         </div>
         <div class="j-prompt">
           <span class="jp-q">${esc(S.vault.settings?.journalPrompt || dailyPrompt(jDate))}</span>
-          <button class="mini" id="jpEdit">改</button>
+          ${S.vault.settings?.journalPrompt ? '' : '<button class="mini" id="jpNext">换一题</button>'}
+          <button class="mini" id="jpEdit">${S.vault.settings?.journalPrompt ? '改' : '定一句'}</button>
         </div>
         <div class="j-tools">
           <button class="mini" id="jMd">${icon('code', 12)} Markdown</button>
@@ -2761,6 +2773,12 @@ export function renderJournal(ctx) {
         const dd = parseISO(jDate);
         jCursor = { y: dd.getFullYear(), m: dd.getMonth() };
         ctx.rerender();
+      };
+      const jpNext = root.querySelector('#jpNext');
+      if (jpNext) jpNext.onclick = () => {
+        const q = root.querySelector('.jp-q');
+        const i = JOURNAL_PROMPTS.indexOf(q.textContent.trim());
+        q.textContent = JOURNAL_PROMPTS[(i + 1) % JOURNAL_PROMPTS.length];
       };
       root.querySelector('#jpEdit').onclick = () => {
         openSheet({
@@ -2905,10 +2923,397 @@ const JOURNAL_PROMPTS = [
   '今天你注意到的一个细节？',
   '如果今天重来一次，你会改什么？',
   '今天谁帮了你？',
-  '身体今天怎么样？',
-  '你在为什么事分心？',
-  '今天学到的一点新东西？',
-  '此刻最想记住的画面？',
+  '今天你避开了什么？',
+  '此刻窗外是什么声音？',
+  '今天吃到的最好吃的一口？',
+  '今天哪一刻你觉得时间变慢了？',
+  '今天有什么事和你预想的不一样？',
+  '今天你重复了几次同一个动作？',
+  '今天最想删掉的一句话？',
+  '今天有没有一件小事让你笑了？',
+  '今天你对自己说了什么？',
+  '今天走路时在想什么？',
+  '今天有什么味道让你想起别处？',
+  '今天你最想留住的一秒？',
+  '今天哪件事其实可以不做？',
+  '今天你等了多久？',
+  '今天有人认真听你说话吗？',
+  '今天你看见的天空是什么颜色？',
+  '今天你离屏幕最久的一次是多久？',
+  '今天有什么让你犹豫了三秒？',
+  '今天你把时间花在了哪里？',
+  '今天最吵的一刻？',
+  '今天最安静的一刻？',
+  '今天你摸到的最舒服的东西？',
+  '今天有没有什么让你想拍下来？',
+  '今天你少做了什么？',
+  '今天你多做了什么？',
+  '今天有什么是你第一次做？',
+  '今天有什么是你最后一次做？',
+  '今天你在哪件事上省了力？',
+  '今天你在哪件事上多花了力气？',
+  '今天有什么让你觉得“还好”？',
+  '今天有什么让你觉得“算了”？',
+  '今天你注意到了谁的疲惫？',
+  '今天你被什么打断过？',
+  '今天有哪句话你想再说一遍？',
+  '今天你穿的这身，为什么选它？',
+  '今天你想起谁却没有联系？',
+  '今天你收到的最短的一条消息？',
+  '今天你发出去最长的一段话？',
+  '今天有什么事你笑而不语？',
+  '今天有哪一刻你想逃？',
+  '今天你忍住了什么？',
+  '今天你放任了什么？',
+  '今天有谁的名字在你脑子里转？',
+  '今天你为自己做了什么事？',
+  '今天你为别人做了什么事？',
+  '今天你有没有说谎？为什么？',
+  '今天你最不想被谁知道的一件事？',
+  '今天你后悔的一个决定？',
+  '今天你觉得骄傲的一件小事？',
+  '今天你害怕的是什么？',
+  '今天你担心的那件事发生了吗？',
+  '今天你身上哪里最累？',
+  '今天你什么时候最放松？',
+  '今天你想起的一段旋律？',
+  '今天你脑海里的第一句话是什么？',
+  '今天有没有一瞬间觉得自己很陌生？',
+  '今天你想对十年前的自己说什么？',
+  '今天你想对十年后的自己说什么？',
+  '今天有什么事让你心软？',
+  '今天有什么事让你心硬？',
+  '今天你原谅了谁？',
+  '今天你想被原谅吗？',
+  '今天你嫉妒过谁？',
+  '今天你有没有装懂？',
+  '今天你有没有装忙？',
+  '今天你最真实的一刻？',
+  '今天你最假的一刻？',
+  '今天你为自己找的借口是什么？',
+  '今天你逃避的那件事，明天还逃吗？',
+  '今天有什么让你觉得不公平？',
+  '今天有什么让你觉得幸运？',
+  '今天你欠了谁一句谢谢？',
+  '今天你欠了谁一句对不起？',
+  '今天你有没有被误解？解释了吗？',
+  '今天谁让你觉得被看见？',
+  '今天你有没有主动开口？',
+  '今天你有没有忍住不开口？',
+  '今天你和谁的距离变了一点？',
+  '今天你想起一个很久没见的人？',
+  '今天你和谁聊得最久？',
+  '今天你有没有敷衍谁？',
+  '今天你有没有被谁的认真打动？',
+  '今天你送出去的东西是什么？',
+  '今天你收到的东西是什么？',
+  '今天你身边最亲近的人在忙什么？',
+  '今天你听谁说完了一整段话？',
+  '今天你有没有问一个真问题？',
+  '今天你有没有回答得太快？',
+  '今天你想起父母的一个动作？',
+  '今天你和谁一起吃了饭？',
+  '今天你有没有在人群里觉得孤单？',
+  '今天你有没有在独处时觉得安心？',
+  '今天谁的一个表情你记住了？',
+  '今天你有没有想抱一下谁？',
+  '今天你原谅自己了吗？',
+  '今天你有没有把话憋回去？',
+  '今天谁的话你反复想了两遍？',
+  '今天你有没有假装没看见？',
+  '今天最想感谢的陌生人？',
+  '今天你做的事情里，哪一件别人也能做？',
+  '今天你做的事情里，哪一件只有你能做？',
+  '今天你学的新的一个词？',
+  '今天你搞懂的一件事？',
+  '今天你放弃理解的一件事？',
+  '今天你写下了什么？',
+  '今天你读完的那一段？',
+  '今天你卡住了多久？',
+  '今天你用了什么办法绕过去？',
+  '今天你向谁请教了？',
+  '今天你教会了谁？',
+  '今天你的注意力被什么偷走了？',
+  '今天你做得最熟练的一件事？',
+  '今天你最想重做的一件事？',
+  '今天你拖延的那件事，卡在哪一步？',
+  '今天你收到了什么反馈？',
+  '今天你有没有假装同意？',
+  '今天你说服了谁，或者被谁说服？',
+  '今天你写下的第一句话和最后一句？',
+  '今天你桌面最乱的一角？',
+  '今天你关掉了几个通知？',
+  '今天你做的哪个决定是凭直觉？',
+  '今天你有没有把简单的事做复杂？',
+  '今天你省下的那一步，后来补回来了吗？',
+  '今天你想留下什么文件？',
+  '今天你想扔掉什么文件？',
+  '今天你有没有把别人的功劳说成自己的？',
+  '今天你有没有替别人说话？',
+  '今天你想争取但没有开口的机会？',
+  '今天你答应了几件事，完成了几件？',
+  '今天你有没有迟到？',
+  '今天你有没有提前？',
+  '今天你为一件事准备了多久？',
+  '今天你临时改了什么计划？',
+  '今天你开会时真正听进去的一句？',
+  '今天你写邮件时删掉的那句？',
+  '今天你想发但没有发出去的消息？',
+  '今天你按掉了几次闹钟？',
+  '今天你几点吃的第一口？',
+  '今天你走了多少步？',
+  '今天你晒到太阳了吗？',
+  '今天你喝水够吗？',
+  '今天你什么时候最困？',
+  '今天你身上哪里在痛？',
+  '今天你有没有好好呼吸一次？',
+  '今天你吃得最急的一餐？',
+  '今天你吃得最慢的一餐？',
+  '今天有什么味道你想再闻一次？',
+  '今天你听到的最好听的声音？',
+  '今天你摸到的最粗糙的表面？',
+  '今天你闻到的雨或土的味道？',
+  '今天你眼睛最舒服的一刻？',
+  '今天你有没有冷到或热到？',
+  '今天你睡前最后一个动作？',
+  '今天你醒来第一件想的事？',
+  '今天你做的梦还记得片段吗？',
+  '今天你身体的哪一部分在提醒你？',
+  '今天你有没有走路时不看手机？',
+  '今天你有没有好好伸一个懒腰？',
+  '今天你穿的鞋走了多远？',
+  '今天你什么时候心跳变快？',
+  '今天你想吃但没吃的东西？',
+  '今天你有没有饿过头？',
+  '今天你有没有吃太饱？',
+  '今天你花了多少钱，最值的一笔？',
+  '今天你买的最没用的东西？',
+  '今天你省下的一笔钱打算做什么？',
+  '今天你退掉或取消的东西？',
+  '今天你有没有算错一笔账？',
+  '今天你看到的价格让你惊讶？',
+  '今天你有什么想买但决定再等等？',
+  '今天你扔掉了什么？',
+  '今天你修好了什么？',
+  '今天你借出了什么？',
+  '今天你还回了什么？',
+  '今天你收到的一笔意外之钱？',
+  '今天你为谁花了钱？',
+  '今天你有没有为省时间而花钱？',
+  '今天你重复使用的旧物？',
+  '今天你最舍不得扔的东西？',
+  '今天你添置的一件小东西？',
+  '今天你家里的哪个角落被整理了？',
+  '今天你清了几个未读？',
+  '今天你手机电量最低到多少？',
+  '今天你花在通勤上的时间？',
+  '今天你有没有走一条新路？',
+  '今天你路过的第一个人是谁？',
+  '今天你在哪一站下车？',
+  '今天你看到的一辆车、一只鸟、一棵树？',
+  '今天你经过的那家店还开着吗？',
+  '今天你有没有抬头看楼顶？',
+  '今天你听见的远处的施工声？',
+  '今天你走神走到了哪里？',
+  '今天你想起的一个人名？',
+  '今天你突然哼起的一首歌？',
+  '今天你在哪一刻意识到时间过去了？',
+  '今天你发现的一个旧习惯？',
+  '今天你改掉的一个小毛病？',
+  '今天你说“下次”的那件事？',
+  '今天你数了几次日子？',
+  '今天你翻到哪一年的照片？',
+  '今天你想起哪一年的夏天？',
+  '今天你有没有觉得某句话很耳熟？',
+  '今天你在哪个瞬间觉得熟悉？',
+  '今天你忘了什么？',
+  '今天你记错了什么？',
+  '今天你有没有重复讲同一个故事？',
+  '今天你第一次注意到的一个变化？',
+  '今天你觉得五年前不可能的事？',
+  '今天你想保存的一个画面？',
+  '今天你想重看的一部片？',
+  '今天你想重读的一本书？',
+  '今天你翻到的一句旧笔记？',
+  '今天你想给未来的自己留一句话？',
+  '今天你有没有删掉一段文字？',
+  '今天你写下的字里，哪个最好看？',
+  '今天你有没有在一句话前犹豫？',
+  '今天你有没有为一段音乐停下来？',
+  '今天你听的那首歌，哪一句戳中你？',
+  '今天你看到的第一个人脸表情？',
+  '今天你注意到谁在偷偷打哈欠？',
+  '今天你有没有对陌生人笑？',
+  '今天你有没有被人让路？',
+  '今天你帮了一个忙，对方知道吗？',
+  '今天你有没有拒绝一个请求？',
+  '今天你被拒绝了吗？',
+  '今天你有没有为了合群做什么？',
+  '今天你有没有为了自己不合群？',
+  '今天你说“不”的时候，声音稳吗？',
+  '今天你有没有改变主意？',
+  '今天你有没有坚持一个很小的原则？',
+  '今天你有没有做一件没人看见的好事？',
+  '今天你有没有做一件没人知道的小坏事？',
+  '今天你最想被夸的那件事？',
+  '今天你给自己的评分是几分？',
+  '今天你有没有对一个人改观？',
+  '今天你有没有对自己改观？',
+  '今天你想成为的那种人，今天像吗？',
+  '今天你离你想要的远了一点还是近了一点？',
+  '今天你做了什么让明天轻松一点？',
+  '今天你做了什么让明天麻烦一点？',
+  '今天你欠下的那件事，什么时候还？',
+  '今天你放下的那件事，真的放下了吗？',
+  '今天你有没有因为一句话改变计划？',
+  '今天你相信的一件事，今天还信吗？',
+  '今天你有没有为一件小事较真？',
+  '今天你有没有放过一个错误？',
+  '今天你更想被理解还是被喜欢？',
+  '今天你有没有把自己放在最后？',
+  '今天你有没有把自己放在第一位？',
+  '今天你的一句真心话是什么？',
+  '今天你最不想承认的一件事？',
+  '今天你最想大声说的一句话？',
+  '今天你有没有对谁心存感激却没说？',
+  '今天你有没有想起一个承诺？',
+  '今天你兑现了什么？',
+  '今天你推迟了什么？',
+  '今天你有没有想过放弃？为什么没放弃？',
+  '今天你有没有想过开始？开始了吗？',
+  '今天你为自己的哪一步感到踏实？',
+  '今天你为哪一步感到心虚？',
+  '今天你有没有把难的事拆小？',
+  '今天你有没有把小事拖大？',
+  '今天你最有耐心的一刻？',
+  '今天你最没耐心的一刻？',
+  '今天你等的那件事有结果了吗？',
+  '今天你收到的最意外的一句话？',
+  '今天你有没有改变一个看法？',
+  '今天你被什么说服了？',
+  '今天你有没有用什么说服别人？',
+  '今天你做的哪件事，一年后还记得？',
+  '今天你想删掉今天哪一段？',
+  '今天你想给今天起个什么标题？',
+  '今天如果只用三个词，是哪三个？',
+  '今天你最想留住的声音？',
+  '今天你最想再吃一次的东西？',
+  '今天你最想再见一面的人？',
+  '今天你最想回到的一小时？',
+  '今天你最想快进的一小时？',
+  '今天你的身体想告诉你什么？',
+  '今天你的直觉对了吗？',
+  '今天你有没有听劝？',
+  '今天你有没有后悔没听劝？',
+  '今天你手机里最常打开的是哪个应用？',
+  '今天你有没有一次专注超过半小时？',
+  '今天你被什么逗乐了？',
+  '今天你被什么惹恼了？',
+  '今天你有没有生气？值吗？',
+  '今天你有没有道歉？',
+  '今天你有没有被道歉？',
+  '今天你听到的最温柔的一句话？',
+  '今天你说出的最冷的一句话？',
+  '今天你有没有在事后想起更好的回答？',
+  '今天你有没有在当场说出想说的话？',
+  '今天你记住的一个数字？',
+  '今天你重复听到的一个词？',
+  '今天你写下的字比昨天多吗？',
+  '今天你说话比昨天多吗？',
+  '今天你有没有一个人吃饭？',
+  '今天你有没有和人一起走路？',
+  '今天你有没有给别人留一句空话？',
+  '今天你有没有给自己留十分钟？',
+  '今天你有没有在晚上后悔早上？',
+  '今天你有没有在早上期待晚上？',
+  '今天你想改掉的一个时间安排？',
+  '今天你守时了吗？',
+  '今天你有什么事提前完成了？',
+  '今天你有没有把一件事往后推？',
+  '今天你手机上拍的最后一张照片？',
+  '今天你删掉的最后一张照片？',
+  '今天你翻到的第一个聊天窗口？',
+  '今天你打了几个电话？',
+  '今天你有没有听语音消息？',
+  '今天你收到的最后一个通知是什么？',
+  '今天你有没有关掉手机一会儿？',
+  '今天你在哪个应用里花了最多时间？',
+  '今天你搜索了什么？',
+  '今天你输入了又删掉的字？',
+  '今天你复制粘贴了什么？',
+  '今天你打开了几个标签页？',
+  '今天你有没有把一件事写下来才记住？',
+  '今天你有没有想起一件早就该做的事？',
+  '今天你有没有做完一件拖了很久的事？',
+  '今天你有什么事只差最后一步？',
+  '今天你有没有把“差不多”当成“完成”？',
+  '今天你有没有重做一遍？',
+  '今天你留了什么给别人收尾？',
+  '今天你有没有把话说清楚？',
+  '今天你有没有听懂言外之意？',
+  '今天你有没有故意含糊？',
+  '今天你有没有被一句客套话困住？',
+  '今天你有没有对规则提出疑问？',
+  '今天你有没有遵守一条你不认同的规则？',
+  '今天你见过的最认真的人是谁？',
+  '今天你见过的最松弛的人是谁？',
+  '今天你羡慕谁的什么？',
+  '今天你不羡慕谁了？',
+  '今天你有没有发现自己在模仿谁？',
+  '今天你有没有做回自己？',
+  '今天你穿的衣服让你自在吗？',
+  '今天你待的房间让你舒服吗？',
+  '今天你想换掉的一件家具？',
+  '今天你想在墙上挂什么？',
+  '今天你想把哪个角落擦干净？',
+  '今天你闻到的家里的味道？',
+  '今天你出门前最后看了一眼什么？',
+  '今天你回家时第一件事做什么？',
+  '今天你路过镜子时看了自己几秒？',
+  '今天你对自己说的一句好话？',
+  '今天你对自己说的一句狠话？',
+  '今天你想给谁发一条很久没发的消息？',
+  '今天你翻到谁的旧照片？',
+  '今天你听谁提起一个旧名字？',
+  '今天你有没有回到一个老地方？',
+  '今天你有没有避开一个老地方？',
+  '今天你走过的路和昨天有什么不同？',
+  '今天你看到的最旧的东西？',
+  '今天你看到的最新的东西？',
+  '今天你有没有觉得这个城市变了一点？',
+  '今天你听见的方言？',
+  '今天你对谁说了“你好”？',
+  '今天你对谁说了“再见”？',
+  '今天你说的最多的一个词？',
+  '今天你最想收回的一句话？',
+  '今天你最想重复的一句话？',
+  '今天你有没有笑得很大声？',
+  '今天你有没有差点哭出来？',
+  '今天你有没有哭？',
+  '今天你有没有忍住眼泪？',
+  '今天你有没有被一件小事击中？',
+  '今天你有没有觉得被理解了？',
+  '今天你有没有觉得无话可说？',
+  '今天你有没有想一个人待着？',
+  '今天你有没有想找个人说话？',
+  '今天你有没有给情绪一个名字？',
+  '今天你的心情用天气来比喻是什么？',
+  '今天有没有一件事让你改变心情？',
+  '今天你有没有一整天都在同一种情绪里？',
+  '今天你有没有情绪上来又下去？',
+  '今天你有没有发现自己在紧绷？',
+  '今天你什么时候松下来了？',
+  '今天你有没有为一件事紧张？',
+  '今天你有没有为一件事释怀？',
+  '今天你脑子里最吵的那个声音在说什么？',
+  '今天你最想关掉的一个念头？',
+  '今天你最想留下的一个念头？',
+  '今天你有没有对着空气叹气？',
+  '今天你有没有觉得今天很长？',
+  '今天你有没有觉得今天很短？',
+  '今天你有没有在夜里特别清醒？',
+  '今天你睡前想放下的那件事是什么？',
+  '今天你想对明天的自己说什么？',
 ];
 
 function dailyPrompt(date) {
@@ -2945,7 +3350,8 @@ export function renderHabits(ctx) {
 
   const html = `
     ${head('Habits · 每日打卡', '习惯打卡',
-      `<button class="btn ghost sm" data-act="adhoc">${icon('spark', 14)} 主动打卡</button>
+      `${freezeLeft() > 0 ? `<button class="btn ghost sm" id="hFreeze">${icon('moon', 14)} 豁免 ${freezeLeft()}</button>` : ''}
+       <button class="btn ghost sm" data-act="adhoc">${icon('spark', 14)} 主动打卡</button>
        <button class="btn sm" data-act="new">${icon('plus', 15)} 新打卡项</button>`)}
 
     <div class="card" style="margin-bottom:18px">
@@ -3006,7 +3412,7 @@ export function renderHabits(ctx) {
           </div>
           <button class="btn quiet icon" data-edit="${h.id}" title="设置">${icon('settings', 14)}</button>
         </div>`;
-      }).join('') : emptyState('还没有打卡项。从最小的一件开始：喝水、读书、早睡。', `<button class="btn sm" data-act="new">添加打卡项</button>`)}
+      }).join('') : emptyState('还没有打卡项。从最小的一件开始：喝水、读书、早睡。', `<button class="btn sm" data-act="new">添加打卡项</button><button class="btn ghost sm" data-example="habit">填入一条示例</button>`)}
     </div>
 
     <section class="card adhoc-card">
@@ -3051,6 +3457,14 @@ export function renderHabits(ctx) {
       };
       root.querySelector('#hGo').onclick = add;
       root.querySelector('#hInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+      const fz = root.querySelector('#hFreeze');
+      if (fz) fz.onclick = () => {
+        const y = addDays(todayISO(), -1);
+        if (isRest(y)) { toast('昨天已经记成休息日了'); return; }
+        if (!useFreeze(y)) { toast('已经没有豁免次数了', 'err'); return; }
+        toast('昨天记成休息日，连续没断');
+        ctx.rerender();
+      };
       root.querySelectorAll('[data-act="new"]').forEach((b) => b.onclick = () => { root.querySelector('#hInput').focus(); });
       root.querySelectorAll('[data-act="adhoc"], #adhocAdd').forEach((b) => b.onclick = () => openAdhocCheckin(ctx));
       root.querySelectorAll('[data-del-checkin]').forEach((b) => b.onclick = async () => {
@@ -3365,7 +3779,8 @@ export function renderLedger(ctx) {
         <button class="btn quiet icon" id="prevMo">${icon('chevL', 15)}</button>
         <span class="mono" style="font-size:12.5px;min-width:76px;text-align:center">${y} 年 ${m} 月</span>
         <button class="btn quiet icon" id="nextMo">${icon('chevR', 15)}</button>
-      </div>`)}
+      </div>
+      <button class="btn ghost sm" id="subsBtn">往后 12 个月</button>`)}
 
     <section class="card" style="margin-bottom:18px">
       <div class="card-head"><h3>账户</h3>
@@ -3462,7 +3877,7 @@ export function renderLedger(ctx) {
             <span class="cb-name">${esc(c)}</span>
             <span class="cb-track"><span class="cb-fill" style="width:${Math.max(2, (v / maxCat) * 100)}%"></span></span>
             <span class="cb-val">${money(v)}</span>
-          </div>`).join('') : emptyState('这个月还没有支出记录。')}
+          </div>`).join('') : emptyState('这个月还没有支出记录。', `<button class="btn ghost sm" data-example="ledger">填入一条示例</button>`)}
       </section>
     </div>
 
@@ -3544,6 +3959,7 @@ export function renderLedger(ctx) {
       });
       root.querySelector('#prevMo').onclick = () => shift(-1);
       root.querySelector('#nextMo').onclick = () => shift(1);
+      root.querySelector('#subsBtn')?.addEventListener('click', () => openSubsCalendar());
       mountSelects(root);
       root.querySelectorAll('#lSeg button').forEach((b) => b.onclick = () => {
         ledType = b.dataset.t;
@@ -4088,7 +4504,7 @@ export function renderShelf(ctx) {
         </div>
       </article>`;
     }).join('')}</div>`
-      : emptyState('书架还是空的。记下正在读的书、想看的电影。', `<button class="btn sm" data-act="new">添加第一条</button>`)}`;
+      : emptyState('书架还是空的。记下正在读的书、想看的电影。', `<button class="btn sm" data-act="new">添加第一条</button><button class="btn ghost sm" data-example="shelf">填入一条示例</button>`)}`;
 
   return {
     html,
@@ -4109,11 +4525,19 @@ export function renderShelf(ctx) {
 }
 
 /* 收藏的「这一年」：读完几本、最高分、最勤的月份 */
+let shelfYear = Number(todayISO().slice(0, 4));
+
 function openShelfYear(ctx) {
-  const year = Number(todayISO().slice(0, 4));
-  const inYear = (x) => Number(String(x.finishedAt || '').slice(0, 4)) === year;
-  const doneList = list('shelf').filter((x) => x.status === 'done' && inYear(x));
-  const all = list('shelf').filter(inYear);
+  const year = shelfYear;
+  const hueOf = (str) => {
+    let h = 17;
+    for (const ch of String(str || '')) h = (h * 31 + (ch.codePointAt(0) || 0)) % 360;
+    return h;
+  };
+  const finishedYear = (x) => Number(String(x.finishedAt || '').slice(0, 4));
+  const yearOf = (x) => finishedYear(x) || new Date(x.updatedAt || x.createdAt || 0).getFullYear();
+  const all = list('shelf').filter((x) => yearOf(x) === year);
+  const doneList = all.filter((x) => x.status === 'done' && finishedYear(x) === year);
   const byKind = (k) => doneList.filter((x) => (x.kind || 'book') === k);
   const rated = doneList.filter((x) => Number(x.rating) > 0);
   const avg = rated.length ? (rated.reduce((n, x) => n + Number(x.rating), 0) / rated.length) : 0;
@@ -4145,15 +4569,35 @@ function openShelfYear(ctx) {
       ${peak >= 0 && months[peak] ? `<p class="hint" style="margin:2px 0 16px">最勤的是 ${peak + 1} 月，完成了 ${months[peak]} 条。</p>` : ''}
       <div class="yr-bars">${months.map((n, i) => `<div class="yr-bar" title="${i + 1} 月 · ${n} 条">
         <i style="height:${n ? Math.max(8, Math.round((n / Math.max(1, ...months)) * 100)) : 2}%"></i><span>${i + 1}</span></div>`).join('')}</div>
+
+      ${all.length ? `<div class="field" style="margin-top:18px"><span class="lab">这一年的片单 <i class="mono">${doneList.length}/${all.length} 完成 · ${Math.round((doneList.length / all.length) * 100)}%</i></span>
+        <div class="yr-wall">
+          ${all.slice().sort((a, b) => String(a.finishedAt || '') < String(b.finishedAt || '') ? 1 : -1).map((x) => {
+            const cover = x.cover && isDataImage(x.cover) ? `<img src="${x.cover}" alt="">` : `<span class="yw-ph" style="--h:${hueOf(x.title)}"><b>${esc(String(x.title || '?').slice(0, 1))}</b></span>`;
+            return `<button type="button" class="yr-wall-card${(x.status === 'done') ? ' done' : ''}" data-syopen="${x.id}" title="${esc(x.title || '')}">
+              <span class="yw-cover">${cover}${Number(x.rating) ? `<i class="yw-stars">${'★'.repeat(Math.min(5, Number(x.rating)))}</i>` : ''}</span>
+              <b>${esc(x.title || '未命名')}</b>
+              <em>${esc(x.creator || '')}</em>
+            </button>`;
+          }).join('')}
+        </div></div>` : ''}
       ${top.length ? `<div class="field" style="margin-top:18px"><span class="lab">最高分的几条</span>
         ${top.map((x) => `<div class="yr-top"><span>${'★'.repeat(x.rating)}</span><b>${esc(x.title)}</b><i>${esc(x.creator || '')}</i></div>`).join('')}</div>` : ''}
       ${tags.length ? `<div class="field"><span class="lab">今年的标签</span>
         <div class="chip-row" style="margin:0">${tags.map(([t, n]) => `<span class="chip">#${esc(t)} ${n}</span>`).join('')}</div></div>` : ''}`,
-    footer: `<button class="btn ghost sm" id="syCopy">复制文字</button>
+    footer: `<button class="btn ghost sm" id="syPrev">← ${year - 1}</button>
+      <button class="btn ghost sm" id="syNext">${year + 1} →</button>
+      <button class="btn ghost sm" id="syCopy">复制文字</button>
       <button class="btn ghost sm" id="syShare">加密分享</button>
       <button class="btn sm" id="syOk" style="margin-left:auto">好了</button>`,
     onMount(sheet) {
       sheet.querySelector('#syOk').onclick = () => closeSheet();
+      const jump = (y) => { shelfYear = y; closeSheet(true); openShelfYear(ctx); };
+      sheet.querySelector('#syPrev').onclick = () => jump(year - 1);
+      sheet.querySelector('#syNext').onclick = () => jump(year + 1);
+      sheet.querySelectorAll('[data-syopen]').forEach((b) => {
+        b.onclick = () => { const it = find('shelf', b.dataset.syopen); if (it) { closeSheet(true); openShelfEditor(it, ctx); } };
+      });
       sheet.querySelector('#syCopy').onclick = async () => {
         try { await navigator.clipboard.writeText(text()); toast('已复制'); }
         catch { toast('复制失败', 'err'); }
@@ -4563,6 +5007,8 @@ function openCapsuleEditor(note, ctx) {
 
 /* ============================== SEARCH ============================== */
 let sq = '';
+/** 供命令面板用：先设好查询，再跳搜索页。 */
+export function setSearchQuery(v) { sq = String(v || ''); }
 let sTag = '';
 const HIST_KEY = 'inksime.search.history';
 
@@ -4947,7 +5393,7 @@ export function renderSettings(ctx) {
     <section class="card" style="margin-bottom:16px">
       <div class="card-head"><h3>账户</h3></div>
       <div style="display:flex;align-items:center;gap:14px">
-        <button class="avatar av-edit" id="setAvatar" title="点这里换头像" style="width:44px;height:44px;font-size:19px">
+        <button class="avatar av-edit" id="setAvatar" title="点这里换头像（PNG / JPG / GIF）" style="width:44px;height:44px;font-size:19px">
           ${isDataImage(S.vault?.profile?.avatar)
             ? `<img src="${S.vault.profile.avatar}" alt="">`
             : esc(initial(acc.displayName || acc.username))}
@@ -5106,6 +5552,14 @@ export function renderSettings(ctx) {
         </div>
       </div>
       <div class="li">
+        <div class="li-main"><span class="li-title">标签页图标</span>
+          <span class="li-sub">默认是先生这版；选「女士」换成另一枚（只在这台设备上）</span></div>
+        <div class="icon-pick" id="setIcon">
+          <button type="button" data-icon="male" title="默认（先生）" class="${(S.vault?.settings?.icon || 'male') !== 'female' ? 'on' : ''}"><img src="./icon-180.png" alt=""></button>
+          <button type="button" data-icon="female" title="女士" class="${S.vault?.settings?.icon === 'female' ? 'on' : ''}"><img src="./icon-180-2.png" alt=""></button>
+        </div>
+      </div>
+      <div class="li">
         <div class="li-main"><span class="li-title">阅读字号</span>
           <span class="li-sub">影响笔记正文、日记与贴纸里的字</span></div>
         <div class="seg" id="setScale">
@@ -5116,6 +5570,11 @@ export function renderSettings(ctx) {
         <div class="li-main"><span class="li-title">到期提醒</span>
           <span class="li-sub">有待办到期时发一条浏览器通知（仅在页面开着时）</span></div>
         <button class="btn ghost sm" id="setRemind">${localStorage.getItem('inksime.remind') === 'on' ? '已开启 · 关闭' : '开启'}</button>
+      </div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">那年今日</span>
+          <span class="li-sub">每天一次，把 1 / 3 / 5 年前的今天推给你（仅在页面开着时）</span></div>
+        <button class="btn ghost sm" id="setAnniv">${localStorage.getItem('inksime.anniv') === 'on' ? '已开启 · 关闭' : '开启'}</button>
       </div>
       <div class="li">
         <div class="li-main"><span class="li-title">拆封方式</span>
@@ -5136,9 +5595,29 @@ export function renderSettings(ctx) {
         <button class="btn ghost sm" id="setCheckup">体检</button>
       </div>
       <div class="li">
+        <div class="li-main"><span class="li-title">快捷键</span>
+          <span class="li-sub">按 ? 也能随时打开这张表</span></div>
+        <button class="btn ghost sm" id="setKeys">查看</button>
+      </div>
+      <div class="li">
         <div class="li-main"><span class="li-title">使用说明</span>
           <span class="li-sub">它是怎么工作的、数据存在哪、各模块能做什么</span></div>
         <button class="btn ghost sm" id="setHelp">查看</button>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head"><h3>本机快照</h3></div>
+      <p class="hint" style="margin:0 0 2px">每次同步之后，这一版密文会在本机留一份（最多 5 份）。合并出错、误删一片，可以回到之前某一版。</p>
+      <div class="snap-list" id="snapList"><span class="hint">读取中…</span></div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head"><h3>附件</h3></div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">图片盘点</span>
+          <span class="li-sub">每张图被几篇笔记用、有没有同一张存了好几份</span></div>
+        <button class="btn ghost sm" id="setAssets">打开</button>
       </div>
     </section>
 
@@ -5180,6 +5659,13 @@ export function renderSettings(ctx) {
         ctx.setLook({ accent: b.dataset.look });
         root.querySelectorAll('[data-look]').forEach((x) => x.classList.toggle('on', x === b));
       });
+      root.querySelectorAll('[data-icon]').forEach((b) => b.onclick = () => {
+        const kind = b.dataset.icon === 'female' ? 'female' : 'male';
+        saveSettings({ icon: kind });
+        ctx.setIcon(kind);
+        root.querySelectorAll('[data-icon]').forEach((x) => x.classList.toggle('on', x === b));
+        toast(kind === 'female' ? '换成了女士那枚图标' : '换回默认图标');
+      });
       root.querySelectorAll('[data-scale]').forEach((b) => b.onclick = () => {
         ctx.setLook({ scale: Number(b.dataset.scale) });
         root.querySelectorAll('[data-scale]').forEach((x) => x.classList.toggle('on', x === b));
@@ -5199,6 +5685,22 @@ export function renderSettings(ctx) {
         localStorage.setItem('inksime.remind', 'on');
         btn.textContent = '已开启 · 关闭';
         toast('已开启：有待办到期时会提醒你');
+      });
+      on('#setAnniv', async () => {
+        const on = localStorage.getItem('inksime.anniv') === 'on';
+        const btn = root.querySelector('#setAnniv');
+        if (on) {
+          localStorage.removeItem('inksime.anniv');
+          btn.textContent = '开启';
+          toast('已关闭那年今日');
+          return;
+        }
+        if (!('Notification' in window)) return toast('这个浏览器不支持通知', 'err');
+        const p = await Notification.requestPermission();
+        if (p !== 'granted') return toast('没有拿到通知权限', 'err');
+        localStorage.setItem('inksime.anniv', 'on');
+        btn.textContent = '已开启 · 关闭';
+        toast('每天会推一次「那年今日」，有内容才推');
       });
       on('#setExitGuest', () => (ctx.exitGuest ? ctx.exitGuest() : location.reload()));
       on('#setHelp', () => ctx.openHelp());
@@ -5273,7 +5775,48 @@ export function renderSettings(ctx) {
         root.querySelectorAll('[data-ritual]').forEach((x) => x.classList.toggle('on', x === b));
         toast(on ? '拆封时要按住左键，划过蜡封' : '到期后直接打开');
       });
+      on('#setKeys', () => ctx.openShortcuts?.());
+      on('#setAssets', () => openAttachments(ctx));
       on('#setCapsules', () => ctx.go('#/capsules'));
+      (async () => {
+        const box = root.querySelector('#snapList');
+        if (!box) return;
+        if (guest) { box.innerHTML = '<span class="hint">游客模式没有云端副本。</span>'; return; }
+        let list = [];
+        try { list = await listSnapshots(); } catch { list = []; }
+        if (!list.length) { box.innerHTML = '<span class="hint">还没有快照。下一次同步之后，这里会出现可以回退的版本。</span>'; return; }
+        const fmt = (ms) => {
+          const d = new Date(ms);
+          const p2 = (n) => String(n).padStart(2, '0');
+          return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+        };
+        box.innerHTML = list.map((s, i) => `<div class="snap-row${i === 0 ? ' is-now' : ''}">
+          <div class="snap-main"><b>${fmt(s.at)}</b><em class="mono">${(s.size / 1024).toFixed(1)} KB</em></div>
+          ${i === 0 ? '<span class="hint">最新</span>' : `<button class="btn ghost sm" data-snap="${s.at}">回到这一版</button>`}
+        </div>`).join('');
+        box.querySelectorAll('[data-snap]').forEach((b) => {
+          b.onclick = async () => {
+            const at = Number(b.dataset.snap);
+            const ok = await confirmDialog({
+              title: '回到这一版？',
+              body: '当前内容会被这一版完整覆盖，并立刻同步上去。<br>被覆盖掉的内容不会自动合并回来。',
+              confirmText: '回到这一版',
+              danger: true,
+            });
+            if (!ok) return;
+            b.disabled = true;
+            b.textContent = '恢复中…';
+            try {
+              await restoreSnapshot(at);
+              toast('已恢复，正在重新加载');
+            } catch (e) {
+              toast(e.message || '恢复失败', 'err');
+              b.disabled = false;
+              b.textContent = '回到这一版';
+            }
+          };
+        });
+      })();
       on('#setCheckup', () => openCheckup(ctx));
       on('#setBundle', async () => {
         const pass = await askPassphrase({
@@ -5417,6 +5960,8 @@ export const VIEWS = {
   '#/calendar': { title: '日历', render: renderCalendar },
   '#/stats': { title: '统计', render: renderStats },
   '#/year': { title: '年度回顾', render: renderYear },
+  '#/achievements': { title: '成就', render: renderAchievements },
+  '#/health': { title: '健康', render: renderHealth },
   '#/week': { title: '这周', render: renderWeek },
   '#/graph': { title: '关系图', render: renderGraph },
   '#/booklet': { title: '装订', render: renderBooklet },

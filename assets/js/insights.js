@@ -1015,6 +1015,66 @@ export function renderYear(ctx) {
   }
   while (heatCells.length % 7) heatCells.push('<i class="hm-cell out"></i>');
 
+  /* 年鉴：把这一年的骨架排成一张能打印 / 存 PDF 的长页。 */
+  const yearbookHtml = () => {
+    const htmlEsc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const monthRows = months.map((m) => `
+      <section class="yb-m${m.quote ? '' : ' empty'}">
+        <div class="yb-n">${pad(m.i)}</div>
+        <div class="yb-b">
+          <div class="yb-h">${YR_MONTHS[m.i - 1]}<i>${m.js ? `${m.js} 篇` : ''}${m.done ? ` · 完成 ${m.done} 件` : ''}${m.spend ? ` · 支出 ${htmlEsc(money(m.spend))}` : ''}</i></div>
+          ${m.quote ? `<p class="yb-q">「${htmlEsc(m.quote)}${m.quote.length >= 88 ? '…' : ''}」</p>` : '<p class="yb-q dim">这个月没有留下字。</p>'}
+        </div>
+      </section>`).join('');
+
+    return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>
+<title>${year} 年鉴 · INKSiME</title>
+<style>
+  @page{size:A4 portrait;margin:16mm 16mm 18mm}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f7f4ed;color:#191713;
+    font-family:"Newsreader","Noto Serif SC","Songti SC",Georgia,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .yb{max-width:720px;margin:0 auto;padding:10mm 6mm 14mm}
+  .yb-cover{border-bottom:1.5px solid #a8422a;padding-bottom:16px;margin-bottom:22px;position:relative}
+  .yb-kicker{font-size:8px;letter-spacing:.28em;color:#8b8477;text-transform:uppercase}
+  .yb-year{font-size:64px;line-height:1;font-weight:400;letter-spacing:-.02em;margin:6px 0 4px}
+  .yb-sub{font-size:12px;line-height:1.9;color:#4c463c;margin:0}
+  .yb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;margin:18px 0 6px}
+  .yb-stats div{border-top:1px solid #e0d9cc;padding-top:7px}
+  .yb-stats b{display:block;font-size:18px;font-weight:400;letter-spacing:-.01em}
+  .yb-stats span{display:block;margin-top:3px;font-size:8.5px;letter-spacing:.1em;color:#8b8477}
+  .yb-m{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid #eee7db;break-inside:avoid}
+  .yb-n{font-size:11px;color:#a8422a;letter-spacing:.04em;padding-top:1px}
+  .yb-h{font-size:10px;letter-spacing:.12em;color:#8b8477;display:flex;gap:8px;align-items:baseline}
+  .yb-h i{font-style:normal;letter-spacing:0;font-size:9px;color:#a9a294}
+  .yb-q{margin:5px 0 0;font-size:13px;line-height:1.85;color:#2b2720}
+  .yb-q.dim{color:#b3a99a;font-size:11px}
+  .yb-tags{margin:20px 0 8px;padding-top:12px;border-top:1px solid #e0d9cc;font-size:10.5px;line-height:2;color:#4c463c}
+  .yb-tag{display:inline-block;margin-right:9px}
+  .yb-tag i{font-style:normal;color:#a9a294;font-size:9px;margin-left:2px}
+  .yb-foot{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;padding-top:10px;border-top:1px solid #eee7db;font-size:9px;letter-spacing:.16em;color:#a9a294}
+  @media print{.yb{padding:0}.yb-cover{border-color:#a8422a}}
+</style></head><body><article class="yb">
+  <header class="yb-cover">
+    <div class="yb-kicker">THE YEAR IN INK</div>
+    <div class="yb-year">${year}</div>
+    <p class="yb-sub">这一年，你在 ${activeDays.length} 天里留下过字。<br>
+      共 ${journals.length} 篇日记、${notes.length} 则笔记、${doneTodos.length} 件做完的事。</p>
+    <div class="yb-stats">
+      <div><b>${chars.toLocaleString('zh-CN')}</b><span>日记字数</span></div>
+      <div><b>${journals.length}</b><span>篇日记</span></div>
+      <div><b>${doneTodos.length}<small>/${todos.length}</small></b><span>待办完成</span></div>
+      <div><b>${longest}<small>天</small></b><span>最长连续</span></div>
+      <div><b>${books.length}</b><span>读完的书影</span></div>
+      <div><b>${htmlEsc(money(spend))}</b><span>这一年支出</span></div>
+    </div>
+  </header>
+  ${monthRows}
+  ${tags.length ? `<div class="yb-tags"><b>这一年想得最多的是</b>　${tags.map(([t, n]) => `<span class="yb-tag">#${htmlEsc(t)}<i>${n}</i></span>`).join('')}</div>` : ''}
+  <footer class="yb-foot"><span>INKSıME · 记录馆</span><span>${year} · 私人年鉴</span></footer>
+</article></body></html>`;
+  };
+
   const yearText = () => {
     const lines = [`${year} · 这一年`, '', `记录 ${activeDays.length} 天 · 日记 ${journals.length} 篇 · ${chars} 字`,
       `待办完成 ${doneTodos.length}/${todos.length} · 收支 ${money(income)} / ${money(spend)}`, ''];
@@ -1031,6 +1091,7 @@ export function renderYear(ctx) {
       <button class="btn ghost sm" id="yrBack">${icon('chevL', 14)} 统计</button>
       <div class="yr-actions">
         <button class="btn ghost sm" id="yrCopy">复制文字</button>
+        <button class="btn ghost sm" id="yrPrint">印成年鉴</button>
         <button class="btn sm" id="yrShare">加密分享</button>
       </div>
     </div>
@@ -1093,6 +1154,10 @@ export function renderYear(ctx) {
           try { document.execCommand('copy'); toast('已复制'); } catch { toast('复制失败', 'err'); }
           ta.remove();
         }
+      };
+      root.querySelector('#yrPrint').onclick = () => {
+        printDoc(yearbookHtml());
+        toast('打开了打印面板，选「另存为 PDF」就是年鉴');
       };
       root.querySelector('#yrShare').onclick = async () => {
         const pw = await askYearPass();

@@ -14,6 +14,7 @@ import { esc, stripMd } from './utils.js';
 import { icon } from './icons.js';
 import { openInstant } from './preview.js';
 import { sanitizeTag, richTagName, cleanRichStyle, fontStyleOf, richAlignOf } from './richtags.js';
+import { resolveAsset } from './markdown.js';
 
 const KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸' };
 const TOKEN_RE = /@\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)/g;
@@ -136,7 +137,7 @@ export function fillRich(root, text) {
   if (!root) return;
   root.innerHTML = '';
   const src = String(text || '');
-  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\((data:image\/[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\(((?:data:image|asset:)[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
   const stack = [root];
   const cur = () => stack[stack.length - 1];
   let last = 0;
@@ -145,7 +146,15 @@ export function fillRich(root, text) {
     if (m.index > last) appendText(cur(), src.slice(last, m.index));
     if (m[0].startsWith('![')) {
       const img = document.createElement('img');
-      img.src = m[6];
+      const raw = m[6] || '';
+      const am = /^asset:([A-Za-z0-9-]+)$/.exec(raw);
+      if (am) {
+        const hit = resolveAsset(am[1]);
+        img.src = hit && hit.src ? hit.src : '';
+        img.dataset.asset = am[1];
+      } else {
+        img.src = raw;
+      }
       img.alt = '';
       img.className = 'rich-img';
       const alt = /^!\[([^\]]*)\]/.exec(m[0]);
@@ -211,7 +220,8 @@ export function richToText(root) {
       }
       if (el.tagName === 'BR') { s += '\n'; continue; }
       if (el.tagName === 'IMG') {
-        const src = el.getAttribute('src') || '';
+        const aid = el.dataset.asset || '';
+        const src = aid ? `asset:${aid}` : (el.getAttribute('src') || '');
         if (src) {
           const w = Math.round(Number(el.dataset.w) || parseFloat(el.style.width) || 0);
           s += `\n\n![${w > 0 ? `|${w}` : ''}](${src})\n\n`;

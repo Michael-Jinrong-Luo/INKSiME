@@ -168,6 +168,10 @@ inksime/
 ```
 inksime/
   index.html                 # 部署入口（需要 http/https）
+  favicon.ico                # 标签页图标（默认：先生那版）
+  favicon2.ico               # 另一枚（女士那版，设置里可切）
+  icon-180.png / icon-180-2.png   # iOS 主屏图标
+  icon-512.png               # PWA manifest 图标
   inksime-standalone.html      # 单文件版，双击即用
   sw.js                        # Service Worker：网络优先，断网回落到缓存
   assets/

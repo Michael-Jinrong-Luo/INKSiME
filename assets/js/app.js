@@ -4,19 +4,26 @@ window.__inksimeLoaded = true;
 import {
   S, subscribe, attachBackend, register, login, resume, lock,
   list, openTodos, todayHabitRate, sync, startGuest, put, makeRecord, visibleNotes, isSealed,
+  saveSettings, getAsset,
 } from './store.js';
 import { loadConfig, saveConfig, clearConfig, makeBackend, cfgId } from './backend.js';
 import { idbGet } from './idb.js';
-import { VIEWS, setJournalDate, openNoteById, smartLists } from './views.js';
+import { VIEWS, setJournalDate, openNoteById, smartLists, setSearchQuery } from './views.js';
 import { focusStickerOnBoard } from './board.js';
+import { seedExample } from './examples.js';
+import { checkAchievements } from './achievements.js';
+import { openVoiceRecorder } from './voice.js';
+import { setAssetLookup } from './markdown.js';
 import { initMoment, setMomentInsertHandler } from './moment.js';
 import { initPreview } from './preview.js';
 import { initFluidSegs } from './fluidseg.js';
 import { lookToken, openLook } from './look.js';
 import { icon } from './icons.js';
-import { $, $$, esc, initial, todayISO, debounce, withTimeout, isDataImage } from './utils.js';
+import { $, $$, esc, initial, todayISO, addDays, debounce, withTimeout, isDataImage, stripMd } from './utils.js';
 import { toast, closeSheet, openSheet, sheetOpen, confirmDialog } from './ui.js';
 import * as SND from './audio.js';
+
+setAssetLookup((id) => getAsset(id));
 
 const gateEl = $('#gate');
 const appEl = $('#app');
@@ -36,6 +43,28 @@ function openQuiet() {
   ta.value = '';
   ta.style.height = 'auto';
   setTimeout(() => ta.focus(), 30);
+  const mic = $('#qVoice');
+  if (mic) mic.onclick = () => {
+    const text = ta.value.trim();
+    el.hidden = true;
+    openVoiceRecorder({
+      onDone: (v) => {
+        const lines = text.split('\n');
+        const head = (lines[0] || '').trim();
+        const title = head && head.length <= 40 ? head : '';
+        const bodyText = title ? lines.slice(1).join('\n').trim() : text;
+        put('notes', makeRecord('notes', {
+          title: title || '一段录音',
+          body: bodyText,
+          tags: ['收件箱'],
+          pinned: false,
+          voice: v,
+        }));
+        toast('已收进 Now · 一段录音');
+        if (S.ready) paint();
+      },
+    });
+  };
 }
 
 function closeQuiet(save) {
@@ -49,8 +78,8 @@ function closeQuiet(save) {
   const head = (lines[0] || '').trim();
   const title = head.length > 0 && head.length <= 40 ? head : '';
   const body = title ? lines.slice(1).join('\n').trim() : text;
-  put('notes', makeRecord('notes', { title, body, tags: [], pinned: false }));
-  toast('已记下');
+  put('notes', makeRecord('notes', { title, body, tags: ['收件箱'], pinned: false }));
+  toast('已收进 Now · 收件箱');
   if (S.ready) paint();
 }
 
@@ -84,6 +113,20 @@ function initTheme() {
   document.documentElement.dataset.theme = saved || sys;
   applyLook();
 }
+/** 标签页图标：默认是先生那一版，选「女士」换成另一枚。同时写一份本机缓存，下次启动前就能摆好。 */
+const APP_ICON = { male: './favicon.ico', female: './favicon2.ico' };
+const APP_TOUCH = { male: './icon-180.png', female: './icon-180-2.png' };
+
+function applyAppIcon(kind) {
+  const k = kind === 'female' ? 'female' : 'male';
+  const fav = document.getElementById('appFavicon');
+  const touch = document.getElementById('appTouchIcon');
+  if (fav) fav.href = APP_ICON[k];
+  if (touch) touch.href = APP_TOUCH[k];
+  try { localStorage.setItem('inksime.icon', k); } catch (e) { /* 隐私模式 */ }
+  return k;
+}
+
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   localStorage.setItem('inksime.theme', t);
@@ -413,7 +456,7 @@ function gateLogin() {
 const NAV = [
   { group: '总览', items: [['#/', 'today', '今日'], ['#/calendar', 'calendar', '日历'], ['#/stats', 'chart', '统计'], ['#/graph', 'share', '关系图']] },
   { group: '记录', items: [['#/notes', 'notes', '笔记'], ['#/todos', 'todos', '待办'], ['#/journal', 'journal', '日记'], ['#/capsules', 'capsule', '时间胶囊']] },
-  { group: '追踪', items: [['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏']] },
+  { group: '追踪', items: [['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏'], ['#/health', 'chart', '健康'], ['#/achievements', 'spark', '成就']] },
   { group: '创作', items: [['#/boards', 'board', '剪贴板']] },
   { group: '系统', items: [['#/search', 'search', '搜索'], ['#/settings', 'settings', '设置']] },
 ];
@@ -456,7 +499,7 @@ function renderShell() {
     <div class="top-actions">
       <button class="search-btn" id="paletteBtn" aria-label="搜索">${icon('search', 14)}<span>搜索</span><span class="kbd" style="margin-left:2px">⌘K</span></button>
       <div id="syncSlot"></div>
-      <button class="btn quiet icon" id="quietBtn" title="安静模式（Alt+Q）">${icon('spark', 17)}</button>
+      <button class="btn quiet icon" id="quietBtn" title="Now：随手记一句（Alt+Q）" aria-label="Now">${icon('spark', 17)}</button>
       <button class="btn quiet icon" id="themeBtn" aria-label="切换主题">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
     </div>`;
 
@@ -658,6 +701,8 @@ const ctx = {
   isGuest: () => !!S.guest,
   resetBackend: () => { clearConfig(); location.hash = ''; location.reload(); },
   setTheme,
+  setIcon: (kind) => applyAppIcon(kind),
+  openShortcuts,
   looks: LOOKS,
   readLook,
   setLook: (patch) => {
@@ -668,6 +713,7 @@ const ctx = {
   openHelp,
   resetIdle,
   goJournal: (date) => { if (date) setJournalDate(date); go('#/journal'); },
+  search: (q) => { setSearchQuery(q); go('#/search'); },
   openNote: (id, opts) => openNoteById(id, ctx, opts),
   openShelf: (id) => {
     try { sessionStorage.setItem('inksime.openShelf', id); } catch { /* ignore */ }
@@ -678,6 +724,86 @@ const ctx = {
     go('#/board/' + boardId);
   },
 };
+
+/* ============================== 帮助：快捷键 / 首次引导 ============================== */
+
+const SHORTCUTS = [
+  { g: '通用', rows: [
+    ['⌘K / Ctrl K', '命令面板：全库搜索与跳转'],
+    ['Alt + Q', '安静模式：随手记一句，不离开当前页'],
+    ['⌘↵ / Ctrl ↵', '面板里保存'],
+    ['Esc', '关闭面板 / 收起侧栏'],
+    ['?', '这张表'],
+  ] },
+  { g: '写作', rows: [
+    ['⌘F', '笔记内查找替换'],
+    ['⌘S', '保存当前编辑'],
+    ['[[', '输入双链，自动补全标题'],
+    ['@', '插入一条记录引用'],
+  ] },
+  { g: '剪贴板', rows: [
+    ['⌘Z / ⇧⌘Z', '撤销 / 重做'],
+    ['⌘A', '全选贴纸'],
+    ['⌘F', '板内搜索'],
+    ['B / E', '画笔 / 橡皮'],
+    ['⌘ + / ⌘ −', '缩放'],
+  ] },
+  { g: '关系图', rows: [
+    ['方向键', '在邻居之间移动焦点'],
+    ['↵', '把选中的纸换到中心'],
+    ['⌫', '回到上一个中心'],
+    ['Esc', '依次取消路径 / 选中 / 返回'],
+    ['滚轮', '悬停在卡片堆上：翻卡'],
+    ['← →', '牌堆聚焦时翻卡'],
+  ] },
+];
+
+function openShortcuts() {
+  openSheet({
+    title: '快捷键',
+    sub: '按 ? 随时打开',
+    wide: true,
+    body: `<div class="kbd-grid">
+      ${SHORTCUTS.map((g) => `<section class="kbd-group">
+        <h4>${esc(g.g)}</h4>
+        ${g.rows.map(([k, d]) => `<div class="kbd-row"><span class="kbd">${esc(k)}</span><span class="kbd-d">${esc(d)}</span></div>`).join('')}
+      </section>`).join('')}
+    </div>`,
+    footer: `<span class="hint" style="margin-right:auto">在输入框里按 ? 会正常打出问号，不会弹这张表</span><span class="hint"><span class="kbd">Esc</span> 关闭</span>`,
+  });
+}
+
+/** 第一次进到应用里，给三步指引；之后不再出现。 */
+function maybeOnboard() {
+  // 游客是主动选「随便看看」进来的，不再弹引导；真账号第一次进才给这三步
+  if (S.guest) return;
+  if (S.vault && S.vault.settings && S.vault.settings.onboarded) return;
+  const finish = () => { saveSettings({ onboarded: true }); };
+  setTimeout(() => {
+    if (!S.ready || sheetOpen()) return;
+    openSheet({
+      title: '先认识一下这个地方',
+      sub: '三步，之后就不打扰了',
+      body: `
+        <div class="onb">
+          <div class="onb-step"><b>1</b><div><strong>写</strong><p>右上角「写第一则」，或者随时 <span class="kbd">Alt</span>+<span class="kbd">Q</span> 记一句，先不用想放哪儿。</p></div></div>
+          <div class="onb-step"><b>2</b><div><strong>存</strong><p>所有内容加密后写进你自己的 GitHub 私有仓库；设置里还能导出一份离线备份。忘记密码就真的打不开了。</p></div></div>
+          <div class="onb-step"><b>3</b><div><strong>找</strong><p><span class="kbd">⌘K</span> 搜全库，<span class="kbd">?</span> 看全部快捷键；左下角七个模块，一个模块一件事。</p></div></div>
+        </div>`,
+      footer: `<button class="btn ghost" data-a="help">看使用说明</button><button class="btn" data-a="go">去写第一条</button>`,
+      onMount: (sheet) => {
+        sheet.querySelector('[data-a="help"]').onclick = () => { finish(); closeSheet(); openHelp(); };
+        sheet.querySelector('[data-a="go"]').onclick = () => {
+          finish();
+          closeSheet();
+          go('#/notes');
+          setTimeout(() => document.querySelector('[data-act="new"]')?.click(), 320);
+        };
+      },
+      onClose: finish,
+    });
+  }, 900);
+}
 
 /* ============================== palette ============================== */
 let pItems = [];
@@ -691,7 +817,7 @@ function collect(q) {
   const nav = [
     ['#/', 'today', '今日'], ['#/notes', 'notes', '笔记'], ['#/todos', 'todos', '待办'],
     ['#/journal', 'journal', '日记'], ['#/capsules', 'capsule', '时间胶囊'],
-    ['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏'],
+    ['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏'], ['#/health', 'chart', '健康'], ['#/achievements', 'spark', '成就'],
     ['#/calendar', 'calendar', '日历'], ['#/stats', 'chart', '统计'], ['#/graph', 'share', '关系图'], ['#/boards', 'board', '剪贴板'],
     ['#/settings', 'settings', '设置'],
   ];
@@ -703,6 +829,19 @@ function collect(q) {
     ['看这一周', 'chart', () => go('#/week')],
     ['打开关系图', 'share', () => go('#/graph')],
   ];
+  const dayWord = { '今天': 0, '昨天': -1, '前天': -2, '明天': 1 };
+  const dayWordHit = dayWord[s] !== undefined ? dayWord[s] : null;
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : (/^\d{2}-\d{2}$/.test(s) ? `${new Date().getFullYear()}-${s}` : '');
+  if (dayWordHit !== null || iso) {
+    const date = iso || addDays(todayISO(), dayWordHit);
+    out.push({ kind: '日记', title: iso ? `${iso} 的日记` : `${s}的日记`, sub: '跳到那一天', run: () => { ctx.goJournal(date); } });
+  }
+  if (s.startsWith('#')) {
+    const tag = s.slice(1).trim();
+    if (tag) {
+      out.push({ kind: '标签', title: `#${tag}`, sub: '在搜索里看这一标签', run: () => ctx.search(`标签:${tag}`) });
+    }
+  }
   if (!s) {
     nav.slice(0, 6).forEach(([h, , label]) => out.push({ kind: '前往', title: label, sub: '', run: () => go(h) }));
     actions.slice(0, 2).forEach(([label, , run]) => out.push({ kind: '动作', title: label, sub: '', run }));
@@ -814,6 +953,37 @@ function maybeNotify() {
   } catch (e) { /* notifications are a nicety, never a crash */ }
 }
 
+function anniversaryHits() {
+  const today = todayISO();
+  const mmdd = today.slice(5);
+  const year = Number(today.slice(0, 4));
+  const out = [];
+  for (const years of [1, 3, 5]) {
+    const date = `${year - years}-${mmdd}`;
+    const j = list('journal').find((x) => x.date === date && String(x.body || '').trim());
+    if (j) out.push({ years, date, text: stripMd(j.body).replace(/\s+/g, ' ').trim().slice(0, 46) });
+  }
+  return out;
+}
+
+function maybeAnniversary() {
+  try {
+    if (!S.ready || S.guest) return;
+    if (localStorage.getItem('inksime.anniv') !== 'on') return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const seen = 'inksime.anniv.' + todayISO();
+    if (localStorage.getItem(seen)) return;
+    const hits = anniversaryHits();
+    if (!hits.length) return;
+    localStorage.setItem(seen, '1');
+    const n = new Notification('那年今日', {
+      body: hits.map((x) => `${x.years} 年前的今天：${x.text}`).join('\n'),
+      tag: 'inksime-anniversary',
+    });
+    n.onclick = () => { window.focus(); go('#/journal'); };
+  } catch (e) { /* 通知只是加一点暖意，不该拖垮启动 */ }
+}
+
 /* ============================== help ============================== */
 function openHelp() {
   const guestBtn = !S.ready
@@ -902,8 +1072,14 @@ function enterApp() {
       .then((reg) => { reg.update().catch(() => {}); })   // 每次开页都问一次：有新版本就装上
       .catch(() => { /* 离线不是必须的 */ });
   }
+  // 只有云端设置里明确写过才覆盖：没选过就沿用本机那一枚，别把游客的选择顶掉
+  const savedIcon = S.vault && S.vault.settings && S.vault.settings.icon;
+  if (savedIcon === 'male' || savedIcon === 'female') applyAppIcon(savedIcon);
   syncSound();
+  maybeOnboard();
   setTimeout(maybeNotify, 1500);
+  setTimeout(maybeAnniversary, 2600);
+  setTimeout(checkAchievements, 1200);
   resetIdle();
   gateEl.hidden = true;
   gateEl.innerHTML = '';
@@ -968,11 +1144,30 @@ window.addEventListener('scroll', () => {
   if (t) t.classList.toggle('scrolled', window.scrollY > 6);
 }, { passive: true });
 
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-example]');
+  if (!b || !S.ready) return;
+  e.preventDefault();
+  try {
+    seedExample(b.dataset.example);
+    toast('已填入一条示例，随时可以删');
+    paint();
+  } catch (err) {
+    toast('示例没填进去', 'err');
+  }
+});
+
 document.addEventListener('keydown', (e) => {
   const quiet = $('#quiet');
   if (quiet && !quiet.hidden) {
     if (e.key === 'Escape') { e.preventDefault(); closeQuiet(false); return; }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); closeQuiet(true); return; }
+  }
+  if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (S.ready) { e.preventDefault(); openShortcuts(); }
+    return;
   }
   if (e.altKey && (e.key === 'q' || e.key === 'Q')) {
     e.preventDefault();
@@ -995,6 +1190,8 @@ document.addEventListener('keydown', (e) => {
 subscribe((evt) => {
   if (!S.ready) return;
   if (evt === 'sync' || evt === 'dirty' || evt === 'merged') updateSync();
+  if (evt === 'dirty') setTimeout(checkAchievements, 900);
+  if (evt === 'restore') { toast('已经回到那一版，正在重新加载'); setTimeout(() => location.reload(), 700); }
   if (evt === 'dirty') syncSound();
   if (evt === 'locked') { /* handled by caller */ }
 });

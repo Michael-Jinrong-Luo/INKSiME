@@ -6,14 +6,15 @@
 <title>INKSiME · 私人记录馆</title>
 <meta name="description" content="端到端加密的私人记录馆。笔记、待办、日记、习惯、账目、收藏，全部加密存放在你自己的 GitHub 仓库。"/>
 <meta name="color-scheme" content="light dark"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'"/>
 <meta name="theme-color" content="#f7f4ed"/>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23191713'/%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%23f7f4ed' text-anchor='middle'%3EI%3C/text%3E%3C/svg%3E"/>
+<link rel="icon" id="appFavicon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
+<link rel="apple-touch-icon" id="appTouchIcon" href="./icon-180.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet"/>
 <link rel="manifest" href="manifest.webmanifest"/>
-<link rel="stylesheet" href="./assets/css/app.css?v=20261211i"/>
+<link rel="stylesheet" href="./assets/css/app.css?v=20261214b"/>
 </head>
 <body>
 
@@ -30,6 +31,17 @@
 /* Boot watchdog — plain ES5 on purpose: it has to run even when the module
    bundle cannot, and even in a browser too old to parse modern syntax. */
 (function () {
+  // 标签页图标：先按本机缓存摆好，别等解锁之后才换（默认是先生那版）
+  try {
+    var ic = {};
+    if (localStorage.getItem('inksime.icon') === 'female') {
+      var f = document.getElementById('appFavicon');
+      var t = document.getElementById('appTouchIcon');
+      if (f) f.href = './favicon2.ico';
+      if (t) t.href = './icon-180-2.png';
+    }
+  } catch (e) { /* 隐私模式 */ }
+
   var KEY = 'inksime.boot.attempts';
   var failed = false;
   var errText = '';
@@ -217,8 +229,10 @@
 
 <div class="quiet-mode" id="quiet" hidden>
   <div class="q-wrap">
-    <textarea id="qInput" rows="1" placeholder="想到什么，写下来" spellcheck="false"></textarea>
-    <div class="q-hint"><span class="kbd">↵</span> 记下并关闭 · <span class="kbd">shift ↵</span> 换行 · <span class="kbd">esc</span> 算了</div>
+    <div class="q-brand">Now<span>想到什么，先扔进来</span></div>
+    <textarea id="qInput" rows="1" placeholder="一句话也可以。回车收进「收件箱」，回头再整理。" spellcheck="false"></textarea>
+    <div class="q-tools"><button type="button" class="q-mic" id="qVoice" aria-label="录一段"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>说一段</span></button></div>
+    <div class="q-hint"><span class="kbd">↵</span> 收进收件箱 · <span class="kbd">shift ↵</span> 换行 · <span class="kbd">esc</span> 算了</div>
   </div>
 </div>
 
@@ -228,6 +242,6 @@
 
 <noscript><div class="noscript">INKSiME 需要启用 JavaScript 才能运行。</div></noscript>
 
-<script type="module" src="./assets/js/app.js?v=20261211i" onerror="window.__inksimeBootFail&&window.__inksimeBootFail('无法加载 assets/js/app.js')"></script>
+<script type="module" src="./assets/js/app.js?v=20261214b" onerror="window.__inksimeBootFail&&window.__inksimeBootFail('无法加载 assets/js/app.js')"></script>
 </body>
 </html>

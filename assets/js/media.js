@@ -1,3 +1,4 @@
+import { toast } from './ui.js';
 // media.js — 本地压缩后再存，图片永远不会离开这台设备
 const MAX_EDGE = 1100;
 const QUALITY = 0.68;
@@ -104,14 +105,27 @@ export function pickAvatar() {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = 'image/png,image/jpeg,image/webp,image/gif';
     input.style.display = 'none';
     document.body.appendChild(input);
     const done = (v) => { input.remove(); resolve(v); };
     input.onchange = async () => {
       const f = input.files && input.files[0];
       if (!f) return done(null);
-      try { done(await compressSquare(f)); } catch (e) { done(null); }
+      const isGif = /gif/i.test(f.type) || /\.gif$/i.test(f.name);
+      if (isGif) {
+        // GIF 不能进 canvas，一压就只剩第一帧。原文读进来，只限体积
+        if (f.size > 1.5 * 1024 * 1024) { toast('这个 GIF 超过 1.5 MB，换小一点的吧', 'err'); return done(null); }
+        const url = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || ''));
+          r.onerror = () => res('');
+          r.readAsDataURL(f);
+        });
+        if (!/^data:image\/gif;base64,/.test(url)) { toast('这个 GIF 读不出来', 'err'); return done(null); }
+        return done(url);
+      }
+      try { done(await compressSquare(f)); } catch (e) { toast('这张图读不出来', 'err'); done(null); }
     };
     input.click();
   });

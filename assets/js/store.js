@@ -5,7 +5,7 @@ import { MemoryBackend } from './backend.js';
 import { demoVault, demoBoard } from './demo.js';
 import { uid, todayISO, addDays, isoOf, parseISO, debounce, sealMs } from './utils.js';
 
-export const COLLECTIONS = ['notes', 'todos', 'journal', 'habits', 'ledger', 'shelf', 'accounts', 'recurring', 'checkins'];
+export const COLLECTIONS = ['notes', 'todos', 'journal', 'habits', 'ledger', 'shelf', 'accounts', 'recurring', 'checkins', 'health'];
 
 export const S = {
   backend: null,
@@ -93,6 +93,7 @@ function normalize(v) {
   if (!v.restDays || typeof v.restDays !== 'object') v.restDays = {};
   if (v.profile && typeof v.profile.avatar !== 'string') delete v.profile.avatar;
   if (!v.digests || typeof v.digests !== 'object') v.digests = {};
+  if (!v.assets || typeof v.assets !== 'object' || Array.isArray(v.assets)) v.assets = {};
   return v;
 }
 
@@ -137,7 +138,7 @@ export function whenMs(r) {
 /** 头像只接受 data:image，避免属性注入。 */
 export function setAvatar(dataUrl) {
   if (!S.vault) return;
-  if (dataUrl && !/^data:image\/(png|jpeg|jpg|webp);base64,/.test(dataUrl)) return;
+  if (dataUrl && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/.test(dataUrl)) return;
   S.vault.profile = S.vault.profile || {};
   if (dataUrl) S.vault.profile.avatar = dataUrl;
   else delete S.vault.profile.avatar;
@@ -228,8 +229,99 @@ function mergeVaults(local, remote) {
   merged.profile = base.profile;
   merged.settings = base.settings;
   for (const c of COLLECTIONS) merged[c] = mergeList(local[c], remote[c], trash);
+  // 附件是按内容命名的，两边并起来就是去重
+  merged.assets = { ...(remote.assets || {}), ...(local.assets || {}) };
   merged.updatedAt = Date.now();
   return merged;
+}
+
+/* ---------- 附件仓：一张图只存一份，正文里用 asset:<id> 指过来 ---------- */
+export const assetMap = () => (S.vault && S.vault.assets) || {};
+
+function assetIdFor(src) {
+  let h = 5381;
+  // 抽样算，几 MB 的 base64 也不用逐字节跑
+  for (let i = 0; i < src.length; i += 7) h = (((h * 33) >>> 0) ^ src.charCodeAt(i)) >>> 0;
+  h = ((h ^ src.length) >>> 0) >>> 0;
+  const base = h.toString(16).padStart(8, '0').slice(-8);
+  const map = assetMap();
+  let id = base;
+  let n = 0;
+  while (map[id] && map[id].src !== src) { n += 1; id = `${base}-${n}`; }
+  return id;
+}
+
+export function putAsset(src) {
+  if (!S.vault || !src) return '';
+  const id = assetIdFor(src);
+  if (!S.vault.assets[id]) {
+    const mime = (/^data:(image\/[a-z0-9.+-]+);/i.exec(src) || [])[1] || 'image/png';
+    S.vault.assets[id] = { src, mime, at: Date.now() };
+    touch();
+  }
+  return id;
+}
+
+export function getAsset(id) {
+  return assetMap()[id] || null;
+}
+
+/** 删掉一批没人再引用的附件。只删仓里的，不动正文。 */
+export function dropAssets(ids = []) {
+  if (!S.vault || !S.vault.assets) return 0;
+  let n = 0;
+  for (const id of ids) {
+    if (S.vault.assets[id]) { delete S.vault.assets[id]; n += 1; }
+  }
+  if (n) touch();
+  return n;
+}
+
+const IMG_RE = /data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi;
+const assetBytes = (src) => {
+  const i = src.indexOf(',');
+  return i < 0 ? 0 : Math.floor((src.length - i - 1) * 3 / 4);
+};
+
+/** 把笔记正文里的内嵌图搬进附件仓，正文改成 asset:<id>。幂等，可先 dryRun。 */
+export function compactAssets({ dryRun = false } = {}) {
+  if (!S.vault) return { moved: 0, unique: 0, saved: 0, notes: 0 };
+  const uniq = new Map();
+  let total = 0;
+  let moved = 0;
+  const plans = [];
+  for (const n of list('notes')) {
+    const body = String(n.body || '');
+    if (!body.includes('data:image/')) continue;
+    const hits = body.match(IMG_RE);
+    if (!hits || !hits.length) continue;
+    let next = body;
+    for (const src of hits) {
+      const id = assetIdFor(src);
+      const bytes = assetBytes(src);
+      total += bytes;
+      moved += 1;
+      if (!uniq.has(id)) uniq.set(id, { src, bytes });
+      next = next.replace(src, `asset:${id}`);
+    }
+    plans.push({ note: n, next });
+  }
+  const uniqueBytes = [...uniq.values()].reduce((sum, x) => sum + x.bytes, 0);
+  const saved = Math.max(0, total - uniqueBytes);
+  if (!dryRun) {
+    for (const [id, { src, bytes }] of uniq) {
+      if (!S.vault.assets[id]) {
+        const mime = (/^data:(image\/[a-z0-9.+-]+);/i.exec(src) || [])[1] || 'image/png';
+        S.vault.assets[id] = { src, mime, bytes, at: Date.now() };
+      }
+    }
+    for (const p of plans) {
+      p.note.body = p.next;
+      p.note.updatedAt = Date.now();
+    }
+    if (plans.length) touch();
+  }
+  return { moved, unique: uniq.size, saved, notes: plans.length };
 }
 
 /* ---------- backend plumbing ---------- */
@@ -481,6 +573,55 @@ export async function flush() {
 
 const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 
+/* ---------- 本机快照：每次同步后把这一版密文留在本机，最多 5 份 ---------- */
+const SNAP_KEY = 'sync-snapshots';
+const SNAP_MAX = 5;
+const SNAP_BYTES = 4 * 1024 * 1024;
+
+async function pushSnapshot(payload) {
+  try {
+    const list = (await idbGet(SNAP_KEY)) || [];
+    if (list[0] && list[0].payload === payload) return;   // 内容没变就不重复占地方
+    const next = [{ at: Date.now(), size: payload.length, payload }, ...list];
+    const kept = [];
+    let total = 0;
+    for (const it of next) {
+      if (kept.length >= SNAP_MAX) break;
+      if (total + it.size > SNAP_BYTES) break;
+      kept.push(it);
+      total += it.size;
+    }
+    await idbSet(SNAP_KEY, kept);
+  } catch (e) { /* 快照失败不该影响同步本身 */ }
+}
+
+export async function listSnapshots() {
+  const list = (await idbGet(SNAP_KEY)) || [];
+  return list.map(({ at, size }) => ({ at, size }));
+}
+
+/** 回到某一版：用当前内存里的密钥解开它，覆盖本地库并立刻推上去。 */
+export async function restoreSnapshot(at) {
+  if (!S.ready) throw new Error('还没解锁');
+  if (S.guest) throw new Error('游客模式没有云端副本');
+  const list = (await idbGet(SNAP_KEY)) || [];
+  const hit = list.find((x) => x.at === at);
+  if (!hit) throw new Error('这份快照已经不在了');
+  let vault;
+  try {
+    vault = await decryptJSON(S.key, JSON.parse(hit.payload));
+  } catch {
+    throw new Error('这份快照解不开 —— 可能是在改密码之前留下的');
+  }
+  if (!vault || !vault.profile) throw new Error('这份快照不完整');
+  S.vault = normalize(vault);
+  S.dirty = true;
+  await sync({ force: true });
+  if (S.error) throw new Error(S.error);
+  emit('restore');
+  return true;
+}
+
 export async function sync({ force = false } = {}) {
   if (!S.ready || !S.account || !S.key) return;
   if (S.guest) { S.dirty = false; return; }
@@ -500,6 +641,7 @@ export async function sync({ force = false } = {}) {
         message: `inksime: sync ${stamp()}`,
       });
       S.remoteSha = res.sha;
+      await pushSnapshot(payload);
     } catch (e) {
       if (e.status === 409 || e.status === 422) {
         const remote = await pullVault();
@@ -512,6 +654,7 @@ export async function sync({ force = false } = {}) {
           message: `inksime: merge ${stamp()}`,
         });
         S.remoteSha = r2.sha;
+        await pushSnapshot(p2);
         emit('merged');
       } else {
         throw e;

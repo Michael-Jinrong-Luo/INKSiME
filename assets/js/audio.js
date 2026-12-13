@@ -696,6 +696,15 @@ export function latch() {  if (!on()) return;
   burst({ filter: 'lowpass', freq: 900, q: 1, dur: 0.10, gain: 0.70, at: 0.010, attack: 0.004 });
 }
 
+/** 成就达成：两下清亮的小钟（E5 → B5），尾巴带一点纸的沙声 */
+export function achieve() {
+  if (!on()) return;
+  if (SAMPLES.click) realHit('click', { gain: 0.08, dur: 0.14, rate: 1.3 });
+  tone({ type: 'triangle', f0: 784, f1: 784, dur: 0.20, gain: 0.085 });
+  tone({ type: 'triangle', f0: 1175, f1: 1175, dur: 0.46, gain: 0.075, at: 0.12 });
+  tone({ type: 'sine', f0: 392, f1: 392, dur: 0.6, gain: 0.045, at: 0.12 });
+}
+
 /* ---------- 页面级动作 ---------- */
 
 /** 翻页：日历翻月、手账翻页 */
@@ -868,6 +877,6 @@ export const state = () => ({ on: enabled, vol: volume, touch: touchMode, suppor
 export const SND = {
   key, stick, tear, fling, drop, pickup, tap, whoosh, tick, unlock, configure, state, preload, hasSamples,
   lift, settle, hoverBin, linkTick, latch, snip, penStroke,
-  pageTurn, drawerOpen, drawerClose, saveDone, unseal, spread,
+  pageTurn, drawerOpen, drawerClose, saveDone, unseal, spread, achieve,
   ambient, ambientSwell, ambientKind,
 };

@@ -578,6 +578,7 @@ export function renderGraph(ctx) {
                 <section class="gx-block">
                   <header><h4>标签</h4><span class="gx-mini" id="gxTagHint">点一个进去看看</span></header>
                   <div class="gx-chips" id="gxTagCloud"></div>
+                  <div class="gx-topics" id="gxTopics" hidden></div>
                 </section>
               </div>
               <em class="gx-card-no">6</em>
@@ -1756,6 +1757,41 @@ function mountGraph(root, ctx, firstData) {
   });
 
   /* ---------- 标签星系 ---------- */
+  /* 常一起出现、但网里从没连过的一对标签 —— 点一下就用两个 标签: 去搜 */
+  const tagPairs = (limit = 4) => {
+    const map = new Map();
+    for (const n of visibleNotes()) {
+      const ts = [...new Set((n.tags || []).map((t) => String(t).trim()).filter(Boolean))].sort();
+      for (let i = 0; i < ts.length; i++) {
+        for (let j = i + 1; j < ts.length; j++) {
+          const key = `${ts[i]}\u0000${ts[j]}`;
+          map.set(key, (map.get(key) || 0) + 1);
+        }
+      }
+    }
+    return [...map.entries()]
+      .filter(([, c]) => c >= 3)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit)
+      .map(([key, count]) => { const [a, b] = key.split('\u0000'); return { a, b, count }; });
+  };
+
+  const paintTopics = () => {
+    const box = root.querySelector('#gxTopics');
+    if (!box) return;
+    const pairs = tagPairs();
+    if (!pairs.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="gx-topics-t">常一起出现</div>` + pairs.map((p) => `<button type="button" class="gx-topic" data-topic="${esc(p.a)}||${esc(p.b)}">
+      <span>#${esc(p.a)} + #${esc(p.b)}</span><em class="mono">${p.count}</em></button>`).join('');
+    box.querySelectorAll('[data-topic]').forEach((b) => {
+      b.onclick = () => {
+        const [a, bb] = b.dataset.topic.split('||');
+        ctx.search(`标签:${a} 标签:${bb}`);
+      };
+    });
+  };
+
   const paintTags = () => {
     if (!tagCloud) return;
     const all = gxAllTags();
@@ -1781,6 +1817,7 @@ function mountGraph(root, ctx, firstData) {
         if (row) setCenter({ kind: 'tag', id: row[0], title: `#${row[0]}` });
       };
     });
+    paintTopics();
   };
 
   /* ---------- 两点找路 ---------- */

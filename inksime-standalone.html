@@ -6,9 +6,10 @@
 <title>INKSiME · 私人记录馆</title>
 <meta name="description" content="端到端加密的私人记录馆。笔记、待办、日记、习惯、账目、收藏，全部加密存放在你自己的 GitHub 仓库。"/>
 <meta name="color-scheme" content="light dark"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'"/>
 <meta name="theme-color" content="#f7f4ed"/>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23191713'/%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='20' fill='%23f7f4ed' text-anchor='middle'%3EI%3C/text%3E%3C/svg%3E"/>
+<link rel="icon" id="appFavicon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
+<link rel="apple-touch-icon" id="appTouchIcon" href="./icon-180.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet"/>
@@ -7670,6 +7671,293 @@ html[data-theme="dark"] .gx-range-ticks i.on{background:color-mix(in srgb,var(--
   b.is-bump{animation:none!important}
 }
 
+/* 标签页图标的两枚小样 */
+.icon-pick{display:flex;gap:8px}
+.icon-pick button{
+  width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:50%;
+  overflow:hidden;background:var(--paper-2);cursor:pointer;
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s var(--ease);
+}
+.icon-pick img{width:100%;height:100%;display:block;object-fit:cover}
+.icon-pick button:hover{transform:translateY(-1px);border-color:var(--ink-3)}
+.icon-pick button.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent)}
+
+/* ==========================================================================
+   2026-12-13 · 快捷键表 / 首次三步 / 本机快照
+   ========================================================================== */
+.kbd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}
+.kbd-group h4{margin:0 0 8px;font-size:9.5px;font-weight:500;letter-spacing:.14em;color:var(--ink-4)}
+.kbd-row{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;
+  padding:4px 0;border-bottom:1px dashed var(--line-2);
+  font-size:11.5px;color:var(--ink-2);
+}
+.kbd-row:last-child{border-bottom:0}
+.kbd-row .kbd{white-space:nowrap;justify-self:start}
+.kbd-d{font-size:11px;line-height:1.6;color:var(--ink-3)}
+@media (max-width:720px){ .kbd-grid{grid-template-columns:1fr;gap:14px} }
+
+.onb{display:flex;flex-direction:column;gap:15px}
+.onb-step{display:grid;grid-template-columns:26px minmax(0,1fr);gap:11px;align-items:start}
+.onb-step > b{
+  width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  background:var(--paper-3);border:1px solid var(--line);
+  font-family:var(--f-serif);font-size:12px;font-weight:500;color:var(--ink-3);
+}
+.onb-step strong{font-family:var(--f-serif);font-size:13.5px;font-weight:500;color:var(--ink);letter-spacing:.02em}
+.onb-step p{margin:3px 0 0;font-size:11.5px;line-height:1.8;color:var(--ink-3)}
+
+.snap-list{margin-top:8px;display:flex;flex-direction:column;gap:0}
+.snap-row{
+  display:flex;align-items:center;gap:10px;padding:7px 2px;
+  border-top:1px solid var(--line-2);font-size:11px;color:var(--ink-2);
+}
+.snap-row:first-child{border-top:0}
+.snap-main{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0}
+.snap-main b{font-weight:500;color:var(--ink)}
+.snap-main em{font-style:normal;font-size:9px;color:var(--ink-4)}
+.snap-row .hint{margin:0}
+.snap-row.is-now{opacity:.75}
+
+/* Now：随手记一句的小标题 */
+.q-brand{
+  font-family:var(--f-serif);font-size:13px;letter-spacing:.06em;color:var(--ink-3);
+  margin-bottom:14px;display:flex;align-items:baseline;gap:10px;
+}
+.q-brand::first-line{color:var(--ink)}
+.q-brand span{font-family:var(--f-sans);font-size:10px;letter-spacing:.02em;color:var(--ink-4)}
+
+/* ==========================================================================
+   2026-12-13 · 语音速记：录音浮层 + 笔记里的波形条
+   ========================================================================== */
+.voice-rec{
+  position:fixed;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,#191713 36%,transparent);animation:viewIn .16s var(--ease);
+}
+.vr-card{
+  width:min(420px,calc(100vw - 40px));padding:18px 18px 14px;
+  background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:var(--sh-lg);
+}
+.vr-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.vr-head b{font-family:var(--f-serif);font-size:15px;font-weight:500;color:var(--ink)}
+.vr-time{margin-left:auto;font-family:var(--f-mono);font-size:12px;color:var(--accent)}
+.vr-bars{display:flex;align-items:center;gap:2px;height:64px;padding:6px 0}
+.vr-bars i{flex:1;height:10%;min-height:3px;border-radius:2px;background:var(--line);transition:height .09s linear,background-color .12s}
+.vr-bars i.on{background:var(--accent)}
+.vr-hint{margin:10px 0 14px;font-size:10px;line-height:1.7;color:var(--ink-4)}
+.vr-act{display:flex;gap:8px;justify-content:flex-end}
+
+.q-tools{display:flex;justify-content:flex-end;margin-top:6px}
+.q-mic{
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px;
+  border:1px solid var(--line);border-radius:99px;background:none;
+  font:inherit;font-size:11px;color:var(--ink-3);cursor:pointer;
+  transition:color .16s var(--ease),border-color .16s var(--ease),background-color .16s var(--ease);
+}
+.q-mic:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 6%,transparent)}
+html[data-theme="dark"] .q-mic:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+
+.voice-strip{
+  display:flex;align-items:center;gap:10px;margin:12px 0 2px;padding:8px 10px;
+  border:1px solid var(--line-2);border-radius:6px;background:var(--paper-2);
+}
+.voice-strip[hidden]{display:none}
+.vp-play{
+  width:28px;height:28px;flex:none;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--accent);
+  cursor:pointer;transition:transform .16s var(--ease),border-color .16s var(--ease);
+}
+.vp-play:hover{transform:scale(1.06);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.vp-wave{flex:1;height:26px;display:flex;align-items:center;gap:1.5px;cursor:pointer}
+.vp-wave i{flex:1;min-height:3px;border-radius:2px;background:var(--line);transition:background-color .15s}
+.vp-wave i.on{background:var(--accent)}
+.vp-time{font-size:9.5px;color:var(--ink-4);white-space:nowrap}
+@media (max-width:640px){
+  .vr-bars{height:52px}
+  .voice-strip{margin:10px 0 0}
+}
+
+/* ==========================================================================
+   2026-12-13 · 附件盘点
+   ========================================================================== */
+.att-stats,.att-actions,.att-filter,.att-list{max-width:780px}
+.att-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.att-stats div{display:flex;flex-direction:column;gap:1px;padding:9px 10px;border:1px solid var(--line-2);border-radius:4px}
+.att-stats b{font-family:var(--f-serif);font-size:16px;font-weight:500;color:var(--ink)}
+.att-stats span{font-size:9px;color:var(--ink-4)}
+.att-stats div.is-warn{border-color:color-mix(in srgb,var(--accent) 32%,var(--line))}
+.att-stats div.is-warn b{color:var(--accent)}
+.att-filter{display:flex;gap:5px;margin-bottom:10px}
+.att-filter button{
+  border:1px solid var(--line);background:none;border-radius:99px;padding:2px 10px;
+  font:inherit;font-size:10px;color:var(--ink-3);cursor:pointer;
+}
+.att-filter button.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.att-list{display:flex;flex-direction:column;gap:2px}
+.att-row{
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;align-items:center;
+  padding:8px 4px;border-top:1px solid var(--line-2);animation:viewIn .2s var(--ease) both;
+}
+.att-row:first-child{border-top:0}
+.att-row.is-dup{border-left:2px solid color-mix(in srgb,var(--accent) 55%,transparent);padding-left:8px}
+.att-thumb{width:44px;height:44px;border-radius:3px;overflow:hidden;background:var(--paper-3);display:block}
+.att-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.att-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.att-main b{font-size:11.5px;font-weight:500;color:var(--ink)}
+.att-main em{font-style:normal;font-size:9.5px;color:var(--ink-4)}
+.att-refs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.att-refs .mini{font-size:9.5px;padding:1px 7px}
+@media (max-width:640px){
+  .att-stats{grid-template-columns:repeat(2,1fr)}
+}
+
+/* 附件：合并那一行 */
+.att-actions{display:flex;align-items:center;gap:10px;margin:-4px 0 12px}
+.att-actions .hint{margin:0}
+.img-missing{
+  display:inline-block;padding:10px 14px;border:1px dashed var(--line);border-radius:4px;
+  font-size:10.5px;color:var(--ink-4);background:var(--paper-2);
+}
+
+/* 关系图 · 标签卡里的「常一起出现」 */
+.gx-topics{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line-2);display:flex;flex-direction:column;gap:4px}
+.gx-topics[hidden]{display:none}
+.gx-topics-t{font-size:8.5px;letter-spacing:.12em;color:var(--ink-4);margin-bottom:2px}
+.gx-topic{
+  display:flex;align-items:center;gap:8px;width:100%;padding:3px 6px;
+  border:0;border-radius:4px;background:none;cursor:pointer;text-align:left;
+  font:inherit;font-size:10px;color:var(--ink-3);
+}
+.gx-topic:hover{background:var(--paper-3);color:var(--ink)}
+.gx-topic span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gx-topic em{font-style:normal;font-size:8.5px;color:var(--ink-4)}
+
+/* ==========================================================================
+   2026-12-13 · 成就：右下弹卡 + 成就页
+   ========================================================================== */
+.ach-pops{position:fixed;right:18px;bottom:18px;z-index:260;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.ach-pop{
+  display:flex;align-items:center;gap:11px;width:min(320px,calc(100vw - 36px));
+  padding:11px 13px;border:1px solid var(--line);border-radius:6px;background:var(--paper);
+  box-shadow:var(--sh-lg);transform:translateY(8px);opacity:0;
+  animation:achIn .38s cubic-bezier(.22,1,.36,1) forwards;
+}
+.ach-pop.out{animation:achOut .5s var(--ease) forwards}
+@keyframes achIn{to{transform:none;opacity:1}}
+@keyframes achOut{to{transform:translateY(-4px);opacity:0}}
+.ap-badge{
+  width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 8%,transparent);
+}
+.ap-main{flex:1;min-width:0}
+.ap-main b{display:block;font-family:var(--f-serif);font-size:13px;font-weight:500;color:var(--ink)}
+.ap-main span{display:block;font-size:9.5px;color:var(--ink-4);margin-top:1px}
+.ap-pts{font-style:normal;font-family:var(--f-mono);font-size:11px;color:var(--accent)}
+
+.ach-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:2px 0 16px}
+.ach-top div{border:1px solid var(--line-2);border-radius:5px;padding:11px 13px;display:flex;flex-direction:column;gap:1px}
+.ach-top b{font-family:var(--f-serif);font-size:21px;font-weight:500;color:var(--ink)}
+.ach-top b small{font-size:11px;color:var(--ink-4);margin-left:1px}
+.ach-top span{font-size:9px;letter-spacing:.08em;color:var(--ink-4)}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.ach-card{
+  display:flex;align-items:flex-start;gap:10px;padding:12px 12px 11px;
+  border:1px solid var(--line-2);border-radius:6px;background:var(--paper-2);
+}
+.ach-card.on{border-color:color-mix(in srgb,var(--accent) 34%,var(--line));background:color-mix(in srgb,var(--accent) 4%,var(--paper-2))}
+.ach-card.hidden{background:var(--paper)}
+.ac-badge{
+  width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%;
+  border:1px solid var(--line);color:var(--ink-4);
+}
+.ach-card.on .ac-badge{border-color:var(--accent);color:var(--accent)}
+.ac-main{flex:1;min-width:0}
+.ac-main b{display:block;font-size:12px;font-weight:500;color:var(--ink)}
+.ac-main span{display:block;font-size:9.5px;line-height:1.6;color:var(--ink-4);margin-top:2px}
+.ac-hint{display:block;margin-top:5px;font-style:normal;font-size:9.5px;color:var(--ink-3)}
+.ac-pts{font-style:normal;font-family:var(--f-mono);font-size:10px;color:var(--ink-4)}
+.ach-card.on .ac-pts{color:var(--accent)}
+
+/* 成就：什么时候拿到的 */
+.ac-when{display:block;margin-top:4px;font-style:normal;font-size:8.5px;color:var(--ink-4);letter-spacing:.02em}
+.ap-pts i{display:block;font-style:normal;font-size:7.5px;color:var(--ink-4);margin-top:1px;text-align:right}
+
+/* 收藏 · 年度片单海报墙 */
+.yr-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:8px}
+.yr-wall-card{
+  display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:none;cursor:pointer;
+  text-align:left;font:inherit;
+}
+.yw-cover{
+  position:relative;display:block;aspect-ratio:3/4;border-radius:4px;overflow:hidden;
+  border:1px solid var(--line);background:var(--paper-3);
+}
+.yw-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.yw-ph{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:linear-gradient(150deg, hsl(var(--h) 32% 62%), hsl(var(--h) 34% 38%));
+  color:rgba(255,250,240,.9);
+}
+.yw-ph b{font-family:var(--f-serif);font-size:26px;font-weight:400}
+.yr-wall-card.done .yw-cover{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 46%,transparent)}
+.yw-stars{
+  position:absolute;left:4px;bottom:4px;font-style:normal;font-size:8px;letter-spacing:.04em;
+  color:#fff6e6;text-shadow:0 1px 2px rgba(0,0,0,.45);
+}
+.yr-wall-card b{font-size:10px;font-weight:500;color:var(--ink);line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yr-wall-card em{font-style:normal;font-size:8.5px;color:var(--ink-4);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yr-wall-card:hover .yw-cover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.field .lab i{font-style:normal;float:right;font-size:8.5px;color:var(--ink-4);letter-spacing:0}
+
+/* ==========================================================================
+   2026-12-14 · 健康：三个输入 + 三条趋势
+   ========================================================================== */
+.hl-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
+.hl-form label{display:flex;flex-direction:column;gap:4px;font-size:9px;letter-spacing:.1em;color:var(--ink-4)}
+.hl-form .input{height:34px}
+.hl-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line-2);border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-bottom:14px}
+.hl-stats div{background:var(--paper-2);padding:11px 13px}
+.hl-stats b{display:block;font-family:var(--f-serif);font-size:20px;font-weight:500;color:var(--ink)}
+.hl-stats span{display:block;font-size:9px;color:var(--ink-4);margin-top:2px}
+.hl-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hl-chart{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hl-lab{font-size:9px;letter-spacing:.1em;color:var(--ink-4)}
+.hl-svg{width:100%;height:52px;overflow:visible}
+.hl-empty{font-size:9.5px;color:var(--ink-4);height:52px;display:flex;align-items:center}
+.hl-list{display:flex;flex-direction:column}
+.hl-row{display:grid;grid-template-columns:76px repeat(3,minmax(0,1fr));gap:10px;padding:7px 2px;border-top:1px solid var(--line-2);font-size:11px;color:var(--ink-2)}
+.hl-row:first-child{border-top:0}
+.hl-row.empty{color:var(--ink-4)}
+.hl-date{display:flex;gap:6px;align-items:baseline;color:var(--ink-3)}
+.hl-date i{font-style:normal;font-size:8.5px;color:var(--ink-4)}
+.hl-v{font-family:var(--f-mono);font-size:10.5px}
+@media (max-width:720px){
+  .hl-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hl-charts{grid-template-columns:1fr}
+  .hl-row{grid-template-columns:64px repeat(3,minmax(0,1fr))}
+}
+
+/* 定期账单 · 未来 12 个月 */
+.subs-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.subs-top div{border:1px solid var(--line-2);border-radius:5px;padding:10px 12px}
+.subs-top b{display:block;font-family:var(--f-serif);font-size:17px;font-weight:500;color:var(--ink)}
+.subs-top span{display:block;font-size:9px;color:var(--ink-4);margin-top:2px}
+.subs-list{display:flex;flex-direction:column}
+.subs-row{display:grid;grid-template-columns:58px minmax(0,1fr) 76px;gap:9px;align-items:center;padding:8px 2px;border-top:1px solid var(--line-2)}
+.subs-row:first-child{border-top:0}
+.subs-row.empty{opacity:.5}
+.subs-m{font-family:var(--f-mono);font-size:9.5px;color:var(--ink-3)}
+.subs-bar{height:5px;border-radius:99px;background:var(--line-2);overflow:hidden}
+.subs-bar i{display:block;height:100%;background:var(--accent);border-radius:99px;min-width:2px}
+.subs-v{font-size:10px;color:var(--ink-2);text-align:right}
+.subs-items{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;font-size:9px;color:var(--ink-4);margin-top:-2px}
+.subs-items span{white-space:nowrap}
+.subs-items i{font-style:normal;margin-left:3px;color:var(--ink-4);font-size:8px}
+@media (max-width:640px){.subs-row{grid-template-columns:52px minmax(0,1fr) 66px}.subs-top{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
@@ -7687,6 +7975,17 @@ html[data-theme="dark"] .gx-range-ticks i.on{background:color-mix(in srgb,var(--
 /* Boot watchdog — plain ES5 on purpose: it has to run even when the module
    bundle cannot, and even in a browser too old to parse modern syntax. */
 (function () {
+  // 标签页图标：先按本机缓存摆好，别等解锁之后才换（默认是先生那版）
+  try {
+    var ic = {};
+    if (localStorage.getItem('inksime.icon') === 'female') {
+      var f = document.getElementById('appFavicon');
+      var t = document.getElementById('appTouchIcon');
+      if (f) f.href = './favicon2.ico';
+      if (t) t.href = './icon-180-2.png';
+    }
+  } catch (e) { /* 隐私模式 */ }
+
   var KEY = 'inksime.boot.attempts';
   var failed = false;
   var errText = '';
@@ -7874,8 +8173,10 @@ html[data-theme="dark"] .gx-range-ticks i.on{background:color-mix(in srgb,var(--
 
 <div class="quiet-mode" id="quiet" hidden>
   <div class="q-wrap">
-    <textarea id="qInput" rows="1" placeholder="想到什么，写下来" spellcheck="false"></textarea>
-    <div class="q-hint"><span class="kbd">↵</span> 记下并关闭 · <span class="kbd">shift ↵</span> 换行 · <span class="kbd">esc</span> 算了</div>
+    <div class="q-brand">Now<span>想到什么，先扔进来</span></div>
+    <textarea id="qInput" rows="1" placeholder="一句话也可以。回车收进「收件箱」，回头再整理。" spellcheck="false"></textarea>
+    <div class="q-tools"><button type="button" class="q-mic" id="qVoice" aria-label="录一段"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>说一段</span></button></div>
+    <div class="q-hint"><span class="kbd">↵</span> 收进收件箱 · <span class="kbd">shift ↵</span> 换行 · <span class="kbd">esc</span> 算了</div>
   </div>
 </div>
 
@@ -8708,8 +9009,21 @@ function renderInline(src, ctx, depth = 0) {
           flush();
           const wm = /^\|(\d{1,4})$/.exec(altRaw.trim());
           const alt = wm ? '' : altRaw;
-          if (ref.url && (/^data:image\//i.test(ref.url) || /^https?:\/\//i.test(ref.url))) {
-            out += `<img src="${esc(ref.url)}" alt="${esc(alt)}"${ref.title ? ` title="${esc(ref.title)}"` : ''}${wm ? ` width="${Math.min(2000, Number(wm[1]))}"` : ''} loading="lazy">`;
+          let url = ref.url || '';
+          let assetId = '';
+          const am = /^asset:([A-Za-z0-9-]+)$/.exec(url);
+          if (am) {
+            assetId = am[1];
+            const hit = assetLookup ? assetLookup(assetId) : null;
+            url = hit && hit.src ? hit.src : '';
+          }
+          if (url && (/^data:image\//i.test(url) || /^https?:\/\//i.test(url))) {
+            out += `<img src="${esc(url)}" alt="${esc(alt)}"${ref.title ? ` title="${esc(ref.title)}"` : ''}${wm ? ` width="${Math.min(2000, Number(wm[1]))}"` : ''}${assetId ? ` data-asset="${esc(assetId)}"` : ''} loading="lazy">`;
+            i = next;
+            continue;
+          }
+          if (assetId) {
+            out += `<span class="img-missing">图片暂时取不到${alt ? `：${esc(alt)}` : ''}</span>`;
             i = next;
             continue;
           }
@@ -9199,6 +9513,11 @@ function footnotesHtml(ctx) {
 }
 
 /* ---------- 对外 ---------- */
+let assetLookup = null;
+/** 让 markdown 认识 asset:<id>：由 app 注入一个「id → {src}」的查询函数。 */
+function setAssetLookup(fn) { assetLookup = fn; }
+function resolveAsset(id) { return assetLookup ? assetLookup(id) : null; }
+
 function md(src) {
   if (!src) return '';
   const ctx = {
@@ -9556,14 +9875,27 @@ function pickAvatar() {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = 'image/png,image/jpeg,image/webp,image/gif';
     input.style.display = 'none';
     document.body.appendChild(input);
     const done = (v) => { input.remove(); resolve(v); };
     input.onchange = async () => {
       const f = input.files && input.files[0];
       if (!f) return done(null);
-      try { done(await compressSquare(f)); } catch (e) { done(null); }
+      const isGif = /gif/i.test(f.type) || /\.gif$/i.test(f.name);
+      if (isGif) {
+        // GIF 不能进 canvas，一压就只剩第一帧。原文读进来，只限体积
+        if (f.size > 1.5 * 1024 * 1024) { toast('这个 GIF 超过 1.5 MB，换小一点的吧', 'err'); return done(null); }
+        const url = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || ''));
+          r.onerror = () => res('');
+          r.readAsDataURL(f);
+        });
+        if (!/^data:image\/gif;base64,/.test(url)) { toast('这个 GIF 读不出来', 'err'); return done(null); }
+        return done(url);
+      }
+      try { done(await compressSquare(f)); } catch (e) { toast('这张图读不出来', 'err'); done(null); }
     };
     input.click();
   });
@@ -10290,6 +10622,15 @@ function latch() {  if (!on()) return;
   burst({ filter: 'lowpass', freq: 900, q: 1, dur: 0.10, gain: 0.70, at: 0.010, attack: 0.004 });
 }
 
+/** 成就达成：两下清亮的小钟（E5 → B5），尾巴带一点纸的沙声 */
+function achieve() {
+  if (!on()) return;
+  if (SAMPLES.click) realHit('click', { gain: 0.08, dur: 0.14, rate: 1.3 });
+  tone({ type: 'triangle', f0: 784, f1: 784, dur: 0.20, gain: 0.085 });
+  tone({ type: 'triangle', f0: 1175, f1: 1175, dur: 0.46, gain: 0.075, at: 0.12 });
+  tone({ type: 'sine', f0: 392, f1: 392, dur: 0.6, gain: 0.045, at: 0.12 });
+}
+
 /* ---------- 页面级动作 ---------- */
 
 /** 翻页：日历翻月、手账翻页 */
@@ -10462,7 +10803,7 @@ const state = () => ({ on: enabled, vol: volume, touch: touchMode, supported: su
 const SND = {
   key, stick, tear, fling, drop, pickup, tap, whoosh, tick, unlock, configure, state, preload, hasSamples,
   lift, settle, hoverBin, linkTick, latch, snip, penStroke,
-  pageTurn, drawerOpen, drawerClose, saveDone, unseal, spread,
+  pageTurn, drawerOpen, drawerClose, saveDone, unseal, spread, achieve,
   ambient, ambientSwell, ambientKind,
 };
 
@@ -11050,7 +11391,7 @@ function demoBoard() {
 /* ==================== store.js ==================== */
 // store.js — session, vault, CRUD and the encrypted sync loop.
 
-const COLLECTIONS = ['notes', 'todos', 'journal', 'habits', 'ledger', 'shelf', 'accounts', 'recurring', 'checkins'];
+const COLLECTIONS = ['notes', 'todos', 'journal', 'habits', 'ledger', 'shelf', 'accounts', 'recurring', 'checkins', 'health'];
 
 const S = {
   backend: null,
@@ -11138,6 +11479,7 @@ function normalize(v) {
   if (!v.restDays || typeof v.restDays !== 'object') v.restDays = {};
   if (v.profile && typeof v.profile.avatar !== 'string') delete v.profile.avatar;
   if (!v.digests || typeof v.digests !== 'object') v.digests = {};
+  if (!v.assets || typeof v.assets !== 'object' || Array.isArray(v.assets)) v.assets = {};
   return v;
 }
 
@@ -11182,7 +11524,7 @@ function whenMs(r) {
 /** 头像只接受 data:image，避免属性注入。 */
 function setAvatar(dataUrl) {
   if (!S.vault) return;
-  if (dataUrl && !/^data:image\/(png|jpeg|jpg|webp);base64,/.test(dataUrl)) return;
+  if (dataUrl && !/^data:image\/(png|jpeg|jpg|webp|gif);base64,/.test(dataUrl)) return;
   S.vault.profile = S.vault.profile || {};
   if (dataUrl) S.vault.profile.avatar = dataUrl;
   else delete S.vault.profile.avatar;
@@ -11273,8 +11615,99 @@ function mergeVaults(local, remote) {
   merged.profile = base.profile;
   merged.settings = base.settings;
   for (const c of COLLECTIONS) merged[c] = mergeList(local[c], remote[c], trash);
+  // 附件是按内容命名的，两边并起来就是去重
+  merged.assets = { ...(remote.assets || {}), ...(local.assets || {}) };
   merged.updatedAt = Date.now();
   return merged;
+}
+
+/* ---------- 附件仓：一张图只存一份，正文里用 asset:<id> 指过来 ---------- */
+const assetMap = () => (S.vault && S.vault.assets) || {};
+
+function assetIdFor(src) {
+  let h = 5381;
+  // 抽样算，几 MB 的 base64 也不用逐字节跑
+  for (let i = 0; i < src.length; i += 7) h = (((h * 33) >>> 0) ^ src.charCodeAt(i)) >>> 0;
+  h = ((h ^ src.length) >>> 0) >>> 0;
+  const base = h.toString(16).padStart(8, '0').slice(-8);
+  const map = assetMap();
+  let id = base;
+  let n = 0;
+  while (map[id] && map[id].src !== src) { n += 1; id = `${base}-${n}`; }
+  return id;
+}
+
+function putAsset(src) {
+  if (!S.vault || !src) return '';
+  const id = assetIdFor(src);
+  if (!S.vault.assets[id]) {
+    const mime = (/^data:(image\/[a-z0-9.+-]+);/i.exec(src) || [])[1] || 'image/png';
+    S.vault.assets[id] = { src, mime, at: Date.now() };
+    touch();
+  }
+  return id;
+}
+
+function getAsset(id) {
+  return assetMap()[id] || null;
+}
+
+/** 删掉一批没人再引用的附件。只删仓里的，不动正文。 */
+function dropAssets(ids = []) {
+  if (!S.vault || !S.vault.assets) return 0;
+  let n = 0;
+  for (const id of ids) {
+    if (S.vault.assets[id]) { delete S.vault.assets[id]; n += 1; }
+  }
+  if (n) touch();
+  return n;
+}
+
+const IMG_RE = /data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi;
+const assetBytes = (src) => {
+  const i = src.indexOf(',');
+  return i < 0 ? 0 : Math.floor((src.length - i - 1) * 3 / 4);
+};
+
+/** 把笔记正文里的内嵌图搬进附件仓，正文改成 asset:<id>。幂等，可先 dryRun。 */
+function compactAssets({ dryRun = false } = {}) {
+  if (!S.vault) return { moved: 0, unique: 0, saved: 0, notes: 0 };
+  const uniq = new Map();
+  let total = 0;
+  let moved = 0;
+  const plans = [];
+  for (const n of list('notes')) {
+    const body = String(n.body || '');
+    if (!body.includes('data:image/')) continue;
+    const hits = body.match(IMG_RE);
+    if (!hits || !hits.length) continue;
+    let next = body;
+    for (const src of hits) {
+      const id = assetIdFor(src);
+      const bytes = assetBytes(src);
+      total += bytes;
+      moved += 1;
+      if (!uniq.has(id)) uniq.set(id, { src, bytes });
+      next = next.replace(src, `asset:${id}`);
+    }
+    plans.push({ note: n, next });
+  }
+  const uniqueBytes = [...uniq.values()].reduce((sum, x) => sum + x.bytes, 0);
+  const saved = Math.max(0, total - uniqueBytes);
+  if (!dryRun) {
+    for (const [id, { src, bytes }] of uniq) {
+      if (!S.vault.assets[id]) {
+        const mime = (/^data:(image\/[a-z0-9.+-]+);/i.exec(src) || [])[1] || 'image/png';
+        S.vault.assets[id] = { src, mime, bytes, at: Date.now() };
+      }
+    }
+    for (const p of plans) {
+      p.note.body = p.next;
+      p.note.updatedAt = Date.now();
+    }
+    if (plans.length) touch();
+  }
+  return { moved, unique: uniq.size, saved, notes: plans.length };
 }
 
 /* ---------- backend plumbing ---------- */
@@ -11526,6 +11959,55 @@ async function flush() {
 
 const stamp = () => new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 
+/* ---------- 本机快照：每次同步后把这一版密文留在本机，最多 5 份 ---------- */
+const SNAP_KEY = 'sync-snapshots';
+const SNAP_MAX = 5;
+const SNAP_BYTES = 4 * 1024 * 1024;
+
+async function pushSnapshot(payload) {
+  try {
+    const list = (await idbGet(SNAP_KEY)) || [];
+    if (list[0] && list[0].payload === payload) return;   // 内容没变就不重复占地方
+    const next = [{ at: Date.now(), size: payload.length, payload }, ...list];
+    const kept = [];
+    let total = 0;
+    for (const it of next) {
+      if (kept.length >= SNAP_MAX) break;
+      if (total + it.size > SNAP_BYTES) break;
+      kept.push(it);
+      total += it.size;
+    }
+    await idbSet(SNAP_KEY, kept);
+  } catch (e) { /* 快照失败不该影响同步本身 */ }
+}
+
+async function listSnapshots() {
+  const list = (await idbGet(SNAP_KEY)) || [];
+  return list.map(({ at, size }) => ({ at, size }));
+}
+
+/** 回到某一版：用当前内存里的密钥解开它，覆盖本地库并立刻推上去。 */
+async function restoreSnapshot(at) {
+  if (!S.ready) throw new Error('还没解锁');
+  if (S.guest) throw new Error('游客模式没有云端副本');
+  const list = (await idbGet(SNAP_KEY)) || [];
+  const hit = list.find((x) => x.at === at);
+  if (!hit) throw new Error('这份快照已经不在了');
+  let vault;
+  try {
+    vault = await decryptJSON(S.key, JSON.parse(hit.payload));
+  } catch {
+    throw new Error('这份快照解不开 —— 可能是在改密码之前留下的');
+  }
+  if (!vault || !vault.profile) throw new Error('这份快照不完整');
+  S.vault = normalize(vault);
+  S.dirty = true;
+  await sync({ force: true });
+  if (S.error) throw new Error(S.error);
+  emit('restore');
+  return true;
+}
+
 async function sync({ force = false } = {}) {
   if (!S.ready || !S.account || !S.key) return;
   if (S.guest) { S.dirty = false; return; }
@@ -11545,6 +12027,7 @@ async function sync({ force = false } = {}) {
         message: `inksime: sync ${stamp()}`,
       });
       S.remoteSha = res.sha;
+      await pushSnapshot(payload);
     } catch (e) {
       if (e.status === 409 || e.status === 422) {
         const remote = await pullVault();
@@ -11557,6 +12040,7 @@ async function sync({ force = false } = {}) {
           message: `inksime: merge ${stamp()}`,
         });
         S.remoteSha = r2.sha;
+        await pushSnapshot(p2);
         emit('merged');
       } else {
         throw e;
@@ -13125,6 +13609,181 @@ function pickColorAt(init = '#a8382a', anchor = null) {
 }
 
 
+/* ==================== voice.js ==================== */
+// voice.js — 语音速记：录在本地、存进加密库、不上传也不转文字。
+// 只做两件事：录一段（带实时电平与计时），以及把存下来的那段放出来（波形可点）。
+
+const MAX_MS = 90 * 1000;          // 90 秒够说一段话，再长会让整库同步变重
+const MAX_BYTES = 900 * 1024;      // 约 90 秒 opus；超了直接拒绝
+let recorder = null;               // 同一时刻只允许一个录音浮层
+
+const pickMime = () => {
+  const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  for (const m of list) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+};
+
+const fmt = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** 打开录音浮层；完成时回调 {src, dur, peaks, mime}，取消则什么都不发生。 */
+function openVoiceRecorder({ onDone } = {}) {
+  if (recorder) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    toast('这个浏览器不支持录音', 'err');
+    return;
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'voice-rec';
+  wrap.innerHTML = `
+    <div class="vr-card">
+      <div class="vr-head"><b>录音</b><span class="vr-time" id="vrTime">0:00</span></div>
+      <div class="vr-bars" id="vrBars" aria-hidden="true">${'<i></i>'.repeat(40)}</div>
+      <div class="vr-hint">说完点「停止」。录音只留在这台设备，加密后随笔记一起走。</div>
+      <div class="vr-act">
+        <button type="button" class="btn ghost sm" id="vrCancel">取消</button>
+        <button type="button" class="btn sm" id="vrStop">停止并保存</button>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+
+  const bars = [...wrap.querySelectorAll('#vrBars i')];
+  const timeEl = wrap.querySelector('#vrTime');
+  const state = { peaks: [], t0: performance.now(), stopped: false };
+
+  const cleanup = () => {
+    clearInterval(timer);
+    clearTimeout(autoStop);
+    state.stream?.getTracks().forEach((t) => t.stop());
+    wrap.remove();
+    recorder = null;
+  };
+
+  let stream = null;
+  let mr = null;
+  let ctx = null;
+  let timer = 0;
+  let autoStop = 0;
+
+  wrap.querySelector('#vrCancel').onclick = () => {
+    state.stopped = true;
+    try { mr && mr.state !== 'inactive' && mr.stop(); } catch { /* 已经停了 */ }
+    cleanup();
+  };
+
+  (async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      toast('没有拿到麦克风权限', 'err');
+      cleanup();
+      return;
+    }
+    state.stream = stream;
+    const mime = pickMime();
+    mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : undefined);
+    const chunks = [];
+
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(stream);
+      const an = ctx.createAnalyser();
+      an.fftSize = 256;
+      src.connect(an);
+      const buf = new Uint8Array(an.frequencyBinCount);
+      timer = setInterval(() => {
+        const ms = performance.now() - state.t0;
+        timeEl.textContent = fmt(ms);
+        an.getByteFrequencyData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i];
+        const lvl = Math.min(100, Math.round((sum / buf.length) * 2.2));
+        state.peaks.push(lvl);
+        bars.forEach((b, i) => {
+          const v = state.peaks[state.peaks.length - bars.length + i];
+          b.style.height = `${Math.max(6, v || 0)}%`;
+          b.classList.toggle('on', (v || 0) > 46);
+        });
+      }, 90);
+      autoStop = setTimeout(() => stop(), MAX_MS);
+    } catch { /* 没有分析器也能录，只是没有实时柱状 */ }
+
+    const stop = () => {
+      if (state.stopped) return;
+      state.stopped = true;
+      try { mr.stop(); } catch { cleanup(); }
+    };
+    wrap.querySelector('#vrStop').onclick = stop;
+
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = async () => {
+      const dur = Math.round(performance.now() - state.t0);
+      clearInterval(timer);
+      const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+      cleanup();
+      if (!blob.size) { toast('什么都没录到', 'err'); return; }
+      if (blob.size > MAX_BYTES) { toast('这段太长了，超过 90 秒上限', 'err'); return; }
+      const src = await new Promise((res) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result || ''));
+        r.onerror = () => res('');
+        r.readAsDataURL(blob);
+      });
+      if (!src) { toast('录音读不出来', 'err'); return; }
+      // 把电平压成 48 个点存下来：回放时画波形，不用再解音频
+      const p = state.peaks.length ? state.peaks : [0];
+      const peaks = Array.from({ length: 48 }, (_, i) => {
+        const a = Math.floor((i / 48) * p.length);
+        const b = Math.max(a + 1, Math.floor(((i + 1) / 48) * p.length));
+        const seg = p.slice(a, b);
+        return Math.max(6, Math.round(seg.reduce((x, y) => x + y, 0) / Math.max(1, seg.length)));
+      });
+      onDone?.({ src, dur, peaks, mime: blob.type });
+    };
+
+    mr.start();
+  })();
+  recorder = true;
+}
+
+/** 把一段录音画成可点的波形；容器里只需一个空 div。 */
+function mountVoicePlayer(host, voice) {
+  if (!host || !voice || !voice.src) return;
+  const dur = Math.max(1, Number(voice.dur) || 1000);
+  host.innerHTML = `
+    <button type="button" class="vp-play" aria-label="播放">${icon('play', 14)}</button>
+    <div class="vp-wave" role="presentation">${(voice.peaks || Array(48).fill(20)).map((p) => `<i style="height:${Math.max(6, Math.min(100, p))}%"></i>`).join('')}</div>
+    <span class="vp-time mono">${fmt(dur)}</span>
+    <audio preload="metadata" src="${voice.src}"></audio>`;
+  const btn = host.querySelector('.vp-play');
+  const bars = [...host.querySelectorAll('.vp-wave i')];
+  const time = host.querySelector('.vp-time');
+  const audio = host.querySelector('audio');
+  const paint = (p) => {
+    const n = Math.round(p * bars.length);
+    bars.forEach((b, i) => b.classList.toggle('on', i < n));
+    time.textContent = `${fmt(p * dur)} / ${fmt(dur)}`;
+  };
+  const toggle = () => {
+    if (audio.paused) { audio.play().catch(() => toast('这段录音放不出来', 'err')); }
+    else audio.pause();
+  };
+  btn.onclick = toggle;
+  audio.onplay = () => { btn.innerHTML = icon('pause', 14); };
+  audio.onpause = () => { btn.innerHTML = icon('play', 14); };
+  audio.onended = () => { btn.innerHTML = icon('play', 14); paint(0); };
+  audio.ontimeupdate = () => paint(Math.min(1, audio.currentTime / (audio.duration || dur / 1000)));
+  host.querySelector('.vp-wave').onclick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    try { audio.currentTime = p * (audio.duration || dur / 1000); } catch { /* 还没 metadata */ }
+    paint(p);
+  };
+}
+
+
 /* ==================== qr.js ==================== */
 // qr.js — 一个够用就好的二维码编码器
 // 只做 byte 模式、纠错等级 M、版本 1–7（最多约 120 字节，够放一个网址）。
@@ -14396,7 +15055,7 @@ function fillRich(root, text) {
   if (!root) return;
   root.innerHTML = '';
   const src = String(text || '');
-  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\((data:image\/[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\(((?:data:image|asset:)[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
   const stack = [root];
   const cur = () => stack[stack.length - 1];
   let last = 0;
@@ -14405,7 +15064,15 @@ function fillRich(root, text) {
     if (m.index > last) appendText(cur(), src.slice(last, m.index));
     if (m[0].startsWith('![')) {
       const img = document.createElement('img');
-      img.src = m[6];
+      const raw = m[6] || '';
+      const am = /^asset:([A-Za-z0-9-]+)$/.exec(raw);
+      if (am) {
+        const hit = resolveAsset(am[1]);
+        img.src = hit && hit.src ? hit.src : '';
+        img.dataset.asset = am[1];
+      } else {
+        img.src = raw;
+      }
       img.alt = '';
       img.className = 'rich-img';
       const alt = /^!\[([^\]]*)\]/.exec(m[0]);
@@ -14471,7 +15138,8 @@ function richToText(root) {
       }
       if (el.tagName === 'BR') { s += '\n'; continue; }
       if (el.tagName === 'IMG') {
-        const src = el.getAttribute('src') || '';
+        const aid = el.dataset.asset || '';
+        const src = aid ? `asset:${aid}` : (el.getAttribute('src') || '');
         if (src) {
           const w = Math.round(Number(el.dataset.w) || parseFloat(el.style.width) || 0);
           s += `\n\n![${w > 0 ? `|${w}` : ''}](${src})\n\n`;
@@ -16739,6 +17407,7 @@ function renderGraph(ctx) {
                 <section class="gx-block">
                   <header><h4>标签</h4><span class="gx-mini" id="gxTagHint">点一个进去看看</span></header>
                   <div class="gx-chips" id="gxTagCloud"></div>
+                  <div class="gx-topics" id="gxTopics" hidden></div>
                 </section>
               </div>
               <em class="gx-card-no">6</em>
@@ -17917,6 +18586,41 @@ function mountGraph(root, ctx, firstData) {
   });
 
   /* ---------- 标签星系 ---------- */
+  /* 常一起出现、但网里从没连过的一对标签 —— 点一下就用两个 标签: 去搜 */
+  const tagPairs = (limit = 4) => {
+    const map = new Map();
+    for (const n of visibleNotes()) {
+      const ts = [...new Set((n.tags || []).map((t) => String(t).trim()).filter(Boolean))].sort();
+      for (let i = 0; i < ts.length; i++) {
+        for (let j = i + 1; j < ts.length; j++) {
+          const key = `${ts[i]}\u0000${ts[j]}`;
+          map.set(key, (map.get(key) || 0) + 1);
+        }
+      }
+    }
+    return [...map.entries()]
+      .filter(([, c]) => c >= 3)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit)
+      .map(([key, count]) => { const [a, b] = key.split('\u0000'); return { a, b, count }; });
+  };
+
+  const paintTopics = () => {
+    const box = root.querySelector('#gxTopics');
+    if (!box) return;
+    const pairs = tagPairs();
+    if (!pairs.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="gx-topics-t">常一起出现</div>` + pairs.map((p) => `<button type="button" class="gx-topic" data-topic="${esc(p.a)}||${esc(p.b)}">
+      <span>#${esc(p.a)} + #${esc(p.b)}</span><em class="mono">${p.count}</em></button>`).join('');
+    box.querySelectorAll('[data-topic]').forEach((b) => {
+      b.onclick = () => {
+        const [a, bb] = b.dataset.topic.split('||');
+        ctx.search(`标签:${a} 标签:${bb}`);
+      };
+    });
+  };
+
   const paintTags = () => {
     if (!tagCloud) return;
     const all = gxAllTags();
@@ -17942,6 +18646,7 @@ function mountGraph(root, ctx, firstData) {
         if (row) setCenter({ kind: 'tag', id: row[0], title: `#${row[0]}` });
       };
     });
+    paintTopics();
   };
 
   /* ---------- 两点找路 ---------- */
@@ -32964,6 +33669,66 @@ function renderYear(ctx) {
   }
   while (heatCells.length % 7) heatCells.push('<i class="hm-cell out"></i>');
 
+  /* 年鉴：把这一年的骨架排成一张能打印 / 存 PDF 的长页。 */
+  const yearbookHtml = () => {
+    const htmlEsc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const monthRows = months.map((m) => `
+      <section class="yb-m${m.quote ? '' : ' empty'}">
+        <div class="yb-n">${pad(m.i)}</div>
+        <div class="yb-b">
+          <div class="yb-h">${YR_MONTHS[m.i - 1]}<i>${m.js ? `${m.js} 篇` : ''}${m.done ? ` · 完成 ${m.done} 件` : ''}${m.spend ? ` · 支出 ${htmlEsc(money(m.spend))}` : ''}</i></div>
+          ${m.quote ? `<p class="yb-q">「${htmlEsc(m.quote)}${m.quote.length >= 88 ? '…' : ''}」</p>` : '<p class="yb-q dim">这个月没有留下字。</p>'}
+        </div>
+      </section>`).join('');
+
+    return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>
+<title>${year} 年鉴 · INKSiME</title>
+<style>
+  @page{size:A4 portrait;margin:16mm 16mm 18mm}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f7f4ed;color:#191713;
+    font-family:"Newsreader","Noto Serif SC","Songti SC",Georgia,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .yb{max-width:720px;margin:0 auto;padding:10mm 6mm 14mm}
+  .yb-cover{border-bottom:1.5px solid #a8422a;padding-bottom:16px;margin-bottom:22px;position:relative}
+  .yb-kicker{font-size:8px;letter-spacing:.28em;color:#8b8477;text-transform:uppercase}
+  .yb-year{font-size:64px;line-height:1;font-weight:400;letter-spacing:-.02em;margin:6px 0 4px}
+  .yb-sub{font-size:12px;line-height:1.9;color:#4c463c;margin:0}
+  .yb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;margin:18px 0 6px}
+  .yb-stats div{border-top:1px solid #e0d9cc;padding-top:7px}
+  .yb-stats b{display:block;font-size:18px;font-weight:400;letter-spacing:-.01em}
+  .yb-stats span{display:block;margin-top:3px;font-size:8.5px;letter-spacing:.1em;color:#8b8477}
+  .yb-m{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid #eee7db;break-inside:avoid}
+  .yb-n{font-size:11px;color:#a8422a;letter-spacing:.04em;padding-top:1px}
+  .yb-h{font-size:10px;letter-spacing:.12em;color:#8b8477;display:flex;gap:8px;align-items:baseline}
+  .yb-h i{font-style:normal;letter-spacing:0;font-size:9px;color:#a9a294}
+  .yb-q{margin:5px 0 0;font-size:13px;line-height:1.85;color:#2b2720}
+  .yb-q.dim{color:#b3a99a;font-size:11px}
+  .yb-tags{margin:20px 0 8px;padding-top:12px;border-top:1px solid #e0d9cc;font-size:10.5px;line-height:2;color:#4c463c}
+  .yb-tag{display:inline-block;margin-right:9px}
+  .yb-tag i{font-style:normal;color:#a9a294;font-size:9px;margin-left:2px}
+  .yb-foot{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;padding-top:10px;border-top:1px solid #eee7db;font-size:9px;letter-spacing:.16em;color:#a9a294}
+  @media print{.yb{padding:0}.yb-cover{border-color:#a8422a}}
+</style></head><body><article class="yb">
+  <header class="yb-cover">
+    <div class="yb-kicker">THE YEAR IN INK</div>
+    <div class="yb-year">${year}</div>
+    <p class="yb-sub">这一年，你在 ${activeDays.length} 天里留下过字。<br>
+      共 ${journals.length} 篇日记、${notes.length} 则笔记、${doneTodos.length} 件做完的事。</p>
+    <div class="yb-stats">
+      <div><b>${chars.toLocaleString('zh-CN')}</b><span>日记字数</span></div>
+      <div><b>${journals.length}</b><span>篇日记</span></div>
+      <div><b>${doneTodos.length}<small>/${todos.length}</small></b><span>待办完成</span></div>
+      <div><b>${longest}<small>天</small></b><span>最长连续</span></div>
+      <div><b>${books.length}</b><span>读完的书影</span></div>
+      <div><b>${htmlEsc(money(spend))}</b><span>这一年支出</span></div>
+    </div>
+  </header>
+  ${monthRows}
+  ${tags.length ? `<div class="yb-tags"><b>这一年想得最多的是</b>　${tags.map(([t, n]) => `<span class="yb-tag">#${htmlEsc(t)}<i>${n}</i></span>`).join('')}</div>` : ''}
+  <footer class="yb-foot"><span>INKSıME · 记录馆</span><span>${year} · 私人年鉴</span></footer>
+</article></body></html>`;
+  };
+
   const yearText = () => {
     const lines = [`${year} · 这一年`, '', `记录 ${activeDays.length} 天 · 日记 ${journals.length} 篇 · ${chars} 字`,
       `待办完成 ${doneTodos.length}/${todos.length} · 收支 ${money(income)} / ${money(spend)}`, ''];
@@ -32980,6 +33745,7 @@ function renderYear(ctx) {
       <button class="btn ghost sm" id="yrBack">${icon('chevL', 14)} 统计</button>
       <div class="yr-actions">
         <button class="btn ghost sm" id="yrCopy">复制文字</button>
+        <button class="btn ghost sm" id="yrPrint">印成年鉴</button>
         <button class="btn sm" id="yrShare">加密分享</button>
       </div>
     </div>
@@ -33043,6 +33809,10 @@ function renderYear(ctx) {
           ta.remove();
         }
       };
+      root.querySelector('#yrPrint').onclick = () => {
+        printDoc(yearbookHtml());
+        toast('打开了打印面板，选「另存为 PDF」就是年鉴');
+      };
       root.querySelector('#yrShare').onclick = async () => {
         const pw = await askYearPass();
         if (!pw) return;
@@ -33052,6 +33822,416 @@ function renderYear(ctx) {
       };
     },
   };
+}
+
+
+/* ==================== achievements.js ==================== */
+// achievements.js — 成就：做成了就弹一张卡，攒成就点；隐藏成就读提示也要用点数解锁。
+// 豁免次数只能由成就发放，用户改不了。
+
+const HINT_COST = 20;
+
+const hourOf = (ts) => new Date(ts || 0).getHours();
+const whenText = (ms) => {
+  const d = new Date(ms || Date.now());
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+};
+const allTags = () => {
+  const s = new Set();
+  for (const n of visibleNotes()) (n.tags || []).forEach((t) => s.add(String(t)));
+  return s;
+};
+const maxHabitLongest = () => list('habits').reduce((m, h) => Math.max(m, habitLongest(h)), 0);
+const journalAtNight = () => list('journal').some((j) => (j.body || '').trim() && hourOf(j.updatedAt || j.at) >= 1 && hourOf(j.updatedAt || j.at) <= 4);
+
+const ACH = [
+  { id: 'first-note', title: '第一笔', desc: '写下第一条笔记', points: 10, check: () => visibleNotes().length >= 1 },
+  { id: 'notes-10', title: '十页', desc: '笔记满 10 条', points: 15, check: () => visibleNotes().length >= 10 },
+  { id: 'journal-1', title: '落笔', desc: '写第一篇日记', points: 10, check: () => list('journal').some((j) => (j.body || '').trim()) },
+  { id: 'journal-30', title: '三十天', desc: '日记满 30 篇', points: 20, check: () => list('journal').filter((j) => (j.body || '').trim()).length >= 30 },
+  { id: 'tags-10', title: '分类者', desc: '用过 10 个标签', points: 15, check: () => allTags().size >= 10 },
+  { id: 'habit-7', title: '七天', desc: '某个打卡连续 7 天', points: 20, grant: { freeze: 1 }, check: () => maxHabitLongest() >= 7 },
+  { id: 'habit-30', title: '一个月', desc: '某个打卡连续 30 天', points: 30, grant: { freeze: 2 }, check: () => maxHabitLongest() >= 30 },
+  { id: 'shelf-1', title: '读完一本', desc: '收藏里有一件标记为「完成」', points: 15, check: () => list('shelf').some((s) => s.status === 'done') },
+  { id: 'ledger-20', title: '二十笔', desc: '记满 20 笔账', points: 15, check: () => list('ledger').length >= 20 },
+  { id: 'capsule-1', title: '封存', desc: '封一封时间胶囊', points: 15, check: () => list('notes').some((n) => !!n.sealedUntil) },
+  { id: 'board-1', title: '一块板子', desc: '建一块剪贴板', points: 10, check: () => (S.vault && S.vault.boards ? S.vault.boards.length : 0) >= 1 },
+  { id: 'checkin-100', title: '一百次', desc: '累计打卡 100 次', points: 25, check: () => list('checkins').length >= 100 },
+  { id: 'first-share', title: '递出去', desc: '生成过一次加密分享', points: 10, check: () => false },
+  { id: 'yearbook', title: '年鉴', desc: '印出过第一本年鉴', points: 15, check: () => false },
+  { id: 'tidy', title: '整理者', desc: '合并过一次重复附件', points: 10, check: () => false },
+  { id: 'hidden-night', title: '夜半', desc: '在凌晨一至四点写过日记', points: 25, hidden: true, hint: '有人只在夜里写字。', check: journalAtNight },
+  { id: 'hidden-tagpile', title: '标签控', desc: '给一条笔记加了至少 6 个标签', points: 20, hidden: true, hint: '一条笔记能挂多少标签？', check: () => visibleNotes().some((n) => (n.tags || []).length >= 6) },
+];
+
+const vault = () => (S.vault = S.vault || {});
+const unlockedMap = () => vault().achievements || {};
+const hintsMap = () => vault().achHints || {};
+
+function achPoints() {
+  const on = unlockedMap();
+  return ACH.filter((a) => on[a.id]).reduce((n, a) => n + a.points, 0);
+}
+function achSpent() {
+  return Number(vault().achSpent) || 0;
+}
+function achAvailable() {
+  return Math.max(0, achPoints() - achSpent());
+}
+function freezeLeft() {
+  return Math.max(0, Number((vault().freeze || {}).credits) || 0);
+}
+
+function pop(a) {
+  let box = document.getElementById('achPops');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'achPops';
+    box.className = 'ach-pops';
+    document.body.appendChild(box);
+  }
+  const el = document.createElement('div');
+  el.className = 'ach-pop';
+  el.innerHTML = `
+    <i class="ap-badge">${icon('spark', 15)}</i>
+    <div class="ap-main"><b>${esc(a.title)}</b><span>${esc(a.desc)}</span></div>
+    <em class="ap-pts">+${a.points}<i>${whenText(Date.now()).slice(5)}</i></em>`;
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  try { SND.achieve(); } catch { /* 声音可选 */ }
+  setTimeout(() => { el.classList.add('out'); }, 5200);
+  setTimeout(() => el.remove(), 5800);
+}
+
+function grantAch(id, { silent = false } = {}) {
+  const a = ACH.find((x) => x.id === id);
+  if (!a) return false;
+  const v = vault();
+  v.achievements = v.achievements || {};
+  if (v.achievements[id]) return false;
+  v.achievements[id] = Date.now();
+  if (a.grant && a.grant.freeze) {
+    v.freeze = v.freeze || { credits: 0 };
+    v.freeze.credits = (Number(v.freeze.credits) || 0) + a.grant.freeze;
+  }
+  touch();
+  if (!silent) pop(a);
+  return true;
+}
+
+/** 事件型：分享 / 年鉴 / 合并完之后由调用方点一下 */
+function markAch(id) {
+  return grantAch(id);
+}
+
+let baselined = false;
+
+/**
+ * 轮询一次。第一次运行是「基线」：已有的记录静默入账（不刷一屏卡），
+ * 之后的每一条才弹卡 —— 这样「刚写完一篇就有成就」和「一进来被 15 张卡糊住」不会同时发生。
+ */
+function checkAchievements() {
+  if (!S.ready) return;
+  const quiet = !baselined;
+  baselined = true;
+  for (const a of ACH) {
+    if (unlockedMap()[a.id]) continue;
+    let ok = false;
+    try { ok = !!a.check(S); } catch { ok = false; }
+    if (ok) grantAch(a.id, { silent: quiet });
+  }
+}
+
+function buyHint(id) {
+  const a = ACH.find((x) => x.id === id);
+  if (!a || !a.hidden) return false;
+  if (hintsMap()[id]) return false;
+  const v = vault();
+  if (achAvailable() < HINT_COST) { toast(`提示要 ${HINT_COST} 点，还差一点`, 'err'); return false; }
+  v.achSpent = achSpent() + HINT_COST;
+  v.achHints = { ...(v.achHints || {}), [id]: Date.now() };
+  touch();
+  toast('提示解锁了');
+  return true;
+}
+
+/** 用一次豁免把某天标成休息日（不算断更）。次数只能靠成就攒。 */
+function useFreeze(date = todayISO()) {
+  const v = vault();
+  if (freezeLeft() <= 0) return false;
+  v.freeze.credits = freezeLeft() - 1;
+  if (!isRest(date)) toggleRest(date);
+  touch();
+  return true;
+}
+
+function renderAchievements(ctx) {
+  const on = unlockedMap();
+  const hints = hintsMap();
+  const total = ACH.length;
+  const got = ACH.filter((a) => on[a.id]).length;
+
+  const card = (a) => {
+    const has = !!on[a.id];
+    const hinted = !!hints[a.id];
+    const show = !a.hidden || has || hinted;
+    return `<article class="ach-card${has ? ' on' : ''}${a.hidden ? ' hidden' : ''}">
+      <i class="ac-badge">${icon(has ? 'check' : a.hidden ? 'lock' : 'spark', 15)}</i>
+      <div class="ac-main">
+        <b>${show ? esc(a.title) : '？？？'}</b>
+        <span>${show ? esc(a.desc) : hinted ? '已经买到提示，却不在这张纸上' : '隐藏成就'}</span>
+        ${a.hidden && !has ? `<em class="ac-hint">${hinted ? esc(a.hint) : `<button type="button" class="mini" data-hint="${a.id}">解锁提示 · ${HINT_COST} 点</button>`}</em>` : ''}
+        ${has ? `<em class="ac-when mono">${whenText(on[a.id])}</em>` : ''}
+      </div>
+      <em class="ac-pts">${has ? `+${a.points}` : a.points}</em>
+    </article>`;
+  };
+
+  const html = `
+    <div class="page-head">
+      <div><h1 class="page-title">成就</h1>
+        <p class="page-sub">做成一件事就留一个印。隐藏成就的提示要用点数换。</p></div>
+    </div>
+    <div class="ach-top">
+      <div><b>${achAvailable()}</b><span>可用点数</span></div>
+      <div><b>${got}<small>/${total}</small></b><span>已解锁</span></div>
+      <div><b>${freezeLeft()}</b><span>豁免次数</span></div>
+    </div>
+    <div class="ach-grid">${ACH.map(card).join('')}</div>
+    <p class="hint" style="margin-top:16px">豁免只能由成就发放（比如连续打卡），用来把某一天标成休息日，不破连续。</p>`;
+
+  return {
+    html,
+    bind(root) {
+      root.querySelectorAll('[data-hint]').forEach((b) => {
+        b.onclick = () => { if (buyHint(b.dataset.hint)) ctx.rerender(); };
+      });
+    },
+  };
+}
+
+
+/* ==================== health.js ==================== */
+// health.js — 身体轻记录：体重 / 睡眠 / 运动，一天一行，看趋势就够了。
+// 不做卡路里、不做医疗建议，也不联网。
+
+const DAYS = 30;
+
+const hlHead = (eyebrow, title, actions = '') => `<div class="page-head">
+    <div class="ph-main"><div class="eyebrow">${esc(eyebrow)}</div><h1 class="page-title">${title}</h1></div>
+    ${actions ? `<div class="ph-act">${actions}</div>` : ''}
+  </div>`;
+
+const healthOn = (iso) => list('health').find((h) => h.date === iso) || null;
+
+function saveHealth(iso, patch) {
+  const cur = healthOn(iso);
+  const clean = {};
+  for (const k of ['weight', 'sleep', 'exercise']) {
+    const v = patch[k];
+    if (v === '' || v === null || v === undefined) continue;
+    const n = Number(v);
+    if (Number.isFinite(n) && n >= 0) clean[k] = Math.round(n * 10) / 10;
+  }
+  if (!Object.keys(clean).length) {
+    if (cur) remove('health', cur.id);
+    return null;
+  }
+  if (cur) return put('health', { ...cur, ...clean, updatedAt: Date.now() });
+  return put('health', makeRecord('health', { date: iso, ...clean }));
+}
+
+const avg = (rows, key) => {
+  const vals = rows.map((r) => Number(r[key])).filter((v) => Number.isFinite(v) && v > 0);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+};
+
+const spark = (rows, key, color, invert = false) => {
+  const pts = rows.map((r, i) => ({ i, v: Number(r[key]) })).filter((p) => Number.isFinite(p.v) && p.v > 0);
+  if (pts.length < 2) return `<div class="hl-empty">还没两条，画不出线</div>`;
+  const vals = pts.map((p) => p.v);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = max - min || 1;
+  const W = 240;
+  const H = 52;
+  const x = (k) => (pts.length > 1 ? (k / (pts.length - 1)) * W : W / 2);
+  const y = (v) => {
+    const t = (v - min) / span;
+    return H - 4 - (invert ? 1 - t : t) * (H - 8);
+  };
+  const d = pts.map((p, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  return `<svg class="hl-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(last.v).toFixed(1)}" r="2.2" fill="${color}"/>
+  </svg>`;
+};
+
+function renderHealth(ctx) {
+  const today = todayISO();
+  const rows = list('health').slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  const cur = healthOn(today) || {};
+  const window30 = Array.from({ length: DAYS }, (_, i) => addDays(today, i - (DAYS - 1)));
+  const map = new Map(rows.map((r) => [r.date, r]));
+  const series = window30.map((d) => map.get(d) || { date: d });
+  const monthKey = today.slice(0, 7);
+  const monthRows = rows.filter((r) => String(r.date).startsWith(monthKey));
+  const recent = window30.slice(-14).reverse();
+
+  const html = `
+    ${hlHead('Health · 身体记录', '健康',
+      `<button class="btn sm" id="hToday">${icon('plus', 14)} 记今天</button>`)}
+    <p class="page-sub">体重、睡眠、运动，一天一行。只记录和看趋势，不做卡路里。</p>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="hl-form">
+        <label><span>体重</span><input class="input" id="hlW" type="number" step="0.1" min="0" inputmode="decimal" value="${cur.weight ?? ''}" placeholder="kg"></label>
+        <label><span>睡眠</span><input class="input" id="hlS" type="number" step="0.1" min="0" max="24" inputmode="decimal" value="${cur.sleep ?? ''}" placeholder="小时"></label>
+        <label><span>运动</span><input class="input" id="hlE" type="number" step="1" min="0" inputmode="numeric" value="${cur.exercise ?? ''}" placeholder="分钟"></label>
+        <button class="btn sm" id="hlSave">${cur.date ? '保存今天' : '记下今天'}</button>
+      </div>
+      <p class="hint" id="hlHint" style="margin:8px 0 0">${cur.date ? '今天已经记过了，改完记得保存。' : '任意一项都可以留空。'}</p>
+    </div>
+
+    <div class="hl-stats">
+      <div><b>${avg(monthRows, 'weight') ? avg(monthRows, 'weight').toFixed(1) : '—'}</b><span>本月均重 kg</span></div>
+      <div><b>${avg(monthRows, 'sleep') ? avg(monthRows, 'sleep').toFixed(1) : '—'}</b><span>本月均睡 小时</span></div>
+      <div><b>${avg(monthRows, 'exercise') ? Math.round(avg(monthRows, 'exercise')) : '—'}</b><span>本月日均 分钟</span></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <div class="hl-charts">
+        <div class="hl-chart"><span class="hl-lab">体重 · 30 天</span>${spark(series, 'weight', 'var(--accent)')}</div>
+        <div class="hl-chart"><span class="hl-lab">睡眠 · 30 天</span>${spark(series, 'sleep', 'var(--ink-2)')}</div>
+        <div class="hl-chart"><span class="hl-lab">运动 · 30 天</span>${spark(series, 'exercise', 'var(--ink-3)')}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>最近 14 天</h3></div>
+      ${rows.length ? `<div class="hl-list">${recent.map((d) => {
+        const r = map.get(d);
+        const dt = parseISO(d);
+        return `<div class="hl-row${r ? '' : ' empty'}">
+          <span class="hl-date">${dt.getMonth() + 1}/${dt.getDate()}<i>周${WEEK_CN[dt.getDay()]}</i></span>
+          <span class="hl-v">${r && r.weight ? `${Number(r.weight).toFixed(1)} kg` : '—'}</span>
+          <span class="hl-v">${r && r.sleep ? `${Number(r.sleep).toFixed(1)} h` : '—'}</span>
+          <span class="hl-v">${r && r.exercise ? `${Math.round(r.exercise)} min` : '—'}</span>
+        </div>`;
+      }).join('')}</div>` : `<p class="hint" style="margin:6px 0">还没有记录。上面填一次，这里就会长出来。</p>`}
+    </div>`;
+
+  return {
+    html,
+    bind(root) {
+      const save = () => {
+        const v = {
+          weight: root.querySelector('#hlW').value.trim(),
+          sleep: root.querySelector('#hlS').value.trim(),
+          exercise: root.querySelector('#hlE').value.trim(),
+        };
+        const r = saveHealth(today, v);
+        toast(r ? '今天记下了' : '今天的记录清空了');
+        ctx.rerender();
+      };
+      root.querySelector('#hlSave').onclick = save;
+      root.querySelectorAll('.hl-form input').forEach((el) => {
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+      });
+      root.querySelector('#hToday').onclick = () => { root.querySelector('#hlW').focus(); };
+    },
+  };
+}
+
+
+/* ==================== subscriptions.js ==================== */
+// subscriptions.js — 把定期账单摊到未来 12 个月：哪个月最贵、每月固定支出多少。
+
+const p2 = (n) => String(n).padStart(2, '0');
+const monthKey = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
+const monthLabel = (key) => `${Number(key.slice(5, 7))} 月`;
+
+const bump = (iso, freq) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  d.setDate(1);
+  d.setMonth(d.getMonth() + (freq === 'yearly' ? 12 : 1));
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-01`;
+};
+
+/** 未来 12 个月（含本月）里每一笔定期会落在哪个月。 */
+function projectRecurring(from = todayISO()) {
+  const start = new Date(`${from}T00:00:00`);
+  const horizon = new Date(start.getFullYear(), start.getMonth() + 12, 1);
+  const months = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
+    months.push({ key: `${d.getFullYear()}-${p2(d.getMonth() + 1)}`, label: `${d.getFullYear()}-${p2(d.getMonth() + 1)}`, total: 0, items: [] });
+  }
+  const index = new Map(months.map((m, i) => [m.key, i]));
+
+  for (const r of recurringList()) {
+    if (r.archived) continue;
+    const amount = Math.max(0, Number(r.amount) || 0);
+    if (!amount) continue;
+    let cursor = String(r.next || from).slice(0, 10);
+    if (!cursor || cursor < from) cursor = from;
+    // 先把游标推到本月（或之后）
+    let guard = 0;
+    while (cursor && monthKey(new Date(`${cursor}T00:00:00`)) < months[0].key && guard++ < 60) {
+      cursor = bump(cursor, r.freq);
+    }
+    let n = 0;
+    while (cursor && n < 24) {
+      const d = new Date(`${cursor}T00:00:00`);
+      if (Number.isNaN(d.getTime()) || d >= horizon) break;
+      const i = index.get(monthKey(d));
+      if (i === undefined) { cursor = bump(cursor, r.freq); n += 1; continue; }
+      months[i].items.push({ title: r.title || r.category || '定期', amount, day: Number(cursor.slice(8, 10)) });
+      months[i].total += amount;
+      cursor = bump(cursor, r.freq);
+      n += 1;
+    }
+  }
+  const totals = months.map((m) => m.total);
+  const peak = totals.indexOf(Math.max(...totals));
+  return {
+    months,
+    avg: totals.reduce((a, b) => a + b, 0) / (months.length || 1),
+    total: totals.reduce((a, b) => a + b, 0),
+    peak: peak >= 0 ? months[peak] : null,
+  };
+}
+
+function openSubsCalendar() {
+  const data = projectRecurring();
+  const has = data.total > 0;
+  const max = Math.max(...data.months.map((m) => m.total), 1);
+
+  openSheet({
+    title: '往后 12 个月',
+    sub: has ? `固定支出合计 ${money(data.total)} · 每月约 ${money(Math.round(data.avg))}` : '还没有定期账单',
+    body: has ? `
+      <div class="subs-top">
+        <div><b>${money(Math.round(data.avg))}</b><span>每月平均</span></div>
+        <div><b>${money(data.peak.total)}</b><span>最贵：${data.peak.label.replace('-', ' 年 ')} 月</span></div>
+        <div><b>${data.months.filter((m) => m.total).length}</b><span>有账单的月份</span></div>
+      </div>
+      <div class="subs-list">
+        ${data.months.map((m) => `<div class="subs-row${m.total ? '' : ' empty'}">
+          <span class="subs-m">${m.label.replace('-', '.')}</span>
+          <div class="subs-bar"><i style="width:${Math.round((m.total / max) * 100)}%"></i></div>
+          <span class="subs-v mono">${m.total ? money(m.total) : '—'}</span>
+          <div class="subs-items">${m.items.slice(0, 4).map((it) => `<span>${esc(it.title)}<i>${it.day}日</i></span>`).join('')}${m.items.length > 4 ? `<span class="hint">等 ${m.items.length} 笔</span>` : ''}</div>
+        </div>`).join('')}
+      </div>` : `<p class="hint" style="margin:8px 0">在账目里加一条「定期」，这里就会摊出未来 12 个月。</p>`,
+    footer: `<span class="hint" style="margin-right:auto">按现有的定期账单推算，不会写入任何账目。</span><button class="btn sm" id="subsOk">好了</button>`,
+    onMount(sheet) {
+      sheet.querySelector('#subsOk').onclick = () => closeSheet();
+    },
+  });
 }
 
 
@@ -33595,7 +34775,7 @@ function renderNotes(ctx, params) {
         <button class="btn danger sm" id="nsbDel">删除</button>
         <button class="btn quiet icon" id="nsbCancel" title="退出选择">${icon('x', 15)}</button>
       </div>`
-      : emptyState('还没有笔记。第一句往往最难，也最值得。', `<button class="btn sm" data-act="new">写第一则</button>`)}`;
+      : emptyState('还没有笔记。第一句往往最难，也最值得。', `<button class="btn sm" data-act="new">写第一则</button><button class="btn ghost sm" data-example="note">填入一条示例</button>`)}`;
 
   return {
     html,
@@ -34366,6 +35546,7 @@ function openNoteEditor(note, ctx, isNewFromCapture = false, opts = {}) {
     ${opts.fromNote ? `<button class="note-return" id="nReturn">${icon('chevL', 13)} 回到《${esc(opts.fromNote.title || '上一则笔记')}》</button>` : ''}
     <input class="note-title-input" id="nTitle" placeholder="标题" value="${esc(current.title || '')}" data-autofocus>
     ${metaGrid(current, { seal: true })}
+    <div class="voice-strip" id="nVoice" ${current.voice ? '' : 'hidden'}></div>
     <div class="note-split" data-moment-kind="note" data-moment-ref="${current.id}" data-moment-display="${esc(current.title || '一则笔记')}">
       <div class="note-main">
         <div class="tag-input" id="nTagRow" style="margin-top:0;padding-top:12px;border-top:0;border-bottom:1px solid var(--line-2);padding-bottom:12px">
@@ -34426,6 +35607,10 @@ function openNoteEditor(note, ctx, isNewFromCapture = false, opts = {}) {
       const st = sheet.querySelector('#nStatus');
       const tagRow = sheet.querySelector('#nTagRow');
       fillRich(bEl, current.body || '');
+      if (current.voice && current.voice.src) {
+        const host = sheet.querySelector('#nVoice');
+        if (host) { host.hidden = false; mountVoicePlayer(host, current.voice); }
+      }
       if (opts.highlight) {
         setTimeout(() => {
           if (!flashText(bEl, opts.highlight)) {
@@ -35390,7 +36575,7 @@ function renderTodos(ctx) {
     ${section('今天', dueToday)}
     ${section('接下来', upcoming)}
     ${section('随时', someday)}
-    ${!open.length ? emptyState('清单是空的。享受这一刻。', `<button class="btn sm" data-act="new">添加第一项</button>`) : ''}`}
+    ${!open.length ? emptyState('清单是空的。享受这一刻。', `<button class="btn sm" data-act="new">添加第一项</button><button class="btn ghost sm" data-example="todo">填入一条示例</button>`) : ''}`}
 
     ${done.length ? `<section class="card" style="margin-top:16px">
       <div class="card-head"><h3>已完成</h3>
@@ -35718,7 +36903,8 @@ function renderJournal(ctx) {
         </div>
         <div class="j-prompt">
           <span class="jp-q">${esc(S.vault.settings?.journalPrompt || dailyPrompt(jDate))}</span>
-          <button class="mini" id="jpEdit">改</button>
+          ${S.vault.settings?.journalPrompt ? '' : '<button class="mini" id="jpNext">换一题</button>'}
+          <button class="mini" id="jpEdit">${S.vault.settings?.journalPrompt ? '改' : '定一句'}</button>
         </div>
         <div class="j-tools">
           <button class="mini" id="jMd">${icon('code', 12)} Markdown</button>
@@ -35782,6 +36968,12 @@ function renderJournal(ctx) {
         const dd = parseISO(jDate);
         jCursor = { y: dd.getFullYear(), m: dd.getMonth() };
         ctx.rerender();
+      };
+      const jpNext = root.querySelector('#jpNext');
+      if (jpNext) jpNext.onclick = () => {
+        const q = root.querySelector('.jp-q');
+        const i = JOURNAL_PROMPTS.indexOf(q.textContent.trim());
+        q.textContent = JOURNAL_PROMPTS[(i + 1) % JOURNAL_PROMPTS.length];
       };
       root.querySelector('#jpEdit').onclick = () => {
         openSheet({
@@ -35926,10 +37118,397 @@ const JOURNAL_PROMPTS = [
   '今天你注意到的一个细节？',
   '如果今天重来一次，你会改什么？',
   '今天谁帮了你？',
-  '身体今天怎么样？',
-  '你在为什么事分心？',
-  '今天学到的一点新东西？',
-  '此刻最想记住的画面？',
+  '今天你避开了什么？',
+  '此刻窗外是什么声音？',
+  '今天吃到的最好吃的一口？',
+  '今天哪一刻你觉得时间变慢了？',
+  '今天有什么事和你预想的不一样？',
+  '今天你重复了几次同一个动作？',
+  '今天最想删掉的一句话？',
+  '今天有没有一件小事让你笑了？',
+  '今天你对自己说了什么？',
+  '今天走路时在想什么？',
+  '今天有什么味道让你想起别处？',
+  '今天你最想留住的一秒？',
+  '今天哪件事其实可以不做？',
+  '今天你等了多久？',
+  '今天有人认真听你说话吗？',
+  '今天你看见的天空是什么颜色？',
+  '今天你离屏幕最久的一次是多久？',
+  '今天有什么让你犹豫了三秒？',
+  '今天你把时间花在了哪里？',
+  '今天最吵的一刻？',
+  '今天最安静的一刻？',
+  '今天你摸到的最舒服的东西？',
+  '今天有没有什么让你想拍下来？',
+  '今天你少做了什么？',
+  '今天你多做了什么？',
+  '今天有什么是你第一次做？',
+  '今天有什么是你最后一次做？',
+  '今天你在哪件事上省了力？',
+  '今天你在哪件事上多花了力气？',
+  '今天有什么让你觉得“还好”？',
+  '今天有什么让你觉得“算了”？',
+  '今天你注意到了谁的疲惫？',
+  '今天你被什么打断过？',
+  '今天有哪句话你想再说一遍？',
+  '今天你穿的这身，为什么选它？',
+  '今天你想起谁却没有联系？',
+  '今天你收到的最短的一条消息？',
+  '今天你发出去最长的一段话？',
+  '今天有什么事你笑而不语？',
+  '今天有哪一刻你想逃？',
+  '今天你忍住了什么？',
+  '今天你放任了什么？',
+  '今天有谁的名字在你脑子里转？',
+  '今天你为自己做了什么事？',
+  '今天你为别人做了什么事？',
+  '今天你有没有说谎？为什么？',
+  '今天你最不想被谁知道的一件事？',
+  '今天你后悔的一个决定？',
+  '今天你觉得骄傲的一件小事？',
+  '今天你害怕的是什么？',
+  '今天你担心的那件事发生了吗？',
+  '今天你身上哪里最累？',
+  '今天你什么时候最放松？',
+  '今天你想起的一段旋律？',
+  '今天你脑海里的第一句话是什么？',
+  '今天有没有一瞬间觉得自己很陌生？',
+  '今天你想对十年前的自己说什么？',
+  '今天你想对十年后的自己说什么？',
+  '今天有什么事让你心软？',
+  '今天有什么事让你心硬？',
+  '今天你原谅了谁？',
+  '今天你想被原谅吗？',
+  '今天你嫉妒过谁？',
+  '今天你有没有装懂？',
+  '今天你有没有装忙？',
+  '今天你最真实的一刻？',
+  '今天你最假的一刻？',
+  '今天你为自己找的借口是什么？',
+  '今天你逃避的那件事，明天还逃吗？',
+  '今天有什么让你觉得不公平？',
+  '今天有什么让你觉得幸运？',
+  '今天你欠了谁一句谢谢？',
+  '今天你欠了谁一句对不起？',
+  '今天你有没有被误解？解释了吗？',
+  '今天谁让你觉得被看见？',
+  '今天你有没有主动开口？',
+  '今天你有没有忍住不开口？',
+  '今天你和谁的距离变了一点？',
+  '今天你想起一个很久没见的人？',
+  '今天你和谁聊得最久？',
+  '今天你有没有敷衍谁？',
+  '今天你有没有被谁的认真打动？',
+  '今天你送出去的东西是什么？',
+  '今天你收到的东西是什么？',
+  '今天你身边最亲近的人在忙什么？',
+  '今天你听谁说完了一整段话？',
+  '今天你有没有问一个真问题？',
+  '今天你有没有回答得太快？',
+  '今天你想起父母的一个动作？',
+  '今天你和谁一起吃了饭？',
+  '今天你有没有在人群里觉得孤单？',
+  '今天你有没有在独处时觉得安心？',
+  '今天谁的一个表情你记住了？',
+  '今天你有没有想抱一下谁？',
+  '今天你原谅自己了吗？',
+  '今天你有没有把话憋回去？',
+  '今天谁的话你反复想了两遍？',
+  '今天你有没有假装没看见？',
+  '今天最想感谢的陌生人？',
+  '今天你做的事情里，哪一件别人也能做？',
+  '今天你做的事情里，哪一件只有你能做？',
+  '今天你学的新的一个词？',
+  '今天你搞懂的一件事？',
+  '今天你放弃理解的一件事？',
+  '今天你写下了什么？',
+  '今天你读完的那一段？',
+  '今天你卡住了多久？',
+  '今天你用了什么办法绕过去？',
+  '今天你向谁请教了？',
+  '今天你教会了谁？',
+  '今天你的注意力被什么偷走了？',
+  '今天你做得最熟练的一件事？',
+  '今天你最想重做的一件事？',
+  '今天你拖延的那件事，卡在哪一步？',
+  '今天你收到了什么反馈？',
+  '今天你有没有假装同意？',
+  '今天你说服了谁，或者被谁说服？',
+  '今天你写下的第一句话和最后一句？',
+  '今天你桌面最乱的一角？',
+  '今天你关掉了几个通知？',
+  '今天你做的哪个决定是凭直觉？',
+  '今天你有没有把简单的事做复杂？',
+  '今天你省下的那一步，后来补回来了吗？',
+  '今天你想留下什么文件？',
+  '今天你想扔掉什么文件？',
+  '今天你有没有把别人的功劳说成自己的？',
+  '今天你有没有替别人说话？',
+  '今天你想争取但没有开口的机会？',
+  '今天你答应了几件事，完成了几件？',
+  '今天你有没有迟到？',
+  '今天你有没有提前？',
+  '今天你为一件事准备了多久？',
+  '今天你临时改了什么计划？',
+  '今天你开会时真正听进去的一句？',
+  '今天你写邮件时删掉的那句？',
+  '今天你想发但没有发出去的消息？',
+  '今天你按掉了几次闹钟？',
+  '今天你几点吃的第一口？',
+  '今天你走了多少步？',
+  '今天你晒到太阳了吗？',
+  '今天你喝水够吗？',
+  '今天你什么时候最困？',
+  '今天你身上哪里在痛？',
+  '今天你有没有好好呼吸一次？',
+  '今天你吃得最急的一餐？',
+  '今天你吃得最慢的一餐？',
+  '今天有什么味道你想再闻一次？',
+  '今天你听到的最好听的声音？',
+  '今天你摸到的最粗糙的表面？',
+  '今天你闻到的雨或土的味道？',
+  '今天你眼睛最舒服的一刻？',
+  '今天你有没有冷到或热到？',
+  '今天你睡前最后一个动作？',
+  '今天你醒来第一件想的事？',
+  '今天你做的梦还记得片段吗？',
+  '今天你身体的哪一部分在提醒你？',
+  '今天你有没有走路时不看手机？',
+  '今天你有没有好好伸一个懒腰？',
+  '今天你穿的鞋走了多远？',
+  '今天你什么时候心跳变快？',
+  '今天你想吃但没吃的东西？',
+  '今天你有没有饿过头？',
+  '今天你有没有吃太饱？',
+  '今天你花了多少钱，最值的一笔？',
+  '今天你买的最没用的东西？',
+  '今天你省下的一笔钱打算做什么？',
+  '今天你退掉或取消的东西？',
+  '今天你有没有算错一笔账？',
+  '今天你看到的价格让你惊讶？',
+  '今天你有什么想买但决定再等等？',
+  '今天你扔掉了什么？',
+  '今天你修好了什么？',
+  '今天你借出了什么？',
+  '今天你还回了什么？',
+  '今天你收到的一笔意外之钱？',
+  '今天你为谁花了钱？',
+  '今天你有没有为省时间而花钱？',
+  '今天你重复使用的旧物？',
+  '今天你最舍不得扔的东西？',
+  '今天你添置的一件小东西？',
+  '今天你家里的哪个角落被整理了？',
+  '今天你清了几个未读？',
+  '今天你手机电量最低到多少？',
+  '今天你花在通勤上的时间？',
+  '今天你有没有走一条新路？',
+  '今天你路过的第一个人是谁？',
+  '今天你在哪一站下车？',
+  '今天你看到的一辆车、一只鸟、一棵树？',
+  '今天你经过的那家店还开着吗？',
+  '今天你有没有抬头看楼顶？',
+  '今天你听见的远处的施工声？',
+  '今天你走神走到了哪里？',
+  '今天你想起的一个人名？',
+  '今天你突然哼起的一首歌？',
+  '今天你在哪一刻意识到时间过去了？',
+  '今天你发现的一个旧习惯？',
+  '今天你改掉的一个小毛病？',
+  '今天你说“下次”的那件事？',
+  '今天你数了几次日子？',
+  '今天你翻到哪一年的照片？',
+  '今天你想起哪一年的夏天？',
+  '今天你有没有觉得某句话很耳熟？',
+  '今天你在哪个瞬间觉得熟悉？',
+  '今天你忘了什么？',
+  '今天你记错了什么？',
+  '今天你有没有重复讲同一个故事？',
+  '今天你第一次注意到的一个变化？',
+  '今天你觉得五年前不可能的事？',
+  '今天你想保存的一个画面？',
+  '今天你想重看的一部片？',
+  '今天你想重读的一本书？',
+  '今天你翻到的一句旧笔记？',
+  '今天你想给未来的自己留一句话？',
+  '今天你有没有删掉一段文字？',
+  '今天你写下的字里，哪个最好看？',
+  '今天你有没有在一句话前犹豫？',
+  '今天你有没有为一段音乐停下来？',
+  '今天你听的那首歌，哪一句戳中你？',
+  '今天你看到的第一个人脸表情？',
+  '今天你注意到谁在偷偷打哈欠？',
+  '今天你有没有对陌生人笑？',
+  '今天你有没有被人让路？',
+  '今天你帮了一个忙，对方知道吗？',
+  '今天你有没有拒绝一个请求？',
+  '今天你被拒绝了吗？',
+  '今天你有没有为了合群做什么？',
+  '今天你有没有为了自己不合群？',
+  '今天你说“不”的时候，声音稳吗？',
+  '今天你有没有改变主意？',
+  '今天你有没有坚持一个很小的原则？',
+  '今天你有没有做一件没人看见的好事？',
+  '今天你有没有做一件没人知道的小坏事？',
+  '今天你最想被夸的那件事？',
+  '今天你给自己的评分是几分？',
+  '今天你有没有对一个人改观？',
+  '今天你有没有对自己改观？',
+  '今天你想成为的那种人，今天像吗？',
+  '今天你离你想要的远了一点还是近了一点？',
+  '今天你做了什么让明天轻松一点？',
+  '今天你做了什么让明天麻烦一点？',
+  '今天你欠下的那件事，什么时候还？',
+  '今天你放下的那件事，真的放下了吗？',
+  '今天你有没有因为一句话改变计划？',
+  '今天你相信的一件事，今天还信吗？',
+  '今天你有没有为一件小事较真？',
+  '今天你有没有放过一个错误？',
+  '今天你更想被理解还是被喜欢？',
+  '今天你有没有把自己放在最后？',
+  '今天你有没有把自己放在第一位？',
+  '今天你的一句真心话是什么？',
+  '今天你最不想承认的一件事？',
+  '今天你最想大声说的一句话？',
+  '今天你有没有对谁心存感激却没说？',
+  '今天你有没有想起一个承诺？',
+  '今天你兑现了什么？',
+  '今天你推迟了什么？',
+  '今天你有没有想过放弃？为什么没放弃？',
+  '今天你有没有想过开始？开始了吗？',
+  '今天你为自己的哪一步感到踏实？',
+  '今天你为哪一步感到心虚？',
+  '今天你有没有把难的事拆小？',
+  '今天你有没有把小事拖大？',
+  '今天你最有耐心的一刻？',
+  '今天你最没耐心的一刻？',
+  '今天你等的那件事有结果了吗？',
+  '今天你收到的最意外的一句话？',
+  '今天你有没有改变一个看法？',
+  '今天你被什么说服了？',
+  '今天你有没有用什么说服别人？',
+  '今天你做的哪件事，一年后还记得？',
+  '今天你想删掉今天哪一段？',
+  '今天你想给今天起个什么标题？',
+  '今天如果只用三个词，是哪三个？',
+  '今天你最想留住的声音？',
+  '今天你最想再吃一次的东西？',
+  '今天你最想再见一面的人？',
+  '今天你最想回到的一小时？',
+  '今天你最想快进的一小时？',
+  '今天你的身体想告诉你什么？',
+  '今天你的直觉对了吗？',
+  '今天你有没有听劝？',
+  '今天你有没有后悔没听劝？',
+  '今天你手机里最常打开的是哪个应用？',
+  '今天你有没有一次专注超过半小时？',
+  '今天你被什么逗乐了？',
+  '今天你被什么惹恼了？',
+  '今天你有没有生气？值吗？',
+  '今天你有没有道歉？',
+  '今天你有没有被道歉？',
+  '今天你听到的最温柔的一句话？',
+  '今天你说出的最冷的一句话？',
+  '今天你有没有在事后想起更好的回答？',
+  '今天你有没有在当场说出想说的话？',
+  '今天你记住的一个数字？',
+  '今天你重复听到的一个词？',
+  '今天你写下的字比昨天多吗？',
+  '今天你说话比昨天多吗？',
+  '今天你有没有一个人吃饭？',
+  '今天你有没有和人一起走路？',
+  '今天你有没有给别人留一句空话？',
+  '今天你有没有给自己留十分钟？',
+  '今天你有没有在晚上后悔早上？',
+  '今天你有没有在早上期待晚上？',
+  '今天你想改掉的一个时间安排？',
+  '今天你守时了吗？',
+  '今天你有什么事提前完成了？',
+  '今天你有没有把一件事往后推？',
+  '今天你手机上拍的最后一张照片？',
+  '今天你删掉的最后一张照片？',
+  '今天你翻到的第一个聊天窗口？',
+  '今天你打了几个电话？',
+  '今天你有没有听语音消息？',
+  '今天你收到的最后一个通知是什么？',
+  '今天你有没有关掉手机一会儿？',
+  '今天你在哪个应用里花了最多时间？',
+  '今天你搜索了什么？',
+  '今天你输入了又删掉的字？',
+  '今天你复制粘贴了什么？',
+  '今天你打开了几个标签页？',
+  '今天你有没有把一件事写下来才记住？',
+  '今天你有没有想起一件早就该做的事？',
+  '今天你有没有做完一件拖了很久的事？',
+  '今天你有什么事只差最后一步？',
+  '今天你有没有把“差不多”当成“完成”？',
+  '今天你有没有重做一遍？',
+  '今天你留了什么给别人收尾？',
+  '今天你有没有把话说清楚？',
+  '今天你有没有听懂言外之意？',
+  '今天你有没有故意含糊？',
+  '今天你有没有被一句客套话困住？',
+  '今天你有没有对规则提出疑问？',
+  '今天你有没有遵守一条你不认同的规则？',
+  '今天你见过的最认真的人是谁？',
+  '今天你见过的最松弛的人是谁？',
+  '今天你羡慕谁的什么？',
+  '今天你不羡慕谁了？',
+  '今天你有没有发现自己在模仿谁？',
+  '今天你有没有做回自己？',
+  '今天你穿的衣服让你自在吗？',
+  '今天你待的房间让你舒服吗？',
+  '今天你想换掉的一件家具？',
+  '今天你想在墙上挂什么？',
+  '今天你想把哪个角落擦干净？',
+  '今天你闻到的家里的味道？',
+  '今天你出门前最后看了一眼什么？',
+  '今天你回家时第一件事做什么？',
+  '今天你路过镜子时看了自己几秒？',
+  '今天你对自己说的一句好话？',
+  '今天你对自己说的一句狠话？',
+  '今天你想给谁发一条很久没发的消息？',
+  '今天你翻到谁的旧照片？',
+  '今天你听谁提起一个旧名字？',
+  '今天你有没有回到一个老地方？',
+  '今天你有没有避开一个老地方？',
+  '今天你走过的路和昨天有什么不同？',
+  '今天你看到的最旧的东西？',
+  '今天你看到的最新的东西？',
+  '今天你有没有觉得这个城市变了一点？',
+  '今天你听见的方言？',
+  '今天你对谁说了“你好”？',
+  '今天你对谁说了“再见”？',
+  '今天你说的最多的一个词？',
+  '今天你最想收回的一句话？',
+  '今天你最想重复的一句话？',
+  '今天你有没有笑得很大声？',
+  '今天你有没有差点哭出来？',
+  '今天你有没有哭？',
+  '今天你有没有忍住眼泪？',
+  '今天你有没有被一件小事击中？',
+  '今天你有没有觉得被理解了？',
+  '今天你有没有觉得无话可说？',
+  '今天你有没有想一个人待着？',
+  '今天你有没有想找个人说话？',
+  '今天你有没有给情绪一个名字？',
+  '今天你的心情用天气来比喻是什么？',
+  '今天有没有一件事让你改变心情？',
+  '今天你有没有一整天都在同一种情绪里？',
+  '今天你有没有情绪上来又下去？',
+  '今天你有没有发现自己在紧绷？',
+  '今天你什么时候松下来了？',
+  '今天你有没有为一件事紧张？',
+  '今天你有没有为一件事释怀？',
+  '今天你脑子里最吵的那个声音在说什么？',
+  '今天你最想关掉的一个念头？',
+  '今天你最想留下的一个念头？',
+  '今天你有没有对着空气叹气？',
+  '今天你有没有觉得今天很长？',
+  '今天你有没有觉得今天很短？',
+  '今天你有没有在夜里特别清醒？',
+  '今天你睡前想放下的那件事是什么？',
+  '今天你想对明天的自己说什么？',
 ];
 
 function dailyPrompt(date) {
@@ -35966,7 +37545,8 @@ function renderHabits(ctx) {
 
   const html = `
     ${head('Habits · 每日打卡', '习惯打卡',
-      `<button class="btn ghost sm" data-act="adhoc">${icon('spark', 14)} 主动打卡</button>
+      `${freezeLeft() > 0 ? `<button class="btn ghost sm" id="hFreeze">${icon('moon', 14)} 豁免 ${freezeLeft()}</button>` : ''}
+       <button class="btn ghost sm" data-act="adhoc">${icon('spark', 14)} 主动打卡</button>
        <button class="btn sm" data-act="new">${icon('plus', 15)} 新打卡项</button>`)}
 
     <div class="card" style="margin-bottom:18px">
@@ -36027,7 +37607,7 @@ function renderHabits(ctx) {
           </div>
           <button class="btn quiet icon" data-edit="${h.id}" title="设置">${icon('settings', 14)}</button>
         </div>`;
-      }).join('') : emptyState('还没有打卡项。从最小的一件开始：喝水、读书、早睡。', `<button class="btn sm" data-act="new">添加打卡项</button>`)}
+      }).join('') : emptyState('还没有打卡项。从最小的一件开始：喝水、读书、早睡。', `<button class="btn sm" data-act="new">添加打卡项</button><button class="btn ghost sm" data-example="habit">填入一条示例</button>`)}
     </div>
 
     <section class="card adhoc-card">
@@ -36072,6 +37652,14 @@ function renderHabits(ctx) {
       };
       root.querySelector('#hGo').onclick = add;
       root.querySelector('#hInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+      const fz = root.querySelector('#hFreeze');
+      if (fz) fz.onclick = () => {
+        const y = addDays(todayISO(), -1);
+        if (isRest(y)) { toast('昨天已经记成休息日了'); return; }
+        if (!useFreeze(y)) { toast('已经没有豁免次数了', 'err'); return; }
+        toast('昨天记成休息日，连续没断');
+        ctx.rerender();
+      };
       root.querySelectorAll('[data-act="new"]').forEach((b) => b.onclick = () => { root.querySelector('#hInput').focus(); });
       root.querySelectorAll('[data-act="adhoc"], #adhocAdd').forEach((b) => b.onclick = () => openAdhocCheckin(ctx));
       root.querySelectorAll('[data-del-checkin]').forEach((b) => b.onclick = async () => {
@@ -36386,7 +37974,8 @@ function renderLedger(ctx) {
         <button class="btn quiet icon" id="prevMo">${icon('chevL', 15)}</button>
         <span class="mono" style="font-size:12.5px;min-width:76px;text-align:center">${y} 年 ${m} 月</span>
         <button class="btn quiet icon" id="nextMo">${icon('chevR', 15)}</button>
-      </div>`)}
+      </div>
+      <button class="btn ghost sm" id="subsBtn">往后 12 个月</button>`)}
 
     <section class="card" style="margin-bottom:18px">
       <div class="card-head"><h3>账户</h3>
@@ -36483,7 +38072,7 @@ function renderLedger(ctx) {
             <span class="cb-name">${esc(c)}</span>
             <span class="cb-track"><span class="cb-fill" style="width:${Math.max(2, (v / maxCat) * 100)}%"></span></span>
             <span class="cb-val">${money(v)}</span>
-          </div>`).join('') : emptyState('这个月还没有支出记录。')}
+          </div>`).join('') : emptyState('这个月还没有支出记录。', `<button class="btn ghost sm" data-example="ledger">填入一条示例</button>`)}
       </section>
     </div>
 
@@ -36565,6 +38154,7 @@ function renderLedger(ctx) {
       });
       root.querySelector('#prevMo').onclick = () => shift(-1);
       root.querySelector('#nextMo').onclick = () => shift(1);
+      root.querySelector('#subsBtn')?.addEventListener('click', () => openSubsCalendar());
       mountSelects(root);
       root.querySelectorAll('#lSeg button').forEach((b) => b.onclick = () => {
         ledType = b.dataset.t;
@@ -37109,7 +38699,7 @@ function renderShelf(ctx) {
         </div>
       </article>`;
     }).join('')}</div>`
-      : emptyState('书架还是空的。记下正在读的书、想看的电影。', `<button class="btn sm" data-act="new">添加第一条</button>`)}`;
+      : emptyState('书架还是空的。记下正在读的书、想看的电影。', `<button class="btn sm" data-act="new">添加第一条</button><button class="btn ghost sm" data-example="shelf">填入一条示例</button>`)}`;
 
   return {
     html,
@@ -37130,11 +38720,19 @@ function renderShelf(ctx) {
 }
 
 /* 收藏的「这一年」：读完几本、最高分、最勤的月份 */
+let shelfYear = Number(todayISO().slice(0, 4));
+
 function openShelfYear(ctx) {
-  const year = Number(todayISO().slice(0, 4));
-  const inYear = (x) => Number(String(x.finishedAt || '').slice(0, 4)) === year;
-  const doneList = list('shelf').filter((x) => x.status === 'done' && inYear(x));
-  const all = list('shelf').filter(inYear);
+  const year = shelfYear;
+  const hueOf = (str) => {
+    let h = 17;
+    for (const ch of String(str || '')) h = (h * 31 + (ch.codePointAt(0) || 0)) % 360;
+    return h;
+  };
+  const finishedYear = (x) => Number(String(x.finishedAt || '').slice(0, 4));
+  const yearOf = (x) => finishedYear(x) || new Date(x.updatedAt || x.createdAt || 0).getFullYear();
+  const all = list('shelf').filter((x) => yearOf(x) === year);
+  const doneList = all.filter((x) => x.status === 'done' && finishedYear(x) === year);
   const byKind = (k) => doneList.filter((x) => (x.kind || 'book') === k);
   const rated = doneList.filter((x) => Number(x.rating) > 0);
   const avg = rated.length ? (rated.reduce((n, x) => n + Number(x.rating), 0) / rated.length) : 0;
@@ -37166,15 +38764,35 @@ function openShelfYear(ctx) {
       ${peak >= 0 && months[peak] ? `<p class="hint" style="margin:2px 0 16px">最勤的是 ${peak + 1} 月，完成了 ${months[peak]} 条。</p>` : ''}
       <div class="yr-bars">${months.map((n, i) => `<div class="yr-bar" title="${i + 1} 月 · ${n} 条">
         <i style="height:${n ? Math.max(8, Math.round((n / Math.max(1, ...months)) * 100)) : 2}%"></i><span>${i + 1}</span></div>`).join('')}</div>
+
+      ${all.length ? `<div class="field" style="margin-top:18px"><span class="lab">这一年的片单 <i class="mono">${doneList.length}/${all.length} 完成 · ${Math.round((doneList.length / all.length) * 100)}%</i></span>
+        <div class="yr-wall">
+          ${all.slice().sort((a, b) => String(a.finishedAt || '') < String(b.finishedAt || '') ? 1 : -1).map((x) => {
+            const cover = x.cover && isDataImage(x.cover) ? `<img src="${x.cover}" alt="">` : `<span class="yw-ph" style="--h:${hueOf(x.title)}"><b>${esc(String(x.title || '?').slice(0, 1))}</b></span>`;
+            return `<button type="button" class="yr-wall-card${(x.status === 'done') ? ' done' : ''}" data-syopen="${x.id}" title="${esc(x.title || '')}">
+              <span class="yw-cover">${cover}${Number(x.rating) ? `<i class="yw-stars">${'★'.repeat(Math.min(5, Number(x.rating)))}</i>` : ''}</span>
+              <b>${esc(x.title || '未命名')}</b>
+              <em>${esc(x.creator || '')}</em>
+            </button>`;
+          }).join('')}
+        </div></div>` : ''}
       ${top.length ? `<div class="field" style="margin-top:18px"><span class="lab">最高分的几条</span>
         ${top.map((x) => `<div class="yr-top"><span>${'★'.repeat(x.rating)}</span><b>${esc(x.title)}</b><i>${esc(x.creator || '')}</i></div>`).join('')}</div>` : ''}
       ${tags.length ? `<div class="field"><span class="lab">今年的标签</span>
         <div class="chip-row" style="margin:0">${tags.map(([t, n]) => `<span class="chip">#${esc(t)} ${n}</span>`).join('')}</div></div>` : ''}`,
-    footer: `<button class="btn ghost sm" id="syCopy">复制文字</button>
+    footer: `<button class="btn ghost sm" id="syPrev">← ${year - 1}</button>
+      <button class="btn ghost sm" id="syNext">${year + 1} →</button>
+      <button class="btn ghost sm" id="syCopy">复制文字</button>
       <button class="btn ghost sm" id="syShare">加密分享</button>
       <button class="btn sm" id="syOk" style="margin-left:auto">好了</button>`,
     onMount(sheet) {
       sheet.querySelector('#syOk').onclick = () => closeSheet();
+      const jump = (y) => { shelfYear = y; closeSheet(true); openShelfYear(ctx); };
+      sheet.querySelector('#syPrev').onclick = () => jump(year - 1);
+      sheet.querySelector('#syNext').onclick = () => jump(year + 1);
+      sheet.querySelectorAll('[data-syopen]').forEach((b) => {
+        b.onclick = () => { const it = find('shelf', b.dataset.syopen); if (it) { closeSheet(true); openShelfEditor(it, ctx); } };
+      });
       sheet.querySelector('#syCopy').onclick = async () => {
         try { await navigator.clipboard.writeText(text()); toast('已复制'); }
         catch { toast('复制失败', 'err'); }
@@ -37584,6 +39202,8 @@ function openCapsuleEditor(note, ctx) {
 
 /* ============================== SEARCH ============================== */
 let sq = '';
+/** 供命令面板用：先设好查询，再跳搜索页。 */
+function setSearchQuery(v) { sq = String(v || ''); }
 let sTag = '';
 const HIST_KEY = 'inksime.search.history';
 
@@ -37968,7 +39588,7 @@ function renderSettings(ctx) {
     <section class="card" style="margin-bottom:16px">
       <div class="card-head"><h3>账户</h3></div>
       <div style="display:flex;align-items:center;gap:14px">
-        <button class="avatar av-edit" id="setAvatar" title="点这里换头像" style="width:44px;height:44px;font-size:19px">
+        <button class="avatar av-edit" id="setAvatar" title="点这里换头像（PNG / JPG / GIF）" style="width:44px;height:44px;font-size:19px">
           ${isDataImage(S.vault?.profile?.avatar)
             ? `<img src="${S.vault.profile.avatar}" alt="">`
             : esc(initial(acc.displayName || acc.username))}
@@ -38127,6 +39747,14 @@ function renderSettings(ctx) {
         </div>
       </div>
       <div class="li">
+        <div class="li-main"><span class="li-title">标签页图标</span>
+          <span class="li-sub">默认是先生这版；选「女士」换成另一枚（只在这台设备上）</span></div>
+        <div class="icon-pick" id="setIcon">
+          <button type="button" data-icon="male" title="默认（先生）" class="${(S.vault?.settings?.icon || 'male') !== 'female' ? 'on' : ''}"><img src="./icon-180.png" alt=""></button>
+          <button type="button" data-icon="female" title="女士" class="${S.vault?.settings?.icon === 'female' ? 'on' : ''}"><img src="./icon-180-2.png" alt=""></button>
+        </div>
+      </div>
+      <div class="li">
         <div class="li-main"><span class="li-title">阅读字号</span>
           <span class="li-sub">影响笔记正文、日记与贴纸里的字</span></div>
         <div class="seg" id="setScale">
@@ -38137,6 +39765,11 @@ function renderSettings(ctx) {
         <div class="li-main"><span class="li-title">到期提醒</span>
           <span class="li-sub">有待办到期时发一条浏览器通知（仅在页面开着时）</span></div>
         <button class="btn ghost sm" id="setRemind">${localStorage.getItem('inksime.remind') === 'on' ? '已开启 · 关闭' : '开启'}</button>
+      </div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">那年今日</span>
+          <span class="li-sub">每天一次，把 1 / 3 / 5 年前的今天推给你（仅在页面开着时）</span></div>
+        <button class="btn ghost sm" id="setAnniv">${localStorage.getItem('inksime.anniv') === 'on' ? '已开启 · 关闭' : '开启'}</button>
       </div>
       <div class="li">
         <div class="li-main"><span class="li-title">拆封方式</span>
@@ -38157,9 +39790,29 @@ function renderSettings(ctx) {
         <button class="btn ghost sm" id="setCheckup">体检</button>
       </div>
       <div class="li">
+        <div class="li-main"><span class="li-title">快捷键</span>
+          <span class="li-sub">按 ? 也能随时打开这张表</span></div>
+        <button class="btn ghost sm" id="setKeys">查看</button>
+      </div>
+      <div class="li">
         <div class="li-main"><span class="li-title">使用说明</span>
           <span class="li-sub">它是怎么工作的、数据存在哪、各模块能做什么</span></div>
         <button class="btn ghost sm" id="setHelp">查看</button>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head"><h3>本机快照</h3></div>
+      <p class="hint" style="margin:0 0 2px">每次同步之后，这一版密文会在本机留一份（最多 5 份）。合并出错、误删一片，可以回到之前某一版。</p>
+      <div class="snap-list" id="snapList"><span class="hint">读取中…</span></div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head"><h3>附件</h3></div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">图片盘点</span>
+          <span class="li-sub">每张图被几篇笔记用、有没有同一张存了好几份</span></div>
+        <button class="btn ghost sm" id="setAssets">打开</button>
       </div>
     </section>
 
@@ -38201,6 +39854,13 @@ function renderSettings(ctx) {
         ctx.setLook({ accent: b.dataset.look });
         root.querySelectorAll('[data-look]').forEach((x) => x.classList.toggle('on', x === b));
       });
+      root.querySelectorAll('[data-icon]').forEach((b) => b.onclick = () => {
+        const kind = b.dataset.icon === 'female' ? 'female' : 'male';
+        saveSettings({ icon: kind });
+        ctx.setIcon(kind);
+        root.querySelectorAll('[data-icon]').forEach((x) => x.classList.toggle('on', x === b));
+        toast(kind === 'female' ? '换成了女士那枚图标' : '换回默认图标');
+      });
       root.querySelectorAll('[data-scale]').forEach((b) => b.onclick = () => {
         ctx.setLook({ scale: Number(b.dataset.scale) });
         root.querySelectorAll('[data-scale]').forEach((x) => x.classList.toggle('on', x === b));
@@ -38220,6 +39880,22 @@ function renderSettings(ctx) {
         localStorage.setItem('inksime.remind', 'on');
         btn.textContent = '已开启 · 关闭';
         toast('已开启：有待办到期时会提醒你');
+      });
+      on('#setAnniv', async () => {
+        const on = localStorage.getItem('inksime.anniv') === 'on';
+        const btn = root.querySelector('#setAnniv');
+        if (on) {
+          localStorage.removeItem('inksime.anniv');
+          btn.textContent = '开启';
+          toast('已关闭那年今日');
+          return;
+        }
+        if (!('Notification' in window)) return toast('这个浏览器不支持通知', 'err');
+        const p = await Notification.requestPermission();
+        if (p !== 'granted') return toast('没有拿到通知权限', 'err');
+        localStorage.setItem('inksime.anniv', 'on');
+        btn.textContent = '已开启 · 关闭';
+        toast('每天会推一次「那年今日」，有内容才推');
       });
       on('#setExitGuest', () => (ctx.exitGuest ? ctx.exitGuest() : location.reload()));
       on('#setHelp', () => ctx.openHelp());
@@ -38294,7 +39970,48 @@ function renderSettings(ctx) {
         root.querySelectorAll('[data-ritual]').forEach((x) => x.classList.toggle('on', x === b));
         toast(on ? '拆封时要按住左键，划过蜡封' : '到期后直接打开');
       });
+      on('#setKeys', () => ctx.openShortcuts?.());
+      on('#setAssets', () => openAttachments(ctx));
       on('#setCapsules', () => ctx.go('#/capsules'));
+      (async () => {
+        const box = root.querySelector('#snapList');
+        if (!box) return;
+        if (guest) { box.innerHTML = '<span class="hint">游客模式没有云端副本。</span>'; return; }
+        let list = [];
+        try { list = await listSnapshots(); } catch { list = []; }
+        if (!list.length) { box.innerHTML = '<span class="hint">还没有快照。下一次同步之后，这里会出现可以回退的版本。</span>'; return; }
+        const fmt = (ms) => {
+          const d = new Date(ms);
+          const p2 = (n) => String(n).padStart(2, '0');
+          return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+        };
+        box.innerHTML = list.map((s, i) => `<div class="snap-row${i === 0 ? ' is-now' : ''}">
+          <div class="snap-main"><b>${fmt(s.at)}</b><em class="mono">${(s.size / 1024).toFixed(1)} KB</em></div>
+          ${i === 0 ? '<span class="hint">最新</span>' : `<button class="btn ghost sm" data-snap="${s.at}">回到这一版</button>`}
+        </div>`).join('');
+        box.querySelectorAll('[data-snap]').forEach((b) => {
+          b.onclick = async () => {
+            const at = Number(b.dataset.snap);
+            const ok = await confirmDialog({
+              title: '回到这一版？',
+              body: '当前内容会被这一版完整覆盖，并立刻同步上去。<br>被覆盖掉的内容不会自动合并回来。',
+              confirmText: '回到这一版',
+              danger: true,
+            });
+            if (!ok) return;
+            b.disabled = true;
+            b.textContent = '恢复中…';
+            try {
+              await restoreSnapshot(at);
+              toast('已恢复，正在重新加载');
+            } catch (e) {
+              toast(e.message || '恢复失败', 'err');
+              b.disabled = false;
+              b.textContent = '回到这一版';
+            }
+          };
+        });
+      })();
       on('#setCheckup', () => openCheckup(ctx));
       on('#setBundle', async () => {
         const pass = await askPassphrase({
@@ -38438,6 +40155,8 @@ const VIEWS = {
   '#/calendar': { title: '日历', render: renderCalendar },
   '#/stats': { title: '统计', render: renderStats },
   '#/year': { title: '年度回顾', render: renderYear },
+  '#/achievements': { title: '成就', render: renderAchievements },
+  '#/health': { title: '健康', render: renderHealth },
   '#/week': { title: '这周', render: renderWeek },
   '#/graph': { title: '关系图', render: renderGraph },
   '#/booklet': { title: '装订', render: renderBooklet },
@@ -38451,10 +40170,306 @@ const VIEWS = {
 function setJournalDate(d) { jDate = d; }
 
 
+/* ==================== examples.js ==================== */
+// examples.js — 空页面上的「填入一条示例」：一条真记录，随时可删。
+// 只写各模块自己的字段，不碰设置、不建板子。
+
+const SAMPLE = {
+  note: () => put('notes', makeRecord('notes', {
+    title: '楼下那棵树的影子',
+    body: '下午三点，树影正好铺到窗台上。\n\n想记下来，是因为它每天都在，但我今天才第一次看见。',
+    tags: ['示例'],
+    pinned: false,
+  })),
+  todo: () => put('todos', makeRecord('todos', {
+    title: '把阳台的灯换成暖光的',
+    status: 'todo',
+    priority: 1,
+    due: todayISO(),
+    note: '顺便把灯罩擦一下',
+  })),
+  journal: () => upsertJournal(todayISO(), {
+    body: '今天风很大。走在路上，梧桐叶被吹得翻了个面，露出浅色的背面。\n\n没做什么正事，但心情还行。',
+  }),
+  habit: () => put('habits', makeRecord('habits', { name: '喝水', history: {} })),
+  ledger: () => put('ledger', makeRecord('ledger', {
+    date: todayISO(), type: 'expense', amount: 24, category: '吃饭',
+    note: '楼下的面', pay: '', time: '', place: '', people: '',
+  })),
+  shelf: () => put('shelf', makeRecord('shelf', {
+    kind: 'book', title: '夜航西飞', creator: '柏瑞尔·马卡姆',
+    status: 'doing', rating: 0, note: '读到第三章。她写飞行，其实在写自由。', url: '',
+  })),
+};
+
+const EXAMPLE_KINDS = Object.keys(SAMPLE);
+
+function seedExample(kind) {
+  const fn = SAMPLE[kind];
+  if (!fn) return false;
+  fn();
+  return true;
+}
+
+
+/* ==================== attachments.js ==================== */
+// attachments.js — 附件盘点：看看笔记里内嵌的图到底占了多少、有没有同一张存了好几份。
+// 这一版只读：不改正文、不删东西，只把「重复浪费」算清楚，并指到具体是哪几篇。
+
+const RE = /data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+/g;
+
+const bytesOf = (src) => {
+  const i = src.indexOf(',');
+  const b64 = i >= 0 ? src.slice(i + 1) : '';
+  return Math.floor((b64.length * 3) / 4);
+};
+
+const hashOf = async (text) => {
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    // 没有 SubtleCrypto（极少见）就退化成「长度 + 头尾」
+    return `${text.length}-${text.slice(30, 46)}`;
+  }
+};
+
+const ASSET_RE = /asset:([A-Za-z0-9-]+)/g;
+
+/** 扫一遍所有可见笔记（外加收藏封面），按内容归组。 */
+async function scanAttachments() {
+  const groups = new Map();
+  let refs = 0;
+  let totalBytes = 0;
+
+  const add = async (src, ref, inline) => {
+    const bytes = inline ? bytesOf(src) : (getAsset(ref.asset)?.bytes || 0);
+    const key = inline ? `h:${await hashOf(src)}` : `a:${ref.asset}`;
+    let g = groups.get(key);
+    if (!g) {
+      g = { hash: key, keyId: inline ? '' : ref.asset, src: inline ? src : (getAsset(ref.asset)?.src || ''), bytes, inline, refs: [] };
+      groups.set(key, g);
+    }
+    g.refs.push(ref);
+    refs++;
+    totalBytes += bytes;
+  };
+
+  for (const n of visibleNotes()) {
+    const body = String(n.body || '');
+    if (!body.includes('data:image/') && !body.includes('asset:')) continue;
+    const base = { kind: 'note', id: n.id, title: n.title || '无标题笔记' };
+    const inline = body.match(RE) || [];
+    for (const src of inline) await add(src, { ...base }, true);
+    const ids = new Set([...body.matchAll(ASSET_RE)].map((m) => m[1]));
+    for (const id of ids) {
+      const times = (body.match(new RegExp(`asset:${id}(?![A-Za-z0-9-])`, 'g')) || []).length;
+      for (let i = 0; i < times; i++) await add('', { ...base, asset: id }, false);
+    }
+  }
+  for (const s of list('shelf')) {
+    const cover = String(s.cover || '');
+    if (!cover.startsWith('data:image/')) continue;
+    await add(cover, { kind: 'shelf', id: s.id, title: s.title || '一条收藏' }, true);
+  }
+
+  // 仓里有、但没有任何正文引用的 —— 删笔记/删图之后留下的
+  const usedIds = new Set([...groups.values()].filter((g) => !g.inline).map((g) => g.keyId).filter(Boolean));
+  const orphans = Object.entries(assetMap())
+    .filter(([id]) => !usedIds.has(id))
+    .map(([id, a]) => ({ id, src: a.src, bytes: a.bytes || bytesOf(a.src || '') }))
+    .sort((x, y) => y.bytes - x.bytes);
+  const orphanBytes = orphans.reduce((n, x) => n + x.bytes, 0);
+
+  const items = [...groups.values()].map((g) => ({
+    ...g,
+    refs: g.refs.slice(0, 30),
+    used: g.refs.length,
+    // 已经搬进附件仓的图只存一份，不存在「浪费」
+    wasted: g.inline ? g.bytes * Math.max(0, g.refs.length - 1) : 0,
+  })).sort((a, b) => b.wasted - a.wasted || b.bytes - a.bytes);
+
+  return {
+    items,
+    unique: items.length,
+    refs,
+    totalBytes,
+    wasted: items.reduce((n, x) => n + x.wasted, 0),
+    dupes: items.filter((x) => x.used > 1).length,
+    inlineCount: items.filter((x) => x.inline).length,
+    orphans,
+    orphanBytes,
+  };
+}
+
+const attSize = (n) => (n >= 1024 * 1024
+  ? `${(n / 1024 / 1024).toFixed(1)} MB`
+  : (n >= 1024 ? `${Math.round(n / 1024)} KB` : `${Math.max(0, Math.round(n))} B`));
+
+function openAttachments(ctx) {
+  openSheet({
+    title: '附件',
+    sub: '笔记里内嵌的图，占了多大、有没有重复',
+    wide: true,
+    body: `
+      <div class="att-stats" id="attStats">正在数…</div>
+      <div class="att-actions" id="attActions" hidden>
+        <button type="button" class="btn sm" id="attCompact">合并重复</button>
+        <span class="hint" id="attSaveHint"></span>
+      </div>
+      <div class="att-actions" id="attOrphan" hidden>
+        <button type="button" class="btn ghost sm" id="attClean">清理未使用的附件</button>
+        <span class="hint" id="attOrphanHint"></span>
+      </div>
+      <div class="att-filter" id="attFilter" hidden>
+        <button type="button" data-f="all" class="on">全部</button>
+        <button type="button" data-f="dup">只看重复</button>
+      </div>
+      <div class="att-list" id="attList"></div>`,
+    onMount(sheet) {
+      const statsEl = sheet.querySelector('#attStats');
+      const listEl = sheet.querySelector('#attList');
+      const filterEl = sheet.querySelector('#attFilter');
+      let data = null;
+      let filter = 'all';
+
+      const draw = () => {
+        if (!data) return;
+        const rows = filter === 'dup' ? data.items.filter((x) => x.used > 1) : data.items;
+        if (!rows.length) {
+          listEl.innerHTML = `<div class="empty" style="padding:36px 12px"><div class="q">${
+            filter === 'dup' ? '没有重复的图。' : '还没有内嵌的图片。'
+          }</div></div>`;
+          return;
+        }
+        listEl.innerHTML = rows.map((x, i) => `
+          <article class="att-row${x.used > 1 ? ' is-dup' : ''}" style="--i:${Math.min(i, 10)}">
+            <span class="att-thumb"><img src="${x.src}" alt="" loading="lazy"></span>
+            <div class="att-main">
+              <b>${attSize(x.bytes)}${x.used > 1 ? ` × ${x.used} 份` : ''}</b>
+              <em>${x.used > 1 ? (x.inline ? `重复占了 ${attSize(x.wasted)}` : '多处共用这一份') : '只用在一条里'}</em>
+              <div class="att-refs">
+                ${x.refs.slice(0, 3).map((r) => `<button type="button" class="mini" data-ref="${r.kind}:${r.id}">${esc(r.title.slice(0, 14))}</button>`).join('')}
+                ${x.used > 3 ? `<span class="hint">等 ${x.used} 处</span>` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn ghost sm" data-save="${i}">另存</button>
+          </article>`).join('');
+
+        listEl.querySelectorAll('[data-ref]').forEach((b) => {
+          b.onclick = () => {
+            const [kind, ...rest] = b.dataset.ref.split(':');
+            const id = rest.join(':');
+            if (kind === 'shelf') ctx.openShelf?.(id);
+            else ctx.openNote?.(id);
+          };
+        });
+        listEl.querySelectorAll('[data-save]').forEach((b) => {
+          b.onclick = () => {
+            const x = rows[Number(b.dataset.save)];
+            const ext = (/image\/(\w+)/.exec(x.src) || [])[1] || 'png';
+            const a = document.createElement('a');
+            a.href = x.src;
+            a.download = `inksime-${x.hash.slice(0, 6)}.${ext === 'jpeg' ? 'jpg' : ext}`;
+            a.click();
+            toast('已另存为文件');
+          };
+        });
+      };
+
+      const actionsEl = sheet.querySelector('#attActions');
+      const orphanEl = sheet.querySelector('#attOrphan');
+      const cleanBtn = sheet.querySelector('#attClean');
+      const orphanHint = sheet.querySelector('#attOrphanHint');
+      const compactBtn = sheet.querySelector('#attCompact');
+      const saveHint = sheet.querySelector('#attSaveHint');
+
+      const load = () => scanAttachments().then((d) => {
+        data = d;
+        statsEl.innerHTML = `
+          <div><b>${d.unique}</b><span>张图</span></div>
+          <div><b>${d.refs}</b><span>处引用</span></div>
+          <div><b>${attSize(d.totalBytes)}</b><span>总占用</span></div>
+          <div class="${d.wasted ? 'is-warn' : ''}"><b>${attSize(d.wasted)}</b><span>重复浪费</span></div>`;
+        if (d.unique) filterEl.hidden = false;
+        actionsEl.hidden = !(d.wasted > 0);
+        if (d.wasted > 0) {
+          compactBtn.textContent = `合并重复 · 省 ${attSize(d.wasted)}`;
+          saveHint.textContent = `${d.inlineCount} 张图还是内嵌的`;
+        }
+        orphanEl.hidden = !(d.orphans.length > 0);
+        if (d.orphans.length) {
+          cleanBtn.textContent = `清理未使用 · ${d.orphans.length} 张（${attSize(d.orphanBytes)}）`;
+          orphanHint.textContent = '删掉的笔记留下的，正文里已经没人引用';
+        }
+        if (!d.unique) {
+          listEl.innerHTML = `<div class="empty" style="padding:44px 12px">
+            <div class="q">还没有内嵌的图片。</div>
+            <p class="hint">在笔记里粘贴或拖一张图，这里就会出现它。</p></div>`;
+          return;
+        }
+        draw();
+      }).catch(() => { statsEl.textContent = '数不出来，稍后再试。'; });
+
+      cleanBtn.onclick = async () => {
+        const ok = await confirmDialog({
+          title: `删掉 ${data.orphans.length} 张没人引用的附件？`,
+          body: `它们占 <b>${attSize(data.orphanBytes)}</b>，已经没有任何笔记或封面在用了。<br>删了就找不回来。`,
+          confirmText: '删掉',
+          danger: true,
+        });
+        if (!ok) return;
+        cleanBtn.disabled = true;
+        try {
+          const n = dropAssets(data.orphans.map((x) => x.id));
+          toast(`清掉了 ${n} 张，省下 ${attSize(data.orphanBytes)}`);
+          await load();
+        } finally {
+          cleanBtn.disabled = false;
+        }
+      };
+
+      compactBtn.onclick = async () => {
+        const ok = await confirmDialog({
+          title: '把重复的图合并成一份？',
+          body: `同一张图只留一份，正文里改成引用。会挪动 ${data.inlineCount} 张内嵌图，<br>预计省下 <b>${attSize(data.wasted)}</b>。内容本身不会变。`,
+          confirmText: '合并',
+        });
+        if (!ok) return;
+        compactBtn.disabled = true;
+        compactBtn.textContent = '合并中…';
+        try {
+          const r = compactAssets();
+          if (r.moved) markAch('tidy');
+          toast(`合并完成：${r.unique} 张图各存一份，省下 ${attSize(r.saved)}`);
+          await load();
+        } catch (e) {
+          toast(e.message || '合并失败', 'err');
+        } finally {
+          compactBtn.disabled = false;
+        }
+      };
+
+      load();
+
+      filterEl.querySelectorAll('[data-f]').forEach((b) => {
+        b.onclick = () => {
+          filter = b.dataset.f;
+          filterEl.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
+          draw();
+        };
+      });
+    },
+  });
+}
+
+
 /* ==================== app.js ==================== */
 // app.js — boot, gate, shell, router, command palette.
 window.__inksimeLoaded = true;
 
+
+setAssetLookup((id) => getAsset(id));
 
 const gateEl = $('#gate');
 const appEl = $('#app');
@@ -38474,6 +40489,28 @@ function openQuiet() {
   ta.value = '';
   ta.style.height = 'auto';
   setTimeout(() => ta.focus(), 30);
+  const mic = $('#qVoice');
+  if (mic) mic.onclick = () => {
+    const text = ta.value.trim();
+    el.hidden = true;
+    openVoiceRecorder({
+      onDone: (v) => {
+        const lines = text.split('\n');
+        const head = (lines[0] || '').trim();
+        const title = head && head.length <= 40 ? head : '';
+        const bodyText = title ? lines.slice(1).join('\n').trim() : text;
+        put('notes', makeRecord('notes', {
+          title: title || '一段录音',
+          body: bodyText,
+          tags: ['收件箱'],
+          pinned: false,
+          voice: v,
+        }));
+        toast('已收进 Now · 一段录音');
+        if (S.ready) paint();
+      },
+    });
+  };
 }
 
 function closeQuiet(save) {
@@ -38487,8 +40524,8 @@ function closeQuiet(save) {
   const head = (lines[0] || '').trim();
   const title = head.length > 0 && head.length <= 40 ? head : '';
   const body = title ? lines.slice(1).join('\n').trim() : text;
-  put('notes', makeRecord('notes', { title, body, tags: [], pinned: false }));
-  toast('已记下');
+  put('notes', makeRecord('notes', { title, body, tags: ['收件箱'], pinned: false }));
+  toast('已收进 Now · 收件箱');
   if (S.ready) paint();
 }
 
@@ -38522,6 +40559,20 @@ function initTheme() {
   document.documentElement.dataset.theme = saved || sys;
   applyLook();
 }
+/** 标签页图标：默认是先生那一版，选「女士」换成另一枚。同时写一份本机缓存，下次启动前就能摆好。 */
+const APP_ICON = { male: './favicon.ico', female: './favicon2.ico' };
+const APP_TOUCH = { male: './icon-180.png', female: './icon-180-2.png' };
+
+function applyAppIcon(kind) {
+  const k = kind === 'female' ? 'female' : 'male';
+  const fav = document.getElementById('appFavicon');
+  const touch = document.getElementById('appTouchIcon');
+  if (fav) fav.href = APP_ICON[k];
+  if (touch) touch.href = APP_TOUCH[k];
+  try { localStorage.setItem('inksime.icon', k); } catch (e) { /* 隐私模式 */ }
+  return k;
+}
+
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   localStorage.setItem('inksime.theme', t);
@@ -38851,7 +40902,7 @@ function gateLogin() {
 const NAV = [
   { group: '总览', items: [['#/', 'today', '今日'], ['#/calendar', 'calendar', '日历'], ['#/stats', 'chart', '统计'], ['#/graph', 'share', '关系图']] },
   { group: '记录', items: [['#/notes', 'notes', '笔记'], ['#/todos', 'todos', '待办'], ['#/journal', 'journal', '日记'], ['#/capsules', 'capsule', '时间胶囊']] },
-  { group: '追踪', items: [['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏']] },
+  { group: '追踪', items: [['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏'], ['#/health', 'chart', '健康'], ['#/achievements', 'spark', '成就']] },
   { group: '创作', items: [['#/boards', 'board', '剪贴板']] },
   { group: '系统', items: [['#/search', 'search', '搜索'], ['#/settings', 'settings', '设置']] },
 ];
@@ -38894,7 +40945,7 @@ function renderShell() {
     <div class="top-actions">
       <button class="search-btn" id="paletteBtn" aria-label="搜索">${icon('search', 14)}<span>搜索</span><span class="kbd" style="margin-left:2px">⌘K</span></button>
       <div id="syncSlot"></div>
-      <button class="btn quiet icon" id="quietBtn" title="安静模式（Alt+Q）">${icon('spark', 17)}</button>
+      <button class="btn quiet icon" id="quietBtn" title="Now：随手记一句（Alt+Q）" aria-label="Now">${icon('spark', 17)}</button>
       <button class="btn quiet icon" id="themeBtn" aria-label="切换主题">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
     </div>`;
 
@@ -39096,6 +41147,8 @@ const ctx = {
   isGuest: () => !!S.guest,
   resetBackend: () => { clearConfig(); location.hash = ''; location.reload(); },
   setTheme,
+  setIcon: (kind) => applyAppIcon(kind),
+  openShortcuts,
   looks: LOOKS,
   readLook,
   setLook: (patch) => {
@@ -39106,6 +41159,7 @@ const ctx = {
   openHelp,
   resetIdle,
   goJournal: (date) => { if (date) setJournalDate(date); go('#/journal'); },
+  search: (q) => { setSearchQuery(q); go('#/search'); },
   openNote: (id, opts) => openNoteById(id, ctx, opts),
   openShelf: (id) => {
     try { sessionStorage.setItem('inksime.openShelf', id); } catch { /* ignore */ }
@@ -39116,6 +41170,86 @@ const ctx = {
     go('#/board/' + boardId);
   },
 };
+
+/* ============================== 帮助：快捷键 / 首次引导 ============================== */
+
+const SHORTCUTS = [
+  { g: '通用', rows: [
+    ['⌘K / Ctrl K', '命令面板：全库搜索与跳转'],
+    ['Alt + Q', '安静模式：随手记一句，不离开当前页'],
+    ['⌘↵ / Ctrl ↵', '面板里保存'],
+    ['Esc', '关闭面板 / 收起侧栏'],
+    ['?', '这张表'],
+  ] },
+  { g: '写作', rows: [
+    ['⌘F', '笔记内查找替换'],
+    ['⌘S', '保存当前编辑'],
+    ['[[', '输入双链，自动补全标题'],
+    ['@', '插入一条记录引用'],
+  ] },
+  { g: '剪贴板', rows: [
+    ['⌘Z / ⇧⌘Z', '撤销 / 重做'],
+    ['⌘A', '全选贴纸'],
+    ['⌘F', '板内搜索'],
+    ['B / E', '画笔 / 橡皮'],
+    ['⌘ + / ⌘ −', '缩放'],
+  ] },
+  { g: '关系图', rows: [
+    ['方向键', '在邻居之间移动焦点'],
+    ['↵', '把选中的纸换到中心'],
+    ['⌫', '回到上一个中心'],
+    ['Esc', '依次取消路径 / 选中 / 返回'],
+    ['滚轮', '悬停在卡片堆上：翻卡'],
+    ['← →', '牌堆聚焦时翻卡'],
+  ] },
+];
+
+function openShortcuts() {
+  openSheet({
+    title: '快捷键',
+    sub: '按 ? 随时打开',
+    wide: true,
+    body: `<div class="kbd-grid">
+      ${SHORTCUTS.map((g) => `<section class="kbd-group">
+        <h4>${esc(g.g)}</h4>
+        ${g.rows.map(([k, d]) => `<div class="kbd-row"><span class="kbd">${esc(k)}</span><span class="kbd-d">${esc(d)}</span></div>`).join('')}
+      </section>`).join('')}
+    </div>`,
+    footer: `<span class="hint" style="margin-right:auto">在输入框里按 ? 会正常打出问号，不会弹这张表</span><span class="hint"><span class="kbd">Esc</span> 关闭</span>`,
+  });
+}
+
+/** 第一次进到应用里，给三步指引；之后不再出现。 */
+function maybeOnboard() {
+  // 游客是主动选「随便看看」进来的，不再弹引导；真账号第一次进才给这三步
+  if (S.guest) return;
+  if (S.vault && S.vault.settings && S.vault.settings.onboarded) return;
+  const finish = () => { saveSettings({ onboarded: true }); };
+  setTimeout(() => {
+    if (!S.ready || sheetOpen()) return;
+    openSheet({
+      title: '先认识一下这个地方',
+      sub: '三步，之后就不打扰了',
+      body: `
+        <div class="onb">
+          <div class="onb-step"><b>1</b><div><strong>写</strong><p>右上角「写第一则」，或者随时 <span class="kbd">Alt</span>+<span class="kbd">Q</span> 记一句，先不用想放哪儿。</p></div></div>
+          <div class="onb-step"><b>2</b><div><strong>存</strong><p>所有内容加密后写进你自己的 GitHub 私有仓库；设置里还能导出一份离线备份。忘记密码就真的打不开了。</p></div></div>
+          <div class="onb-step"><b>3</b><div><strong>找</strong><p><span class="kbd">⌘K</span> 搜全库，<span class="kbd">?</span> 看全部快捷键；左下角七个模块，一个模块一件事。</p></div></div>
+        </div>`,
+      footer: `<button class="btn ghost" data-a="help">看使用说明</button><button class="btn" data-a="go">去写第一条</button>`,
+      onMount: (sheet) => {
+        sheet.querySelector('[data-a="help"]').onclick = () => { finish(); closeSheet(); openHelp(); };
+        sheet.querySelector('[data-a="go"]').onclick = () => {
+          finish();
+          closeSheet();
+          go('#/notes');
+          setTimeout(() => document.querySelector('[data-act="new"]')?.click(), 320);
+        };
+      },
+      onClose: finish,
+    });
+  }, 900);
+}
 
 /* ============================== palette ============================== */
 let pItems = [];
@@ -39129,7 +41263,7 @@ function collect(q) {
   const nav = [
     ['#/', 'today', '今日'], ['#/notes', 'notes', '笔记'], ['#/todos', 'todos', '待办'],
     ['#/journal', 'journal', '日记'], ['#/capsules', 'capsule', '时间胶囊'],
-    ['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏'],
+    ['#/habits', 'habits', '打卡'], ['#/ledger', 'ledger', '账目'], ['#/shelf', 'shelf', '收藏'], ['#/health', 'chart', '健康'], ['#/achievements', 'spark', '成就'],
     ['#/calendar', 'calendar', '日历'], ['#/stats', 'chart', '统计'], ['#/graph', 'share', '关系图'], ['#/boards', 'board', '剪贴板'],
     ['#/settings', 'settings', '设置'],
   ];
@@ -39141,6 +41275,19 @@ function collect(q) {
     ['看这一周', 'chart', () => go('#/week')],
     ['打开关系图', 'share', () => go('#/graph')],
   ];
+  const dayWord = { '今天': 0, '昨天': -1, '前天': -2, '明天': 1 };
+  const dayWordHit = dayWord[s] !== undefined ? dayWord[s] : null;
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : (/^\d{2}-\d{2}$/.test(s) ? `${new Date().getFullYear()}-${s}` : '');
+  if (dayWordHit !== null || iso) {
+    const date = iso || addDays(todayISO(), dayWordHit);
+    out.push({ kind: '日记', title: iso ? `${iso} 的日记` : `${s}的日记`, sub: '跳到那一天', run: () => { ctx.goJournal(date); } });
+  }
+  if (s.startsWith('#')) {
+    const tag = s.slice(1).trim();
+    if (tag) {
+      out.push({ kind: '标签', title: `#${tag}`, sub: '在搜索里看这一标签', run: () => ctx.search(`标签:${tag}`) });
+    }
+  }
   if (!s) {
     nav.slice(0, 6).forEach(([h, , label]) => out.push({ kind: '前往', title: label, sub: '', run: () => go(h) }));
     actions.slice(0, 2).forEach(([label, , run]) => out.push({ kind: '动作', title: label, sub: '', run }));
@@ -39252,6 +41399,37 @@ function maybeNotify() {
   } catch (e) { /* notifications are a nicety, never a crash */ }
 }
 
+function anniversaryHits() {
+  const today = todayISO();
+  const mmdd = today.slice(5);
+  const year = Number(today.slice(0, 4));
+  const out = [];
+  for (const years of [1, 3, 5]) {
+    const date = `${year - years}-${mmdd}`;
+    const j = list('journal').find((x) => x.date === date && String(x.body || '').trim());
+    if (j) out.push({ years, date, text: stripMd(j.body).replace(/\s+/g, ' ').trim().slice(0, 46) });
+  }
+  return out;
+}
+
+function maybeAnniversary() {
+  try {
+    if (!S.ready || S.guest) return;
+    if (localStorage.getItem('inksime.anniv') !== 'on') return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const seen = 'inksime.anniv.' + todayISO();
+    if (localStorage.getItem(seen)) return;
+    const hits = anniversaryHits();
+    if (!hits.length) return;
+    localStorage.setItem(seen, '1');
+    const n = new Notification('那年今日', {
+      body: hits.map((x) => `${x.years} 年前的今天：${x.text}`).join('\n'),
+      tag: 'inksime-anniversary',
+    });
+    n.onclick = () => { window.focus(); go('#/journal'); };
+  } catch (e) { /* 通知只是加一点暖意，不该拖垮启动 */ }
+}
+
 /* ============================== help ============================== */
 function openHelp() {
   const guestBtn = !S.ready
@@ -39340,8 +41518,14 @@ function enterApp() {
       .then((reg) => { reg.update().catch(() => {}); })   // 每次开页都问一次：有新版本就装上
       .catch(() => { /* 离线不是必须的 */ });
   }
+  // 只有云端设置里明确写过才覆盖：没选过就沿用本机那一枚，别把游客的选择顶掉
+  const savedIcon = S.vault && S.vault.settings && S.vault.settings.icon;
+  if (savedIcon === 'male' || savedIcon === 'female') applyAppIcon(savedIcon);
   syncSound();
+  maybeOnboard();
   setTimeout(maybeNotify, 1500);
+  setTimeout(maybeAnniversary, 2600);
+  setTimeout(checkAchievements, 1200);
   resetIdle();
   gateEl.hidden = true;
   gateEl.innerHTML = '';
@@ -39406,11 +41590,30 @@ window.addEventListener('scroll', () => {
   if (t) t.classList.toggle('scrolled', window.scrollY > 6);
 }, { passive: true });
 
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-example]');
+  if (!b || !S.ready) return;
+  e.preventDefault();
+  try {
+    seedExample(b.dataset.example);
+    toast('已填入一条示例，随时可以删');
+    paint();
+  } catch (err) {
+    toast('示例没填进去', 'err');
+  }
+});
+
 document.addEventListener('keydown', (e) => {
   const quiet = $('#quiet');
   if (quiet && !quiet.hidden) {
     if (e.key === 'Escape') { e.preventDefault(); closeQuiet(false); return; }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); closeQuiet(true); return; }
+  }
+  if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (S.ready) { e.preventDefault(); openShortcuts(); }
+    return;
   }
   if (e.altKey && (e.key === 'q' || e.key === 'Q')) {
     e.preventDefault();
@@ -39433,6 +41636,8 @@ document.addEventListener('keydown', (e) => {
 subscribe((evt) => {
   if (!S.ready) return;
   if (evt === 'sync' || evt === 'dirty' || evt === 'merged') updateSync();
+  if (evt === 'dirty') setTimeout(checkAchievements, 900);
+  if (evt === 'restore') { toast('已经回到那一版，正在重新加载'); setTimeout(() => location.reload(), 700); }
   if (evt === 'dirty') syncSound();
   if (evt === 'locked') { /* handled by caller */ }
 });
