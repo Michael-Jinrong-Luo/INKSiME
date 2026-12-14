@@ -12,6 +12,7 @@ import { VIEWS, setJournalDate, openNoteById, smartLists, setSearchQuery } from 
 import { focusStickerOnBoard } from './board.js';
 import { seedExample } from './examples.js';
 import { checkAchievements } from './achievements.js';
+import { maybeStartTutorial, startTutorial, openTutorialPicker } from './tutorial.js';
 import { openVoiceRecorder } from './voice.js';
 import { setAssetLookup } from './markdown.js';
 import { initMoment, setMomentInsertHandler } from './moment.js';
@@ -714,6 +715,10 @@ const ctx = {
   resetIdle,
   goJournal: (date) => { if (date) setJournalDate(date); go('#/journal'); },
   search: (q) => { setSearchQuery(q); go('#/search'); },
+  closePalette: () => closePalette(),
+  closeSheet: () => closeSheet(true),
+  startTutorial: (id) => startTutorial(id, ctx),
+  openTutorialPicker: () => openTutorialPicker(ctx),
   openNote: (id, opts) => openNoteById(id, ctx, opts),
   openShelf: (id) => {
     try { sessionStorage.setItem('inksime.openShelf', id); } catch { /* ignore */ }
@@ -771,38 +776,6 @@ function openShortcuts() {
     </div>`,
     footer: `<span class="hint" style="margin-right:auto">在输入框里按 ? 会正常打出问号，不会弹这张表</span><span class="hint"><span class="kbd">Esc</span> 关闭</span>`,
   });
-}
-
-/** 第一次进到应用里，给三步指引；之后不再出现。 */
-function maybeOnboard() {
-  // 游客是主动选「随便看看」进来的，不再弹引导；真账号第一次进才给这三步
-  if (S.guest) return;
-  if (S.vault && S.vault.settings && S.vault.settings.onboarded) return;
-  const finish = () => { saveSettings({ onboarded: true }); };
-  setTimeout(() => {
-    if (!S.ready || sheetOpen()) return;
-    openSheet({
-      title: '先认识一下这个地方',
-      sub: '三步，之后就不打扰了',
-      body: `
-        <div class="onb">
-          <div class="onb-step"><b>1</b><div><strong>写</strong><p>右上角「写第一则」，或者随时 <span class="kbd">Alt</span>+<span class="kbd">Q</span> 记一句，先不用想放哪儿。</p></div></div>
-          <div class="onb-step"><b>2</b><div><strong>存</strong><p>所有内容加密后写进你自己的 GitHub 私有仓库；设置里还能导出一份离线备份。忘记密码就真的打不开了。</p></div></div>
-          <div class="onb-step"><b>3</b><div><strong>找</strong><p><span class="kbd">⌘K</span> 搜全库，<span class="kbd">?</span> 看全部快捷键；左下角七个模块，一个模块一件事。</p></div></div>
-        </div>`,
-      footer: `<button class="btn ghost" data-a="help">看使用说明</button><button class="btn" data-a="go">去写第一条</button>`,
-      onMount: (sheet) => {
-        sheet.querySelector('[data-a="help"]').onclick = () => { finish(); closeSheet(); openHelp(); };
-        sheet.querySelector('[data-a="go"]').onclick = () => {
-          finish();
-          closeSheet();
-          go('#/notes');
-          setTimeout(() => document.querySelector('[data-act="new"]')?.click(), 320);
-        };
-      },
-      onClose: finish,
-    });
-  }, 900);
 }
 
 /* ============================== palette ============================== */
@@ -1076,7 +1049,7 @@ function enterApp() {
   const savedIcon = S.vault && S.vault.settings && S.vault.settings.icon;
   if (savedIcon === 'male' || savedIcon === 'female') applyAppIcon(savedIcon);
   syncSound();
-  maybeOnboard();
+  maybeStartTutorial(ctx, { delay: 1700 });
   setTimeout(maybeNotify, 1500);
   setTimeout(maybeAnniversary, 2600);
   setTimeout(checkAchievements, 1200);

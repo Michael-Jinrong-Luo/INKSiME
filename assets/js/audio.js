@@ -841,6 +841,24 @@ export function unlock() {
   else c.resume().then(() => { unlocked = true; }).catch(() => {});
 }
 
+/**
+ * 音效目录：设置页只读这张表生成试听按钮，加新音效不用改 UI。
+ * 加一条：{ id, label, play } —— play 里直接调本文件导出的函数。
+ */
+export const SOUND_CATALOG = [
+  { id: 'tap', label: '轻点', play: () => tap() },
+  { id: 'key', label: '落键', play: () => key() },
+  { id: 'page', label: '翻页', play: () => pageTurn() },
+  { id: 'drawer', label: '抽屉', play: () => drawerOpen() },
+  { id: 'save', label: '合上', play: () => saveDone() },
+  { id: 'spread', label: '铺纸', play: () => spread() },
+  { id: 'tear', label: '撕纸', play: () => tear(0.7) },
+  { id: 'seal', label: '拆封', play: () => unseal() },
+  { id: 'latch', label: '搭扣', play: () => latch() },
+  { id: 'drop', label: '放下', play: () => drop() },
+  { id: 'achieve', label: '成就', play: () => achieve() },
+];
+
 export function configure(cfg = {}) {
   // 测试用：把一个 OfflineAudioContext 塞进来，就能离线渲染波形做客观比对
   if (cfg.ctx) {
@@ -878,5 +896,5 @@ export const SND = {
   key, stick, tear, fling, drop, pickup, tap, whoosh, tick, unlock, configure, state, preload, hasSamples,
   lift, settle, hoverBin, linkTick, latch, snip, penStroke,
   pageTurn, drawerOpen, drawerClose, saveDone, unseal, spread, achieve,
-  ambient, ambientSwell, ambientKind,
+  ambient, ambientSwell, ambientKind, SOUND_CATALOG,
 };

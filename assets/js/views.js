@@ -32,11 +32,15 @@ import { openFindBar, closeFindBars } from './findbar.js';
 import { revOpts, setRevOpts, pushRev, saveRev, noteRevs, revDelta, clearRevs, wordsOf } from './revs.js';
 import { noteHtml, downloadHtmlFile, printDoc } from './exportdoc.js';
 import { setMomentInsertHandler } from './moment.js';
+import { openInstant } from './preview.js';
 import { mountVoicePlayer } from './voice.js';
 import { openAttachments } from './attachments.js';
 import { renderAchievements, markAch, freezeLeft, useFreeze } from './achievements.js';
 import { renderHealth } from './health.js';
 import { openSubsCalendar } from './subscriptions.js';
+import { skinRange } from './rangeskin.js';
+import { setVolume, getVolume } from './music.js';
+import { openMusicPicker, importMusicFlow, nowPlayingLabel } from './musicpicker.js';
 import { focusCard, bindFocus } from './focus.js';
 import { pickBoardAt, quoteToBoard } from './bridge.js';
 import { renderGraph } from './relgraph.js';
@@ -5120,7 +5124,7 @@ async function collectItems(rawQ, tag) {
   if (want('todo')) list('todos').forEach((t) => {
     if (!tagOk(t.tags)) return;
     if (!dateOk(t.due || (t.doneAt ? isoOf(new Date(t.doneAt)) : ''))) return;
-    if (hit(t.title) || hit(t.note)) items.push({ kind: '待办', title: t.title, sub: t.status === 'done' ? '已完成' : t.due ? relDay(t.due) : '未排期', raw: t.note || '', href: '#/todos' });
+    if (hit(t.title) || hit(t.note)) items.push({ kind: '待办', title: t.title, sub: t.status === 'done' ? '已完成' : t.due ? relDay(t.due) : '未排期', raw: t.note || '', href: '#/todos', todo: t });
   });
   if (want('journal')) list('journal').forEach((j) => {
     if (!dateOk(j.date)) return;
@@ -5133,7 +5137,7 @@ async function collectItems(rawQ, tag) {
   });
   if (want('ledger')) list('ledger').forEach((e) => {
     if (!dateOk(e.date)) return;
-    if (hit(e.note) || hit(e.category)) items.push({ kind: '账目', title: `${e.category} ${money(e.amount)}`, sub: e.date, raw: e.note || '', href: '#/ledger' });
+    if (hit(e.note) || hit(e.category)) items.push({ kind: '账目', title: `${e.category} ${money(e.amount)}`, sub: e.date, raw: e.note || '', href: '#/ledger', ledger: e });
   });
   if (want('habit')) list('habits').forEach((h) => {
     if (hit(h.name)) items.push({ kind: '打卡', title: h.name, sub: `连续 ${habitStreak(h)} 天`, raw: '', href: '#/habits' });
@@ -5301,10 +5305,14 @@ export function renderSearch(ctx) {
             rememberSearch(sq);
             const it = items[Number(el.dataset.idx)];
             if (!it) return;
-            if (it.note) openNoteEditor(it.note, ctx);
-            else if (it.shelf) openShelfEditor(it.shelf, ctx);
-            else if (it.board) { focusStickerOnBoard(it.sticker); ctx.go('#/board/' + it.board); }
-            else if (it.journal) ctx.goJournal?.(it.journal);
+            const hitText = (sq || '').trim();
+            if (it.note) openInstant('note', it.note.id, ctx, { hitText });
+            else if (it.shelf) openInstant('shelf', it.shelf.id, ctx);
+            else if (it.journal) openInstant('journal', it.journal, ctx);
+            else if (it.todo) openInstant('todo', it.todo.id, ctx);
+            else if (it.ledger) openInstant('ledger', it.ledger.id, ctx);
+            else if (it.board && it.sticker) openInstant('sticker', `${it.board}/${it.sticker}`, ctx);
+            else if (it.board) ctx.go('#/board/' + it.board);
             else if (it.href) ctx.go(it.href);
           };
         });
@@ -5502,8 +5510,14 @@ export function renderSettings(ctx) {
       <div class="li">
         <div class="li-main"><span class="li-title">音量</span>
           <span class="li-sub" id="setVolLab">${Math.round(sndVol * 100)}%</span></div>
-        <input id="setVol" type="range" min="0" max="100" step="1" value="${Math.round(sndVol * 100)}"
-          style="width:150px;accent-color:var(--accent)">
+        <input id="setVol" type="range" min="0" max="100" step="1" value="${Math.round(sndVol * 100)}" aria-label="音量">
+      </div>
+      <div class="li" style="display:block">
+        <div class="li-main"><span class="li-title">音效试听</span>
+          <span class="li-sub">都是本地合成的，没有音频文件；点一下听听</span></div>
+        <div class="snd-cat" id="sndCat">
+          ${SND.SOUND_CATALOG.map((x) => `<button type="button" class="snd-chip" data-snd="${x.id}">${x.label}</button>`).join('')}
+        </div>
       </div>
       <div class="li">
         <div class="li-main"><span class="li-title">书写音</span>
@@ -5535,6 +5549,26 @@ export function renderSettings(ctx) {
         书写与贴纸用的是 CC0 / 公有领域的真实录音（出处见 assets/audio/CREDITS.md），
         撕纸和入桶是实时合成的。声音在本地播放，不联网、不上传；不想听就整个关掉。
       </p>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head"><h3>背景声</h3><span class="more">环境音 / 钢琴 / 我的</span></div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">现在播放</span>
+          <span class="li-sub" id="mscNow">${esc(nowPlayingLabel())}</span></div>
+        <button class="btn ghost sm" id="mscPick">选择</button>
+      </div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">导入</span>
+          <span class="li-sub">mp3 / MIDI；先写好名称、声源、作曲家再收进来，之后好找</span></div>
+        <button class="btn ghost sm" id="mscImport">导入…</button>
+      </div>
+      <p class="hint" style="margin:2px 0 4px">钢琴曲是真 MIDI 文件（来源 midicn-lib，公有领域作品），按谱子分左右手弹。</p>
+      <div class="li">
+        <div class="li-main"><span class="li-title">背景声音量</span>
+          <span class="li-sub" id="mscVolLab">${Math.round(getVolume() * 100)}%</span></div>
+        <input id="setMusicVol" type="range" min="0" max="100" step="1" value="${Math.round(getVolume() * 100)}" aria-label="背景声音量">
+      </div>
     </section>
 
     <section class="card" style="margin-bottom:16px">
@@ -5603,6 +5637,18 @@ export function renderSettings(ctx) {
         <div class="li-main"><span class="li-title">使用说明</span>
           <span class="li-sub">它是怎么工作的、数据存在哪、各模块能做什么</span></div>
         <button class="btn ghost sm" id="setHelp">查看</button>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-head"><h3>新手引导</h3></div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">重看一遍</span>
+          <span class="li-sub">概览带你走一遍导航、写一条、搜一次；详细版可以只挑想看的模块</span></div>
+        <div style="display:flex;gap:6px;flex:0 0 auto">
+          <button class="btn ghost sm" id="tourOverview">概览</button>
+          <button class="btn ghost sm" id="tourDetail">挑模块</button>
+        </div>
       </div>
     </section>
 
@@ -5726,6 +5772,28 @@ export function renderSettings(ctx) {
       });
       const volEl = root.querySelector('#setVol');
       if (volEl) {
+        const sk = skinRange(volEl);
+        if (sk) { sk.wrap.style.width = '170px'; sk.wrap.style.flex = '0 0 170px'; }
+      }
+      const mscVol = root.querySelector('#setMusicVol');
+      if (mscVol) {
+        const sk = skinRange(mscVol);
+        if (sk) { sk.wrap.style.width = '170px'; sk.wrap.style.flex = '0 0 170px'; }
+        const lab = root.querySelector('#mscVolLab');
+        mscVol.oninput = () => {
+          setVolume(Number(mscVol.value) / 100);
+          if (lab) lab.textContent = mscVol.value + '%';
+        };
+      }
+      on('#mscPick', () => openMusicPicker(ctx));
+      on('#mscImport', () => importMusicFlow(ctx));
+      root.querySelectorAll('[data-snd]').forEach((b) => {
+        b.onclick = () => {
+          const hit = SND.SOUND_CATALOG.find((x) => x.id === b.dataset.snd);
+          if (hit) { hit.play(); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 180); }
+        };
+      });
+      if (volEl) {
         const lab = root.querySelector('#setVolLab');
         volEl.oninput = () => {
           const v = Number(volEl.value) / 100;
@@ -5776,6 +5844,8 @@ export function renderSettings(ctx) {
         toast(on ? '拆封时要按住左键，划过蜡封' : '到期后直接打开');
       });
       on('#setKeys', () => ctx.openShortcuts?.());
+      on('#tourOverview', () => ctx.startTutorial?.('overview'));
+      on('#tourDetail', () => ctx.openTutorialPicker?.());
       on('#setAssets', () => openAttachments(ctx));
       on('#setCapsules', () => ctx.go('#/capsules'));
       (async () => {

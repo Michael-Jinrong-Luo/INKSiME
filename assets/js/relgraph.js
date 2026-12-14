@@ -6,10 +6,12 @@
 // 右键 / 双击任一张相连的卡片，把它换到中心；球面模式下会先把它转到正前方。
 
 import { list, find, visibleNotes, put, makeRecord } from './store.js';
+import { skinRange } from './rangeskin.js';
 import { icon } from './icons.js';
 import { esc, isoOf, todayISO } from './utils.js';
 import { toast, contextMenu } from './ui.js';
 import { qrMatrix } from './qr.js';
+import { openInstant } from './preview.js';
 import * as SND from './audio.js';
 
 const GX_K = { note: '笔记', todo: '待办', journal: '日记', ledger: '账目', shelf: '收藏', tag: '标签' };
@@ -188,81 +190,11 @@ function tagRelations(tag) {
   return { center: { kind: 'tag', id: t, title: `#${t}`, day: '', rec: null }, items };
 }
 
-/* ---------- 滑块皮肤 ----------
-   原生 input 留着（可点、可键盘、可读屏），只是把外观交给一层自己画的轨道与拇指：
-   墨色填充、朱砂拇指、拖动时的晕染与扫光，全部由 CSS 变量 --p（0–100）驱动。 */
+/* ---------- 滑块皮肤：实现在 rangeskin.js，设置页共用 ---------- */
 const GX_SKINS = new WeakMap();
-
 function gxSkinRange(input) {
-  if (!input || GX_SKINS.has(input)) return GX_SKINS.get(input);
-  const wrap = document.createElement('span');
-  wrap.className = 'gx-range';
-  const parent = input.parentNode;
-  parent.insertBefore(wrap, input);
-  wrap.appendChild(input);
-
-  const track = document.createElement('i');
-  track.className = 'gx-range-track';
-  const fill = document.createElement('i');
-  fill.className = 'gx-range-fill';
-  const ink = document.createElement('i');
-  ink.className = 'gx-range-ink';
-  track.appendChild(fill);
-  track.appendChild(ink);
-
-  const thumb = document.createElement('i');
-  thumb.className = 'gx-range-thumb';
-  wrap.appendChild(track);
-  wrap.appendChild(thumb);
-
-  const step = Number(input.dataset.ticks || 0);
-  let ticks = [];
-  if (step > 0) {
-    const box = document.createElement('i');
-    box.className = 'gx-range-ticks';
-    const min0 = Number(input.min || 0);
-    const max0 = Number(input.max || 100);
-    for (let v = min0; v <= max0 + 1e-6; v += step) {
-      const t = document.createElement('i');
-      t.style.left = `${((v - min0) / (max0 - min0 || 1)) * 100}%`;
-      box.appendChild(t);
-    }
-    wrap.appendChild(box);
-    ticks = [...box.children];
-  }
-
-  const sync = () => {
-    const min = Number(input.min || 0);
-    const max = Number(input.max || 100);
-    const v = Number(input.value);
-    const p = max > min ? (v - min) / (max - min) : 0;
-    wrap.style.setProperty('--p', String(Number((p * 100).toFixed(2))));
-    // 刻度条只在「按步长」的滑块上有，读到当前这一步就让它亮一下
-    if (ticks.length) {
-      const i = Math.round((v - min) / step);
-      const t = ticks[Math.max(0, Math.min(ticks.length - 1, i))];
-      ticks.forEach((x) => x.classList.remove('on'));
-      t.classList.add('on');
-    }
-  };
-
-  let tickT = 0;
-  const tickFade = () => {
-    clearTimeout(tickT);
-    tickT = setTimeout(() => ticks.forEach((x) => x.classList.remove('on')), 420);
-  };
-
-  input.addEventListener('input', () => { sync(); tickFade(); });
-  input.addEventListener('pointerdown', () => wrap.classList.add('is-drag'));
-  input.addEventListener('keydown', () => { sync(); tickFade(); });
-  const stop = () => wrap.classList.remove('is-drag');
-  window.addEventListener('pointerup', stop, true);
-  window.addEventListener('pointercancel', stop, true);
-  input.addEventListener('blur', stop);
-
-  sync();
-  const api = { sync };
-  GX_SKINS.set(input, api);
+  const api = skinRange(input);
+  if (input && api) GX_SKINS.set(input, api);
   return api;
 }
 
@@ -2622,13 +2554,69 @@ function mountGraph(root, ctx, firstData) {
   const tapNode = (key) => {
     if (st.linkFrom && key !== keyOf(st.linkFrom)) { openLinkPop(key); return; }
     if (st.pathFrom && key !== st.pathFrom) { setPath(st.pathFrom, key); return; }
-    if (st.pathFrom === key) { st.pathFrom = null; canvas.classList.remove('is-pathing'); setHint(); }
+    if (st.pathFrom === key) { st.pathFrom = null; canvas.classList.remove('is-pathing'); setHint(); return select(key); }
     select(key);
+    const item = st.nodes.get(key)?.item;
+    if (item) openInstant(item.kind, item.id, ctx, { float: true });
   };
 
   const openHub = () => {
-    if (gx.center.kind === 'tag') { toast(`标签中心：点里面的纸继续走`); return; }
-    gxOpenRecord(ctx, gx.center.kind, gx.center.id);
+    if (!gx.center || !gx.center.id) return;
+    openInstant(gx.center.kind, gx.center.id, ctx, { float: true });
+  };
+
+  /* 右键中心：一圈一圈往外荡。只看两跳，且走过的点不再回弹。 */
+  const waveFromHub = () => {
+    if (!hub || st.waving) return;
+    st.waving = true;
+
+    // 两跳以内的距离：hub=0，紧邻=1，再外一层=2
+    const dist = new Map([['hub', 0]]);
+    let frontier = ['hub'];
+    for (let d = 1; d <= 2; d++) {
+      const next = [];
+      for (const ed of st.edges.values()) {
+        if (ed.dead) continue;
+        if (dist.get(ed.a) === d - 1 && !dist.has(ed.b)) { dist.set(ed.b, d); next.push(ed.b); }
+        if (dist.get(ed.b) === d - 1 && !dist.has(ed.a)) { dist.set(ed.a, d); next.push(ed.a); }
+      }
+      frontier = next;
+      if (!frontier.length) break;
+    }
+
+    const lit = [];
+    const put = (el) => {
+      if (!el) return;
+      el.classList.remove('is-wave');
+      void el.getBoundingClientRect();
+      el.classList.add('is-wave');
+      lit.push(el);
+    };
+
+    // 第一圈：中心 → 连线 → 邻居
+    const ring1 = () => {
+      put(hub);
+      for (const ed of st.edges.values()) {
+        if (ed.dead || !ed.el) continue;
+        if (Math.min(dist.get(ed.a) ?? 99, dist.get(ed.b) ?? 99) === 0) put(ed.el);
+      }
+      for (const [k, n] of st.nodes) if (dist.get(k) === 1) put(n.el);
+    };
+    // 第二圈：邻居 → 更外一层；已经被荡过的点不会回弹
+    const ring2 = () => {
+      for (const ed of st.edges.values()) {
+        if (ed.dead || !ed.el) continue;
+        if (Math.min(dist.get(ed.a) ?? 99, dist.get(ed.b) ?? 99) === 1) put(ed.el);
+      }
+      for (const [k, n] of st.nodes) if (dist.get(k) === 2) put(n.el);
+    };
+
+    ring1();
+    setTimeout(ring2, 240);
+    setTimeout(() => {
+      lit.forEach((el) => el.classList.remove('is-wave'));
+      st.waving = false;
+    }, 2200);
   };
 
   world.addEventListener('click', (e) => {
@@ -2638,7 +2626,19 @@ function mountGraph(root, ctx, firstData) {
     if (e.target.closest('#gxHub')) openHub();
   });
 
+  world.addEventListener('dblclick', (e) => {
+    const el = e.target.closest('.gx-node');
+    const n = el && st.nodes.get(el.dataset.k);
+    if (n) setCenter(n.item);
+  });
+
   world.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('#gxHub')) {
+      e.preventDefault();
+      e.stopPropagation();
+      waveFromHub();
+      return;
+    }
     const el = e.target.closest('.gx-node');
     if (!el) return;
     e.preventDefault();

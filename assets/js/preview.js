@@ -14,6 +14,14 @@ import { lunarLabel } from './lunar.js';
 import { closeSheet } from './ui.js';
 
 const PV_KIND = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸' };
+
+/* 开放窗口：别的模块可以注册新的「小窗能看的东西」，
+   不用改这个文件。def = { label, load(id), body(info, id), open(id, ctx) } */
+const IW_KINDS = new Map();
+export function registerInstantKind(kind, def) {
+  if (kind && def) IW_KINDS.set(kind, def);
+}
+export const instantKinds = () => [...IW_KINDS.keys()];
 const PV_ICON = { note: 'notes', journal: 'journal', shelf: 'shelf', sticker: 'board' };
 const PV_SHELF_KIND = { book: '书', film: '影', music: '音', link: '链', quote: '句' };
 const PV_SHELF_VERB = { book: '读到', film: '看到', music: '听到', link: '读到', quote: '' };
@@ -359,19 +367,23 @@ async function stickerInstantBody(id) {
   };
 }
 
-function headHtml(info, kind) {
-  const label = PV_KIND[kind] || '引用';
+function headHtml(info, kind, labelOverride) {
+  const label = labelOverride || PV_KIND[kind] || '引用';
   return `<div class="iw-kind">${esc(label)}</div>
     <h2>${esc(info?.title || '引用')}</h2>
     ${info?.meta?.length ? `<p class="iw-meta">${info.meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>` : ''}`;
 }
 
-function pushInstant(kind, id, ctx) {
+function pushInstant(kind, id, ctx, opts = {}) {
   const prev = iwStack[iwStack.length - 1];
   if (prev) prev.wrap.querySelector('.iw-card')?.classList.add('behind');
 
+  if (opts.float) {
+    // 关系图里的「瞄一眼」：不铺背景、不抢点击，只占右下角一小块
+    while (iwStack.length && iwStack[iwStack.length - 1].float) closeInstant();
+  }
   const wrap = document.createElement('div');
-  wrap.className = 'iw-wrap';
+  wrap.className = `iw-wrap${opts.float ? ' is-float' : ''}`;
   wrap.innerHTML = `
     <div class="iw-bg"></div>
     <section class="iw-card" role="dialog" aria-modal="true" aria-label="引用预览" tabindex="-1">
@@ -389,14 +401,17 @@ function pushInstant(kind, id, ctx) {
   const body = wrap.querySelector('.iw-body');
   const foot = wrap.querySelector('.iw-foot');
   const footT = wrap.querySelector('.iw-foot-t');
-  const info = sourceInfo(kind, id);
-  head.innerHTML = headHtml(info, kind);
-  body.innerHTML = iwBody(info);
-  footT.textContent = `${PV_KIND[kind] || '引用'} · ${info?.title || ''}`;
+  const def = IW_KINDS.get(kind);
+  const info = def ? (def.load ? def.load(id) : null) : sourceInfo(kind, id);
+  head.innerHTML = headHtml(info, kind, def?.label);
+  body.innerHTML = def
+    ? (def.body ? def.body(info, id) : `<div class="md iw-md">${info && info.html ? info.html : ''}</div>`)
+    : iwBody(info);
+  footT.textContent = `${def?.label || PV_KIND[kind] || '引用'} · ${info?.title || ''}`;
   wrap.dataset.kind = kind;
   wrap.dataset.id = id;
 
-  const rec = { wrap, kind, id, origin: originSnapshot() };
+  const rec = { wrap, kind, id, float: !!opts.float, origin: originSnapshot() };
   iwStack.push(rec);
 
   const pop = () => closeInstant();
@@ -434,6 +449,13 @@ function pushInstant(kind, id, ctx) {
         else head.insertAdjacentHTML('beforeend', `<p class="iw-meta">${extra}</p>`);
       }
       body.innerHTML = `<div class="md iw-md iw-sticker-md">${md(d.text)}</div>`;
+      const h2 = head.querySelector('h2');
+      if (h2) {
+        const first = stripMd(d.text).replace(/\s+/g, ' ').trim();
+        h2.textContent = first ? first.slice(0, 26) : '剪贴板里的一张纸';
+      }
+      const kindEl = head.querySelector('.iw-kind');
+      if (kindEl) kindEl.textContent = '贴纸';
     });
   }
 
@@ -443,11 +465,11 @@ function pushInstant(kind, id, ctx) {
   return rec;
 }
 
-export function openInstant(kind, id, ctx, { hitText = '' } = {}) {
+export function openInstant(kind, id, ctx, { hitText = '', float = false } = {}) {
   if (!kind || !id) return;
   if (ctx) pvCtx = ctx;
   hideTip(false);
-  const rec = pushInstant(kind, id, ctx);
+  const rec = pushInstant(kind, id, ctx, { float });
   if (hitText && rec) rec.hitText = hitText;
   return rec;
 }
@@ -510,6 +532,12 @@ function enterFull(rec) {
   closeInstant();
   if (document.querySelector('#overlay.open')) closeSheet(true);
   const { kind, id } = rec;
+  const def = IW_KINDS.get(kind);
+  if (def && def.open) {
+    def.open(id, pvCtx);
+    setTimeout(() => { if (!iwStack.length) showReturnPill(origin); }, 120);
+    return;
+  }
   if (kind === 'note') pvCtx?.openNote?.(id, {
     fromNote: origin.noteId ? { id: origin.noteId, title: origin.noteTitle } : null,
     highlight: rec.hitText || '',
@@ -527,6 +555,51 @@ function enterFull(rec) {
 }
 
 /* ============================== 启动 ============================== */
+
+/* 关系图 / 搜索里会出现的东西：待办、账目、标签 —— 先在小窗里看一眼。 */
+registerInstantKind('todo', {
+  label: '待办',
+  load: (id) => {
+    const t = find('todos', id);
+    if (!t) return null;
+    return {
+      title: t.title || '待办',
+      meta: [t.status === 'done' ? '已完成' : '未完成', t.due ? `截止 ${t.due}` : '未排期'],
+      html: md(t.note || '') || '<p class="iw-none">没有备注。</p>',
+    };
+  },
+  open: (id, ctx) => ctx?.go?.('#/todos'),
+});
+
+registerInstantKind('ledger', {
+  label: '账目',
+  load: (id) => {
+    const e = find('ledger', id);
+    if (!e) return null;
+    const head = `${e.type === 'income' ? '收入' : '支出'} ${Number(e.amount) || 0}`;
+    return {
+      title: e.category ? `${e.category} · ${head}` : head,
+      meta: [e.date, e.place, e.people].filter(Boolean),
+      html: md([e.note, e.pay ? `付款：${e.pay}` : ''].filter(Boolean).join('\n\n')) || '<p class="iw-none">没有备注。</p>',
+    };
+  },
+  open: (id, ctx) => ctx?.go?.('#/ledger'),
+});
+
+registerInstantKind('tag', {
+  label: '标签',
+  load: (id) => {
+    const rows = list('notes').filter((n) => (n.tags || []).includes(id));
+    return {
+      title: `#${id}`,
+      meta: [`${rows.length} 条笔记`],
+      html: rows.length
+        ? `<ul>${rows.slice(0, 12).map((n) => `<li>${esc(n.title || '无标题')}</li>`).join('')}</ul>${rows.length > 12 ? `<p class="iw-none">还有 ${rows.length - 12} 条…</p>` : ''}`
+        : '<p class="iw-none">还没有笔记用这个标签。</p>',
+    };
+  },
+  open: (id, ctx) => ctx?.search?.(`标签:${id}`),
+});
 
 export function initPreview(ctx) {
   pvCtx = ctx;
