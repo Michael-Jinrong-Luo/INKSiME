@@ -501,6 +501,27 @@ const sc = {
   ledger: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/ledger'); await tuWait(240); },
   shelf: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/shelf'); await tuWait(240); },
   graph: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/graph'); await tuWait(520); },
+  boards: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/boards'); await tuWait(260); },
+  board: async (ctx) => {
+    if (document.querySelector('#bst')) return;
+    if (document.querySelector('#bmOk')) {
+      const inp = document.querySelector('#bmName');
+      if (inp && !inp.value) inp.value = '我的剪贴板';
+      tuClick('#bmOk');
+      await tuWait(460);
+      return;
+    }
+    ctx?.closeSheet?.(); ctx?.go?.('#/boards'); await tuWait(260);
+    const card = document.querySelector('.board-grid > *');
+    if (card) card.click();
+    else {
+      tuClick('#view [data-act="new"]'); await tuWait(320);
+      const i = document.querySelector('#bmName');
+      if (i) i.value = '我的剪贴板';
+      tuClick('#bmOk');
+    }
+    await tuWait(480);
+  },
   ach: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/achievements'); await tuWait(240); },
   settings: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/settings'); await tuWait(260); },
 };
@@ -698,7 +719,7 @@ registerTutorial({
   desc: '小窗、波纹、找路连线',
   steps: [
     { target: '#gxHub', demo: 'click', demoLabel: '中心', demoIcon: 'target', title: '一张网', text: '中间的纸是当前焦点；单击任何一张先开小窗看一眼。', scene: sc.graph },
-    { target: '.gx-canvas', demo: 'look', demoLabel: '画布', demoIcon: 'share', title: '双击换中心', text: '双击一张纸，它就到中间，周围的连线跟着重排。', scene: sc.graph },
+    { target: '.gx-canvas', demo: 'look', demoSource: '#gxHub', demoLabel: '右键', demoIcon: 'cursor', title: '右键换中心', text: '在任意一张纸上点<b>右键</b>，它就到中间，周围的连线跟着重排；双击也行。', scene: sc.graph },
     { target: '#gxHub', demo: 'click', demoLabel: '右键', demoIcon: 'cursor', title: '右键荡一圈', text: '在中心上右键，朱砂会顺着连线往外荡两跳，看看这一片有多密。', scene: sc.graph },
     { target: '#view .gx-side, #view .gx-card', demo: 'look', demoLabel: '找路', demoIcon: 'filter', title: '找路与连线', text: '选中一张再选另一张，可以「从这里找路」，也能手动拉一条线。', scene: sc.graph },
   ],
@@ -714,6 +735,21 @@ registerTutorial({
     { target: '#view .ach-top', demo: 'look', demoLabel: '点数', demoIcon: 'spark', title: '三个数字', text: '可用点数、已解锁、豁免次数。点数不单独存，由已解锁的成就实时算。', scene: sc.ach },
     { target: '#view .ach-grid', demo: 'look', demoLabel: '？？？', demoIcon: 'lock', title: '隐藏成就', text: '没解锁时是「？？？」，线索要一级一级买：15 / 30 / 45 点，越往后越具体。', scene: sc.ach },
     { target: '[data-nav="#/habits"]', demo: 'click', demoLabel: '豁免', demoIcon: 'moon', demoStyle: 'nav', title: '豁免拿去打卡页用', text: '成就发的豁免，只能在打卡页花，把某天补成休息日。', scene: sc.habits },
+  ],
+});
+
+registerTutorial({
+  id: 'd-board',
+  kind: 'detail',
+  title: '剪贴板',
+  desc: '建一块板、贴纸、连线、返回',
+  steps: [
+    { target: '[data-nav="#/boards"]', demo: 'click', demoSource: '.nav-item[data-nav="#/boards"]', title: '剪贴板是什么', text: '一块能随便贴的板子：文字、图片、便签都能放，还能拉线把它们连起来。', scene: sc.boards },
+    { target: '#view [data-act="new"]', demo: 'click', demoLabel: '新建', demoIcon: 'plus', title: '先建一块', text: '点「新建剪贴板」，给它起个名字（比如灵感墙、旅行）。', require: { click: '[data-act="new"]' }, hint: '点一下「新建」', scene: sc.boards },
+    { target: '#bst', pad: 8, demo: 'look', demoSource: '#bName', demoLabel: '画布', title: '这是画布', text: '灰色的这片就是桌面：贴纸可以拖来拖去，滚轮缩放，空白处拖动是平移。', scene: sc.board },
+    { target: '#bAdd', demo: 'click', demoSource: '#bAdd', demoLabel: '贴纸', demoIcon: 'plus', title: '加贴纸', text: '点「贴纸」会打开素材：文字、便签、图片、待办、连线…挑一个放到板上。', scene: sc.board },
+    { target: '#bName', pad: 6, demo: 'type', demoSource: '#bName', demoLabel: '名称', title: '改个名字', text: '顶上的输入框能直接改名；名字会出现在列表和搜索里。', require: { input: '#bName' }, hint: '给它改个名字', scene: sc.board },
+    { target: '#bBack', pad: 6, demo: 'click', demoSource: '#bBack', demoLabel: '返回', demoIcon: 'chevL', title: '回到列表', text: '左上角返回；每块板会记住自己的缩放和位置。', scene: sc.board },
   ],
 });
 

@@ -8317,6 +8317,85 @@ html[data-theme="dark"] .mp-src-card:hover{box-shadow:0 8px 18px rgba(0,0,0,.4)}
   .mp-src-card em{margin:0 0 0 auto}
 }
 
+/* ==========================================================================
+   2026-12-14 · 顶栏迷你播放条
+   ========================================================================== */
+.np-slot{display:flex;align-items:center;min-width:0}
+.np-off{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;
+  border:1px solid var(--line);border-radius:99px;background:var(--paper);color:var(--ink-3);
+  font:inherit;font-size:10.5px;cursor:pointer;
+  transition:color .16s var(--ease),border-color .16s var(--ease),transform .16s var(--ease),box-shadow .18s var(--ease);
+}
+.np-off:hover{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 46%,var(--line));transform:translateY(-1px);box-shadow:0 4px 10px rgba(25,23,19,.08)}
+.np-off:active{transform:scale(.97)}
+
+.np{
+  display:flex;align-items:center;gap:5px;height:32px;padding:0 9px 0 5px;
+  border:1px solid var(--line-2);border-radius:99px;background:var(--paper-2);
+  max-width:min(340px,42vw);min-width:0;
+  transition:border-color .2s var(--ease),box-shadow .22s var(--ease),background-color .22s var(--ease);
+  animation:npIn .28s var(--ease) both;
+}
+.np:hover{border-color:color-mix(in srgb,var(--accent) 38%,var(--line));box-shadow:0 5px 14px rgba(25,23,19,.09);background:var(--paper)}
+.np.is-swap{animation:npSwap .34s var(--ease) both}
+.np.is-paused{opacity:.86}
+@keyframes npIn{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes npSwap{0%{opacity:.25;transform:translateX(7px)}100%{opacity:1;transform:none}}
+@keyframes npRise{0%{transform:translateY(2px) scale(.99);opacity:.6}100%{transform:none;opacity:1}}
+
+.np-btn{
+  width:24px;height:24px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;
+  background:none;color:var(--ink-3);cursor:pointer;line-height:0;
+  transition:background-color .15s var(--ease),color .15s var(--ease),transform .15s var(--ease);
+}
+.np-btn:hover{background:var(--paper-3);color:var(--ink);transform:scale(1.08)}
+.np-btn:active{transform:scale(.9)}
+.np-toggle{
+  width:28px;height:28px;color:var(--paper);background:var(--ink);
+  box-shadow:0 2px 6px rgba(25,23,19,.2);
+  transition:transform .18s var(--ease),background-color .18s var(--ease);
+}
+.np-toggle:hover{background:var(--accent);color:var(--paper);transform:scale(1.08)}
+.np-toggle:active{transform:scale(.92)}
+
+.np-main{
+  position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;
+  border:0;background:none;padding:0 6px 0 3px;cursor:pointer;text-align:left;font:inherit;
+}
+.np-title{
+  display:block;font-size:10.5px;font-weight:500;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em;
+}
+.np.is-paused .np-title{color:var(--ink-3)}
+.np-bar{display:block;position:relative;height:3px;border-radius:99px;background:var(--line-2);overflow:hidden}
+.np-fill{
+  position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 72%,#5d2418),var(--accent));
+  transition:width .25s linear;
+}
+.np-bar::after{
+  content:"";position:absolute;left:0;right:0;top:0;bottom:0;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+  transform:translateX(-100%);animation:npSheen 3.6s linear infinite;pointer-events:none;
+}
+.np.is-paused .np-bar::after{animation-play-state:paused;opacity:.3}
+@keyframes npSheen{to{transform:translateX(100%)}}
+
+.np-time{font-size:8.5px;color:var(--ink-4);white-space:nowrap;flex:none;padding-right:2px}
+.np-eq{display:flex;align-items:flex-end;gap:2px;height:12px;width:13px;flex:none}
+.np-eq i{width:2px;border-radius:1px;background:var(--accent);animation:npEq .86s ease-in-out infinite}
+.np-eq i:nth-child(1){height:45%;animation-delay:0ms}
+.np-eq i:nth-child(2){height:100%;animation-delay:150ms}
+.np-eq i:nth-child(3){height:65%;animation-delay:300ms}
+.np.is-paused .np-eq i{animation-play-state:paused;opacity:.35}
+@keyframes npEq{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+
+@media (max-width:760px){
+  .np{max-width:46vw}
+  .np-time{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -14763,21 +14842,28 @@ const songEvents = (notes, tempo) => notes
   .sort((a, b) => a.t - b.t);
 
 /** 循环播放一串「秒」为单位的音符。 */
-function pianoLoop(c, events, loopSec) {
+function pianoLoop(c, events, loopSec, fromSec = 0) {
   if (!events.length) return { stop() {} };
   const total = Math.max(1, loopSec || (events[events.length - 1].t + events[events.length - 1].dur + 1.2));
+  const base = ((Number(fromSec) || 0) % total + total) % total;
+  let list = events;
+  if (base > 0.02) {
+    list = events
+      .map((e) => ({ ...e, t: e.t >= base ? e.t - base : e.t + total - base }))
+      .sort((a, b) => a.t - b.t);
+  }
   let next = c.currentTime + 0.12;
   let idx = 0;
   const LOOKAHEAD = 0.7;
   const tick = () => {
     const horizon = c.currentTime + LOOKAHEAD;
     let guard = 0;
-    while (idx < events.length && next + events[idx].t < horizon && guard++ < 200) {
-      const e = events[idx];
+    while (idx < list.length && next + list[idx].t < horizon && guard++ < 200) {
+      const e = list[idx];
       const when = next + e.t;
       if (when >= c.currentTime - 0.08) pianoVoice(c, e.midi, when, e.dur, e.vel);
       idx += 1;
-      if (idx >= events.length) { idx = 0; next += total; }
+      if (idx >= list.length) { idx = 0; next += total; }
     }
   };
   tick();
@@ -14967,19 +15053,58 @@ function currentTrack() {
 }
 
 /* ---------------- 播放控制 ---------------- */
-const currentId = () => {
-  try { return localStorage.getItem(LS_TRACK) || ''; } catch { return ''; }
-};
+let muState = { key: '', kind: '', title: '', composer: '', duration: 0, offset: 0, startedAt: 0, paused: false };
+const muListeners = new Set();
 
-function stopMusic() {
-  if (active) active.stop();
+/** 订购播放状态变化（顶栏播放条用）。返回取消函数。 */
+function onMusic(fn) {
+  muListeners.add(fn);
+  return () => muListeners.delete(fn);
+}
+const muEmit = () => { for (const fn of [...muListeners]) { try { fn(); } catch { /* 不影响播放 */ } } };
+
+const currentId = () => muState.key;
+
+function muStopEngines() {
+  if (active) { try { active.stop(); } catch { /* ignore */ } }
   active = null;
-  if (localEl) { localEl.pause(); localEl = null; }
+  if (localEl) { try { localEl.pause(); } catch { /* ignore */ } }
   if (localURL) { URL.revokeObjectURL(localURL); localURL = ''; }
-  localStorage.removeItem(LS_TRACK);
+  localEl = null;
 }
 
-async function playFile(id) {
+function stopMusic() {
+  muStopEngines();
+  muState = { key: '', kind: '', title: '', composer: '', duration: 0, offset: 0, startedAt: 0, paused: false };
+  try { localStorage.removeItem(LS_TRACK); } catch { /* ignore */ }
+  muEmit();
+}
+
+/** 当前放的是哪一首、放到哪了。没在放返回 null。 */
+function getPlayback() {
+  if (!muState.key) return null;
+  let elapsed = muState.offset;
+  let duration = muState.duration;
+  if (muState.kind === 'audio' && localEl) {
+    if (!muState.paused) elapsed = Number(localEl.currentTime) || 0;
+    const d = Number(localEl.duration);
+    if (Number.isFinite(d) && d > 0) duration = d;
+  } else if (!muState.paused && mctx) {
+    elapsed = (mctx.currentTime - muState.startedAt) + muState.offset;
+    if (duration > 0) elapsed %= duration;
+  }
+  return {
+    key: muState.key,
+    kind: muState.kind,
+    title: muState.title,
+    composer: muState.composer,
+    duration,
+    elapsed: Math.max(0, elapsed),
+    paused: muState.paused,
+  };
+}
+
+async function playFile(id, from, meta) {
   const blob = await idbGet(`music:${id}`);
   if (!blob) { toast('这个文件不在了', 'err'); return; }
   const c = ctxGet();
@@ -14988,15 +15113,20 @@ async function playFile(id) {
   localEl = new Audio(localURL);
   localEl.loop = true;
   localEl.volume = getVolume();
+  const startAt = () => { try { if (from > 0) localEl.currentTime = from; } catch { /* 元数据还没到 */ } };
+  localEl.addEventListener('loadedmetadata', () => { startAt(); }, { once: true });
+  startAt();
   try { await localEl.play(); } catch { toast('浏览器拦下了自动播放，再点一次', 'err'); return; }
   active = {
     id: `file:${id}`,
     stop() { try { localEl.pause(); } catch { /* ignore */ } },
   };
-  localStorage.setItem(LS_TRACK, `file:${id}`);
+  muState = { key: `file:${id}`, kind: 'audio', title: meta?.title || '', composer: meta?.composer || '', duration: 0, offset: from || 0, startedAt: c.currentTime, paused: false };
+  try { localStorage.setItem(LS_TRACK, `file:${id}`); } catch { /* ignore */ }
+  muEmit();
 }
 
-async function playMidi(id) {
+async function playMidi(id, from, meta) {
   const blob = await idbGet(`music:${id}`);
   if (!blob) { toast('这个文件不在了', 'err'); return; }
   let parsed;
@@ -15006,21 +15136,113 @@ async function playMidi(id) {
   const c = ctxGet();
   if (c.state === 'suspended') await c.resume();
   const loop = Math.min(900, parsed.duration + 0.8);
-  active = { id: `mid:${id}`, stop: pianoLoop(c, parsed.notes, loop).stop };
-  localStorage.setItem(LS_TRACK, `mid:${id}`);
+  active = { id: `mid:${id}`, stop: pianoLoop(c, parsed.notes, loop, from || 0).stop };
+  muState = { key: `mid:${id}`, kind: 'midi', title: meta?.title || '', composer: meta?.composer || '', duration: loop, offset: from || 0, startedAt: c.currentTime, paused: false };
+  try { localStorage.setItem(LS_TRACK, `mid:${id}`); } catch { /* ignore */ }
+  muEmit();
+}
+
+async function muStartKey(key, from = 0) {
+  const meta = allTracks().find((t) => t.key === key);
+  const title = meta ? (meta.composer ? `${meta.composer} · ${meta.title}` : meta.title) : key;
+  const info = { title, composer: meta?.composer || '' };
+  muStopEngines();
+  if (!key) return;
+  if (String(key).startsWith('file:')) { await playFile(String(key).slice(5), from, info); return; }
+  if (String(key).startsWith('mid:')) { await playMidi(String(key).slice(4), from, info); return; }
+  const t = TRACKS.find((x) => x.id === key);
+  if (!t) return;
+  const c = ctxGet();
+  if (c.state === 'suspended') await c.resume();
+  const parsed = t.kind === 'piano' ? songMidi(t.id) : null;
+  if (t.kind === 'piano' && (!parsed || !parsed.notes.length)) return;
+  const dur = t.kind === 'piano' ? parsed.duration + 0.6 : 0;
+  const built = t.kind === 'piano'
+    ? pianoLoop(c, parsed.notes, dur, from)
+    : t.build(c);
+  active = { id: t.id, stop: built.stop };
+  muState = {
+    key: t.id,
+    kind: t.kind === 'piano' ? 'midi' : 'noise',
+    title, composer: t.composer || '',
+    duration: dur, offset: from, startedAt: c.currentTime, paused: false,
+  };
+  try { localStorage.setItem(LS_TRACK, t.id); } catch { /* ignore */ }
+  muEmit();
 }
 
 async function playMusic(id) {
   stopMusic();
   if (!id) return;
-  if (String(id).startsWith('file:')) { await playFile(String(id).slice(5)); return; }
-  if (String(id).startsWith('mid:')) { await playMidi(String(id).slice(4)); return; }
-  const t = TRACKS.find((x) => x.id === id);
-  if (!t) return;
-  const c = ctxGet();
-  if (c.state === 'suspended') await c.resume();
-  active = { id, stop: t.build(c).stop };
-  localStorage.setItem(LS_TRACK, id);
+  await muStartKey(String(id), 0);
+}
+
+function pauseMusic() {
+  if (!muState.key || muState.paused) return false;
+  if (muState.kind === 'audio' && localEl) {
+    muState.offset = Number(localEl.currentTime) || 0;
+    try { localEl.pause(); } catch { /* ignore */ }
+  } else {
+    if (mctx) {
+      let e = (mctx.currentTime - muState.startedAt) + muState.offset;
+      if (muState.duration > 0) e %= muState.duration;
+      muState.offset = e;
+    }
+    if (active) { try { active.stop(); } catch { /* ignore */ } }
+    active = null;
+  }
+  muState.paused = true;
+  muEmit();
+  return true;
+}
+
+async function resumeMusic() {
+  if (!muState.key || !muState.paused) return false;
+  if (muState.kind === 'audio' && localEl) {
+    try { await localEl.play(); } catch { /* 浏览器拦了 */ }
+    muState.paused = false;
+    muEmit();
+    return true;
+  }
+  const key = muState.key;
+  const from = muState.offset;
+  await muStartKey(key, from);
+  return true;
+}
+
+async function toggleMusic() {
+  if (!muState.key) return false;
+  if (muState.paused) { await resumeMusic(); return true; }
+  pauseMusic();
+  return true;
+}
+
+async function seekPlayback(ratio) {
+  if (!muState.key) return;
+  const r = Math.max(0, Math.min(1, Number(ratio) || 0));
+  if (muState.kind === 'audio' && localEl) {
+    const d = Number(localEl.duration) || 0;
+    if (d > 0) { try { localEl.currentTime = r * d; } catch { /* ignore */ } }
+    return;
+  }
+  if (!muState.duration) return;
+  const from = r * muState.duration;
+  if (muState.paused) {
+    muState.offset = from;
+    muEmit();
+    return;
+  }
+  await muStartKey(muState.key, from);
+}
+
+/** 上一首 / 下一首（按选择器里的顺序，循环）。 */
+async function stepTrack(dir = 1) {
+  const list = allTracks();
+  if (!list.length) return;
+  let i = list.findIndex((t) => t.key === muState.key);
+  if (i < 0) i = dir > 0 ? -1 : 0;
+  const next = (i + dir + list.length) % list.length;
+  await playMusic(list[next].key);
 }
 
 /* ---------------- 文件选择器 ---------------- */
@@ -15262,6 +15484,98 @@ function nowPlayingLabel() {
 
 /** 给别处用：本机导入的曲目数量。 */
 const importedCount = () => listFiles().length;
+
+
+/* ==================== player.js ==================== */
+// player.js — 顶栏的迷你播放条：上一首 / 暂停 / 下一首 / 进度可点。
+// 只读 music.js 的状态，不自己存任何东西；以后加「音量」「循环模式」也只动这里。
+
+let plHost = null;
+let plCtx = null;
+let plTimer = 0;
+let plUnsub = null;
+let plLastKey = '';
+let plLastPaused = null;
+
+const plFmt = (s) => {
+  const n = Math.max(0, Math.floor(Number(s) || 0));
+  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+};
+
+function plPaint(force = false) {
+  if (!plHost) return;
+  const pb = getPlayback();
+  if (!pb) {
+    if (!force && plLastKey === '') return;
+    plLastKey = '';
+    plLastPaused = null;
+    plHost.innerHTML = `<button type="button" class="np-off" data-np="pick" title="背景声">
+      ${icon('play', 12)}<span>背景声</span></button>`;
+    return;
+  }
+  if (!force && pb.key === plLastKey && pb.paused === plLastPaused) return;
+  plLastKey = pb.key;
+  plLastPaused = pb.paused;
+  const swap = force ? '' : ' is-swap';
+  plHost.innerHTML = `<div class="np${pb.paused ? ' is-paused' : ''}${swap}">
+    <button type="button" class="np-btn" data-np="prev" aria-label="上一首" title="上一首">${icon('chevL', 13)}</button>
+    <button type="button" class="np-btn np-toggle" data-np="toggle" aria-label="${pb.paused ? '继续' : '暂停'}" title="${pb.paused ? '继续' : '暂停'}">${icon(pb.paused ? 'play' : 'pause', 13)}</button>
+    <button type="button" class="np-btn" data-np="next" aria-label="下一首" title="下一首">${icon('chevR', 13)}</button>
+    <button type="button" class="np-main" data-np="pick" title="打开背景声选择">
+      <b class="np-title">${esc(pb.title || '背景声')}</b>
+      <span class="np-bar" data-np="bar"><i class="np-fill"></i></span>
+    </button>
+    <span class="np-time mono">${pb.kind === 'noise' ? '环境音' : '0:00 / 0:00'}</span>
+    <span class="np-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>`;
+  plTick();
+}
+
+function plTick() {
+  if (!plHost) return;
+  const pb = getPlayback();
+  if (!pb) return;
+  const fill = plHost.querySelector('.np-fill');
+  const time = plHost.querySelector('.np-time');
+  if (pb.kind === 'noise') {
+    if (time) time.textContent = '环境音';
+    if (fill) fill.style.width = '100%';
+    return;
+  }
+  const p = pb.duration > 0 ? Math.min(1, pb.elapsed / pb.duration) : 0;
+  if (fill) fill.style.width = `${(p * 100).toFixed(2)}%`;
+  if (time) time.textContent = `${plFmt(pb.elapsed)} / ${plFmt(pb.duration)}`;
+}
+
+function plClick(e) {
+  const b = e.target.closest('[data-np]');
+  if (!b) return;
+  const act = b.dataset.np;
+  if (act === 'pick') { openMusicPicker(plCtx); return; }
+  if (act === 'prev') { stepTrack(-1); return; }
+  if (act === 'next') { stepTrack(1); return; }
+  if (act === 'toggle') { toggleMusic(); return; }
+  if (act === 'bar') {
+    const r = b.getBoundingClientRect();
+    if (r.width > 0) seekPlayback((e.clientX - r.left) / r.width);
+  }
+}
+
+/** 顶栏挂载一次；之后随播放状态自己重绘。 */
+function initPlayer(el, ctx) {
+  plHost = el;
+  plCtx = ctx;
+  if (!plHost) return;
+  if (!plHost.dataset.npBound) {
+    plHost.addEventListener('click', plClick);
+    plHost.dataset.npBound = '1';
+  }
+  if (plUnsub) plUnsub();
+  plUnsub = onMusic(() => plPaint());
+  clearInterval(plTimer);
+  plTimer = setInterval(plTick, 250);
+  plPaint(true);
+}
 
 
 /* ==================== qr.js ==================== */
@@ -36171,6 +36485,27 @@ const sc = {
   ledger: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/ledger'); await tuWait(240); },
   shelf: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/shelf'); await tuWait(240); },
   graph: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/graph'); await tuWait(520); },
+  boards: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/boards'); await tuWait(260); },
+  board: async (ctx) => {
+    if (document.querySelector('#bst')) return;
+    if (document.querySelector('#bmOk')) {
+      const inp = document.querySelector('#bmName');
+      if (inp && !inp.value) inp.value = '我的剪贴板';
+      tuClick('#bmOk');
+      await tuWait(460);
+      return;
+    }
+    ctx?.closeSheet?.(); ctx?.go?.('#/boards'); await tuWait(260);
+    const card = document.querySelector('.board-grid > *');
+    if (card) card.click();
+    else {
+      tuClick('#view [data-act="new"]'); await tuWait(320);
+      const i = document.querySelector('#bmName');
+      if (i) i.value = '我的剪贴板';
+      tuClick('#bmOk');
+    }
+    await tuWait(480);
+  },
   ach: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/achievements'); await tuWait(240); },
   settings: async (ctx) => { ctx?.closeSheet?.(); ctx?.go?.('#/settings'); await tuWait(260); },
 };
@@ -36368,7 +36703,7 @@ registerTutorial({
   desc: '小窗、波纹、找路连线',
   steps: [
     { target: '#gxHub', demo: 'click', demoLabel: '中心', demoIcon: 'target', title: '一张网', text: '中间的纸是当前焦点；单击任何一张先开小窗看一眼。', scene: sc.graph },
-    { target: '.gx-canvas', demo: 'look', demoLabel: '画布', demoIcon: 'share', title: '双击换中心', text: '双击一张纸，它就到中间，周围的连线跟着重排。', scene: sc.graph },
+    { target: '.gx-canvas', demo: 'look', demoSource: '#gxHub', demoLabel: '右键', demoIcon: 'cursor', title: '右键换中心', text: '在任意一张纸上点<b>右键</b>，它就到中间，周围的连线跟着重排；双击也行。', scene: sc.graph },
     { target: '#gxHub', demo: 'click', demoLabel: '右键', demoIcon: 'cursor', title: '右键荡一圈', text: '在中心上右键，朱砂会顺着连线往外荡两跳，看看这一片有多密。', scene: sc.graph },
     { target: '#view .gx-side, #view .gx-card', demo: 'look', demoLabel: '找路', demoIcon: 'filter', title: '找路与连线', text: '选中一张再选另一张，可以「从这里找路」，也能手动拉一条线。', scene: sc.graph },
   ],
@@ -36384,6 +36719,21 @@ registerTutorial({
     { target: '#view .ach-top', demo: 'look', demoLabel: '点数', demoIcon: 'spark', title: '三个数字', text: '可用点数、已解锁、豁免次数。点数不单独存，由已解锁的成就实时算。', scene: sc.ach },
     { target: '#view .ach-grid', demo: 'look', demoLabel: '？？？', demoIcon: 'lock', title: '隐藏成就', text: '没解锁时是「？？？」，线索要一级一级买：15 / 30 / 45 点，越往后越具体。', scene: sc.ach },
     { target: '[data-nav="#/habits"]', demo: 'click', demoLabel: '豁免', demoIcon: 'moon', demoStyle: 'nav', title: '豁免拿去打卡页用', text: '成就发的豁免，只能在打卡页花，把某天补成休息日。', scene: sc.habits },
+  ],
+});
+
+registerTutorial({
+  id: 'd-board',
+  kind: 'detail',
+  title: '剪贴板',
+  desc: '建一块板、贴纸、连线、返回',
+  steps: [
+    { target: '[data-nav="#/boards"]', demo: 'click', demoSource: '.nav-item[data-nav="#/boards"]', title: '剪贴板是什么', text: '一块能随便贴的板子：文字、图片、便签都能放，还能拉线把它们连起来。', scene: sc.boards },
+    { target: '#view [data-act="new"]', demo: 'click', demoLabel: '新建', demoIcon: 'plus', title: '先建一块', text: '点「新建剪贴板」，给它起个名字（比如灵感墙、旅行）。', require: { click: '[data-act="new"]' }, hint: '点一下「新建」', scene: sc.boards },
+    { target: '#bst', pad: 8, demo: 'look', demoSource: '#bName', demoLabel: '画布', title: '这是画布', text: '灰色的这片就是桌面：贴纸可以拖来拖去，滚轮缩放，空白处拖动是平移。', scene: sc.board },
+    { target: '#bAdd', demo: 'click', demoSource: '#bAdd', demoLabel: '贴纸', demoIcon: 'plus', title: '加贴纸', text: '点「贴纸」会打开素材：文字、便签、图片、待办、连线…挑一个放到板上。', scene: sc.board },
+    { target: '#bName', pad: 6, demo: 'type', demoSource: '#bName', demoLabel: '名称', title: '改个名字', text: '顶上的输入框能直接改名；名字会出现在列表和搜索里。', require: { input: '#bName' }, hint: '给它改个名字', scene: sc.board },
+    { target: '#bBack', pad: 6, demo: 'click', demoSource: '#bBack', demoLabel: '返回', demoIcon: 'chevL', title: '回到列表', text: '左上角返回；每块板会记住自己的缩放和位置。', scene: sc.board },
   ],
 });
 
@@ -43399,6 +43749,7 @@ function renderShell() {
     <div class="crumb" id="crumb"></div>
     <div class="top-actions">
       <button class="search-btn" id="paletteBtn" aria-label="搜索">${icon('search', 14)}<span>搜索</span><span class="kbd" style="margin-left:2px">⌘K</span></button>
+      <div id="npSlot" class="np-slot"></div>
       <div id="syncSlot"></div>
       <button class="btn quiet icon" id="quietBtn" title="Now：随手记一句（Alt+Q）" aria-label="Now">${icon('spark', 17)}</button>
       <button class="btn quiet icon" id="themeBtn" aria-label="切换主题">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
@@ -43957,7 +44308,7 @@ function enterApp() {
   gateEl.hidden = true;
   gateEl.innerHTML = '';
   appEl.hidden = false;
-  if (!renderShellOnce) { renderShell(); renderShellOnce = true; }
+  if (!renderShellOnce) { renderShell(); renderShellOnce = true; initPlayer($('#npSlot'), ctx); }
   paint({ scroll: true, animate: true });
   initPreview(ctx);
   initMoment(ctx);

@@ -13,6 +13,7 @@ import { focusStickerOnBoard } from './board.js';
 import { seedExample } from './examples.js';
 import { checkAchievements } from './achievements.js';
 import { maybeStartTutorial, startTutorial, openTutorialPicker } from './tutorial.js';
+import { initPlayer } from './player.js';
 import { openVoiceRecorder } from './voice.js';
 import { setAssetLookup } from './markdown.js';
 import { initMoment, setMomentInsertHandler } from './moment.js';
@@ -499,6 +500,7 @@ function renderShell() {
     <div class="crumb" id="crumb"></div>
     <div class="top-actions">
       <button class="search-btn" id="paletteBtn" aria-label="搜索">${icon('search', 14)}<span>搜索</span><span class="kbd" style="margin-left:2px">⌘K</span></button>
+      <div id="npSlot" class="np-slot"></div>
       <div id="syncSlot"></div>
       <button class="btn quiet icon" id="quietBtn" title="Now：随手记一句（Alt+Q）" aria-label="Now">${icon('spark', 17)}</button>
       <button class="btn quiet icon" id="themeBtn" aria-label="切换主题">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
@@ -1057,7 +1059,7 @@ function enterApp() {
   gateEl.hidden = true;
   gateEl.innerHTML = '';
   appEl.hidden = false;
-  if (!renderShellOnce) { renderShell(); renderShellOnce = true; }
+  if (!renderShellOnce) { renderShell(); renderShellOnce = true; initPlayer($('#npSlot'), ctx); }
   paint({ scroll: true, animate: true });
   initPreview(ctx);
   initMoment(ctx);

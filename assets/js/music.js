@@ -227,21 +227,28 @@ const songEvents = (notes, tempo) => notes
   .sort((a, b) => a.t - b.t);
 
 /** 循环播放一串「秒」为单位的音符。 */
-function pianoLoop(c, events, loopSec) {
+function pianoLoop(c, events, loopSec, fromSec = 0) {
   if (!events.length) return { stop() {} };
   const total = Math.max(1, loopSec || (events[events.length - 1].t + events[events.length - 1].dur + 1.2));
+  const base = ((Number(fromSec) || 0) % total + total) % total;
+  let list = events;
+  if (base > 0.02) {
+    list = events
+      .map((e) => ({ ...e, t: e.t >= base ? e.t - base : e.t + total - base }))
+      .sort((a, b) => a.t - b.t);
+  }
   let next = c.currentTime + 0.12;
   let idx = 0;
   const LOOKAHEAD = 0.7;
   const tick = () => {
     const horizon = c.currentTime + LOOKAHEAD;
     let guard = 0;
-    while (idx < events.length && next + events[idx].t < horizon && guard++ < 200) {
-      const e = events[idx];
+    while (idx < list.length && next + list[idx].t < horizon && guard++ < 200) {
+      const e = list[idx];
       const when = next + e.t;
       if (when >= c.currentTime - 0.08) pianoVoice(c, e.midi, when, e.dur, e.vel);
       idx += 1;
-      if (idx >= events.length) { idx = 0; next += total; }
+      if (idx >= list.length) { idx = 0; next += total; }
     }
   };
   tick();
@@ -431,19 +438,58 @@ export function currentTrack() {
 }
 
 /* ---------------- 播放控制 ---------------- */
-export const currentId = () => {
-  try { return localStorage.getItem(LS_TRACK) || ''; } catch { return ''; }
-};
+let muState = { key: '', kind: '', title: '', composer: '', duration: 0, offset: 0, startedAt: 0, paused: false };
+const muListeners = new Set();
 
-export function stopMusic() {
-  if (active) active.stop();
+/** 订购播放状态变化（顶栏播放条用）。返回取消函数。 */
+export function onMusic(fn) {
+  muListeners.add(fn);
+  return () => muListeners.delete(fn);
+}
+const muEmit = () => { for (const fn of [...muListeners]) { try { fn(); } catch { /* 不影响播放 */ } } };
+
+export const currentId = () => muState.key;
+
+function muStopEngines() {
+  if (active) { try { active.stop(); } catch { /* ignore */ } }
   active = null;
-  if (localEl) { localEl.pause(); localEl = null; }
+  if (localEl) { try { localEl.pause(); } catch { /* ignore */ } }
   if (localURL) { URL.revokeObjectURL(localURL); localURL = ''; }
-  localStorage.removeItem(LS_TRACK);
+  localEl = null;
 }
 
-async function playFile(id) {
+export function stopMusic() {
+  muStopEngines();
+  muState = { key: '', kind: '', title: '', composer: '', duration: 0, offset: 0, startedAt: 0, paused: false };
+  try { localStorage.removeItem(LS_TRACK); } catch { /* ignore */ }
+  muEmit();
+}
+
+/** 当前放的是哪一首、放到哪了。没在放返回 null。 */
+export function getPlayback() {
+  if (!muState.key) return null;
+  let elapsed = muState.offset;
+  let duration = muState.duration;
+  if (muState.kind === 'audio' && localEl) {
+    if (!muState.paused) elapsed = Number(localEl.currentTime) || 0;
+    const d = Number(localEl.duration);
+    if (Number.isFinite(d) && d > 0) duration = d;
+  } else if (!muState.paused && mctx) {
+    elapsed = (mctx.currentTime - muState.startedAt) + muState.offset;
+    if (duration > 0) elapsed %= duration;
+  }
+  return {
+    key: muState.key,
+    kind: muState.kind,
+    title: muState.title,
+    composer: muState.composer,
+    duration,
+    elapsed: Math.max(0, elapsed),
+    paused: muState.paused,
+  };
+}
+
+async function playFile(id, from, meta) {
   const blob = await idbGet(`music:${id}`);
   if (!blob) { toast('这个文件不在了', 'err'); return; }
   const c = ctxGet();
@@ -452,15 +498,20 @@ async function playFile(id) {
   localEl = new Audio(localURL);
   localEl.loop = true;
   localEl.volume = getVolume();
+  const startAt = () => { try { if (from > 0) localEl.currentTime = from; } catch { /* 元数据还没到 */ } };
+  localEl.addEventListener('loadedmetadata', () => { startAt(); }, { once: true });
+  startAt();
   try { await localEl.play(); } catch { toast('浏览器拦下了自动播放，再点一次', 'err'); return; }
   active = {
     id: `file:${id}`,
     stop() { try { localEl.pause(); } catch { /* ignore */ } },
   };
-  localStorage.setItem(LS_TRACK, `file:${id}`);
+  muState = { key: `file:${id}`, kind: 'audio', title: meta?.title || '', composer: meta?.composer || '', duration: 0, offset: from || 0, startedAt: c.currentTime, paused: false };
+  try { localStorage.setItem(LS_TRACK, `file:${id}`); } catch { /* ignore */ }
+  muEmit();
 }
 
-async function playMidi(id) {
+async function playMidi(id, from, meta) {
   const blob = await idbGet(`music:${id}`);
   if (!blob) { toast('这个文件不在了', 'err'); return; }
   let parsed;
@@ -470,21 +521,113 @@ async function playMidi(id) {
   const c = ctxGet();
   if (c.state === 'suspended') await c.resume();
   const loop = Math.min(900, parsed.duration + 0.8);
-  active = { id: `mid:${id}`, stop: pianoLoop(c, parsed.notes, loop).stop };
-  localStorage.setItem(LS_TRACK, `mid:${id}`);
+  active = { id: `mid:${id}`, stop: pianoLoop(c, parsed.notes, loop, from || 0).stop };
+  muState = { key: `mid:${id}`, kind: 'midi', title: meta?.title || '', composer: meta?.composer || '', duration: loop, offset: from || 0, startedAt: c.currentTime, paused: false };
+  try { localStorage.setItem(LS_TRACK, `mid:${id}`); } catch { /* ignore */ }
+  muEmit();
+}
+
+async function muStartKey(key, from = 0) {
+  const meta = allTracks().find((t) => t.key === key);
+  const title = meta ? (meta.composer ? `${meta.composer} · ${meta.title}` : meta.title) : key;
+  const info = { title, composer: meta?.composer || '' };
+  muStopEngines();
+  if (!key) return;
+  if (String(key).startsWith('file:')) { await playFile(String(key).slice(5), from, info); return; }
+  if (String(key).startsWith('mid:')) { await playMidi(String(key).slice(4), from, info); return; }
+  const t = TRACKS.find((x) => x.id === key);
+  if (!t) return;
+  const c = ctxGet();
+  if (c.state === 'suspended') await c.resume();
+  const parsed = t.kind === 'piano' ? songMidi(t.id) : null;
+  if (t.kind === 'piano' && (!parsed || !parsed.notes.length)) return;
+  const dur = t.kind === 'piano' ? parsed.duration + 0.6 : 0;
+  const built = t.kind === 'piano'
+    ? pianoLoop(c, parsed.notes, dur, from)
+    : t.build(c);
+  active = { id: t.id, stop: built.stop };
+  muState = {
+    key: t.id,
+    kind: t.kind === 'piano' ? 'midi' : 'noise',
+    title, composer: t.composer || '',
+    duration: dur, offset: from, startedAt: c.currentTime, paused: false,
+  };
+  try { localStorage.setItem(LS_TRACK, t.id); } catch { /* ignore */ }
+  muEmit();
 }
 
 export async function playMusic(id) {
   stopMusic();
   if (!id) return;
-  if (String(id).startsWith('file:')) { await playFile(String(id).slice(5)); return; }
-  if (String(id).startsWith('mid:')) { await playMidi(String(id).slice(4)); return; }
-  const t = TRACKS.find((x) => x.id === id);
-  if (!t) return;
-  const c = ctxGet();
-  if (c.state === 'suspended') await c.resume();
-  active = { id, stop: t.build(c).stop };
-  localStorage.setItem(LS_TRACK, id);
+  await muStartKey(String(id), 0);
+}
+
+export function pauseMusic() {
+  if (!muState.key || muState.paused) return false;
+  if (muState.kind === 'audio' && localEl) {
+    muState.offset = Number(localEl.currentTime) || 0;
+    try { localEl.pause(); } catch { /* ignore */ }
+  } else {
+    if (mctx) {
+      let e = (mctx.currentTime - muState.startedAt) + muState.offset;
+      if (muState.duration > 0) e %= muState.duration;
+      muState.offset = e;
+    }
+    if (active) { try { active.stop(); } catch { /* ignore */ } }
+    active = null;
+  }
+  muState.paused = true;
+  muEmit();
+  return true;
+}
+
+export async function resumeMusic() {
+  if (!muState.key || !muState.paused) return false;
+  if (muState.kind === 'audio' && localEl) {
+    try { await localEl.play(); } catch { /* 浏览器拦了 */ }
+    muState.paused = false;
+    muEmit();
+    return true;
+  }
+  const key = muState.key;
+  const from = muState.offset;
+  await muStartKey(key, from);
+  return true;
+}
+
+export async function toggleMusic() {
+  if (!muState.key) return false;
+  if (muState.paused) { await resumeMusic(); return true; }
+  pauseMusic();
+  return true;
+}
+
+export async function seekPlayback(ratio) {
+  if (!muState.key) return;
+  const r = Math.max(0, Math.min(1, Number(ratio) || 0));
+  if (muState.kind === 'audio' && localEl) {
+    const d = Number(localEl.duration) || 0;
+    if (d > 0) { try { localEl.currentTime = r * d; } catch { /* ignore */ } }
+    return;
+  }
+  if (!muState.duration) return;
+  const from = r * muState.duration;
+  if (muState.paused) {
+    muState.offset = from;
+    muEmit();
+    return;
+  }
+  await muStartKey(muState.key, from);
+}
+
+/** 上一首 / 下一首（按选择器里的顺序，循环）。 */
+export async function stepTrack(dir = 1) {
+  const list = allTracks();
+  if (!list.length) return;
+  let i = list.findIndex((t) => t.key === muState.key);
+  if (i < 0) i = dir > 0 ? -1 : 0;
+  const next = (i + dir + list.length) % list.length;
+  await playMusic(list[next].key);
 }
 
 /* ---------------- 文件选择器 ---------------- */
