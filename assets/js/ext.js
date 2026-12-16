@@ -9,12 +9,17 @@
 //   page → content   { source:'inksime-ext', type:'state', data:{ app, ready, guest, lang, moments } }
 //
 // 开放窗口：registerExtCommand(name, handler) 注册新命令；扩展里加一个菜单动作即可调用。
-// 内置：ping / moment.state / moment.add / note.create / todo.create
-// 新 kind 的小窗阅读器走 preview.js 的 registerInstantKind（下面注册了 web / text）。
+// 内置：ping / moment.state / moment.add / moment.remove / moment.pin / moment.open / note.create / todo.create
+// 新 kind 的悬停卡 / 小窗阅读器走 preview.js 的 registerInstantKind（下面注册了 web / text）。
 
 import { S, put, makeRecord } from './store.js';
-import { addMoment, reloadMoments, momentItems, momentCount } from './moment.js';
-import { webRef, decodeWebRef, textRef, decodeTextRef, webHost } from './mentions.js';
+import {
+  addMoment, reloadMoments, momentItems, momentCount,
+  removeMoment, toggleMomentPin, onMomentsChange,
+} from './moment.js';
+import {
+  webRef, decodeWebRef, textRef, decodeTextRef, webHost, openMentionTarget,
+} from './mentions.js';
 import { registerInstantKind } from './preview.js';
 import { esc } from './utils.js';
 import { toast } from './ui.js';
@@ -32,9 +37,25 @@ export const extCommands = () => [...EXT_CMDS.keys()];
 
 /* ============================== 工具 ============================== */
 const cleanText = (v, max = 1200) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
+const safeUrl = (v) => (/^(https?|file):/i.test(String(v || '')) ? String(v) : '');
 
 function needReady() {
   if (!S.ready || !S.vault) throw new Error('locked');
+}
+
+/** 给扩展 / 外部网页浮窗用的此刻快照（只带显示需要的字段）。 */
+function snapshotItems() {
+  return momentItems().map((it) => ({
+    id: it.id,
+    kind: it.kind,
+    ref: it.ref,
+    display: it.display,
+    text: it.text,
+    title: it.source?.title || '',
+    url: it.url || '',
+    pinned: !!it.pinned,
+    at: it.at || 0,
+  }));
 }
 
 function extState() {
@@ -44,31 +65,41 @@ function extState() {
     guest: !!S.guest,
     lang: getLang(),
     moments: momentCount(),
+    items: snapshotItems(),
   };
 }
 
-/** 告诉扩展：此刻条数 / 语言 / 是否已解锁 变了。 */
+/** 告诉扩展：此刻条数 / 列表 / 语言 / 是否已解锁 变了。 */
 export function announceExtState() {
   try { window.postMessage({ source: 'inksime-ext', type: 'state', data: extState() }, '*'); } catch { /* ignore */ }
 }
 
 /* ============================== 小窗阅读器：网页 / 纯文字 ============================== */
-// 从网页引用进来的 chip，点开是一扇 Instant Window：能看来源、能跳回原网页。
+// 从网页引用进来的 chip：小窗里能看到当时选中的原话（即使显示文字被改过）和原网址。
 registerInstantKind('web', {
   label: '网页',
   load(id) {
     const w = decodeWebRef(id);
     if (!w) return null;
+    const q = w.quote || '';
+    const url = safeUrl(w.url);
+    const link = url
+      ? `<a class="iw-url" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(url)}">${esc(url)}</a>`
+      : `<p style="word-break:break-all">${esc(w.url)}</p>`;
     return {
       kind: 'web', id,
       title: w.title || webHost(w.url) || '网页',
-      meta: [w.url],
-      html: `<div class="md iw-md"><p style="word-break:break-all">${esc(w.url)}</p></div>`,
+      meta: [webHost(w.url) || w.url].filter(Boolean),
+      quote: q.slice(0, 180),
+      url: w.url,
+      html: `${q ? `<div class="iw-quote"><span>${esc(t('选中的文字', 'Selected text'))}</span><p>${esc(q).replace(/\n/g, '<br>')}</p></div>` : ''}
+        <div class="md iw-md">${link}</div>`,
     };
   },
   open(id) {
     const w = decodeWebRef(id);
-    if (w && /^(https?|file):/i.test(w.url)) window.open(w.url, '_blank', 'noopener');
+    const url = safeUrl(w && w.url);
+    if (url) window.open(url, '_blank', 'noopener');
   },
 });
 
@@ -81,7 +112,7 @@ registerInstantKind('text', {
       title: s ? s.slice(0, 30) : '文字',
       meta: [],
       quote: s.slice(0, 180),
-      html: `<div class="md iw-md"><p>${esc(s).replace(/\n/g, '<br>')}</p></div>`,
+      html: `<div class="iw-quote"><span>${esc(t('选中的文字', 'Selected text'))}</span><p>${esc(s).replace(/\n/g, '<br>')}</p></div>`,
     };
   },
   open(id) {
@@ -94,13 +125,7 @@ registerInstantKind('text', {
 /* ============================== 内置命令 ============================== */
 registerExtCommand('ping', () => extState());
 
-registerExtCommand('moment.state', () => ({
-  ...extState(),
-  items: momentItems().slice(0, 12).map((it) => ({
-    id: it.id, kind: it.kind, display: it.display,
-    title: it.source?.title || '', url: it.url || '', at: it.at, pinned: !!it.pinned,
-  })),
-}));
+registerExtCommand('moment.state', () => extState());
 
 registerExtCommand('moment.add', (p = {}) => {
   needReady();
@@ -112,7 +137,7 @@ registerExtCommand('moment.add', (p = {}) => {
   reloadMoments();                       // 另一个标签页可能刚改过此刻，先对齐再写
   let item = null;
   if (withUrl) {
-    const ref = webRef(url, pageTitle);
+    const ref = webRef(url, pageTitle, text);
     item = addMoment({
       kind: 'web', ref, text, display: text.slice(0, 80),
       source: { kind: 'web', ref, title: pageTitle || webHost(url) || '网页', url },
@@ -126,8 +151,36 @@ registerExtCommand('moment.add', (p = {}) => {
     });
   }
   if (!item) throw new Error('add failed');
-  announceExtState();
-  return { id: item.id, kind: item.kind, moments: momentCount() };
+  return { id: item.id, kind: item.kind, moments: momentCount(), items: snapshotItems() };
+});
+
+registerExtCommand('moment.remove', (p = {}) => {
+  needReady();
+  const id = String(p.id || '');
+  if (!id) throw new Error('empty');
+  reloadMoments();
+  removeMoment(id);
+  return extState();
+});
+
+registerExtCommand('moment.pin', (p = {}) => {
+  needReady();
+  const id = String(p.id || '');
+  if (!id) throw new Error('empty');
+  reloadMoments();
+  toggleMomentPin(id);
+  return extState();
+});
+
+// 外部网页上的「此刻」面板点一条：和 INKSiME 里「没有编辑器时点一条」一致 → 开小窗回看来源
+registerExtCommand('moment.open', (p = {}) => {
+  needReady();
+  const id = String(p.id || '');
+  reloadMoments();
+  const it = momentItems().find((x) => x.id === id);
+  if (!it) throw new Error('missing');
+  openMentionTarget(it.kind, it.ref, extCtx, null, it.display);
+  return { id: it.id, kind: it.kind };
 });
 
 registerExtCommand('note.create', (p = {}) => {
@@ -188,6 +241,10 @@ function attachExtListener() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) announceExtState(); });
 }
 attachExtListener();
+
+// 此刻有任何变化（包括用户在 INKSiME 里自己右键引用 / 插入 / 固定 / 移出）都广播给扩展，
+// 所有网页上的圆形「此刻」浮窗才能与 INKSiME 保持同一个条数与列表。
+onMomentsChange(() => announceExtState());
 
 /** 启动：进入应用（解锁 / 游客）时调用；重复调用只更新 ctx 并重新广播状态。 */
 export function initExtBridge(ctx) {

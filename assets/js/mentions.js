@@ -37,8 +37,14 @@ const b64u = {
     } catch { return ''; }
   },
 };
-export function webRef(url, title = '') {
-  return `w${b64u.enc(JSON.stringify({ u: String(url || ''), t: String(title || '') }))}`;
+// web 的 ref 里同时带 { u: 网址, t: 标题, q: 选中的原话 }：
+// 插入笔记后用户可以把显示文字改短改掉，但小窗里仍能看到当时选中的原话和原网址。
+// 老数据没有 q（只有 {u,t}），解码后 quote 为空字符串，照常工作。
+export function webRef(url, title = '', quote = '') {
+  const payload = { u: String(url || ''), t: String(title || '') };
+  const q = String(quote || '').slice(0, 1200);
+  if (q) payload.q = q;
+  return `w${b64u.enc(JSON.stringify(payload))}`;
 }
 export function decodeWebRef(ref) {
   const s = String(ref || '');
@@ -46,14 +52,14 @@ export function decodeWebRef(ref) {
   try {
     const o = JSON.parse(b64u.dec(s.slice(1)) || 'null');
     if (!o || typeof o.u !== 'string') return null;
-    return { url: o.u, title: String(o.t || '') };
+    return { url: o.u, title: String(o.t || ''), quote: String(o.q || '') };
   } catch { return null; }
 }
 export function webHost(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 export function textRef(text = '') {
-  return `t${b64u.enc(String(text || '').slice(0, 300))}`;
+  return `t${b64u.enc(String(text || '').slice(0, 1200))}`;
 }
 export function decodeTextRef(ref) {
   const s = String(ref || '');

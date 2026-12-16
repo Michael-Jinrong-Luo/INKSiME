@@ -317,7 +317,7 @@ Object.assign(DICT_EN, {
   '天': 'days', '重逢': 'Rediscover', '昨天 ·': 'Yesterday ·', '昨天': 'Yesterday',
   '已逾期': 'overdue', '逾期': 'overdue', '今天到期': 'due today', '休息日': 'Rest day',
   '把一天写成四行：做了什么、学到什么、哪里还可以更好。': 'Four lines a day: what you did, what you learned, what could be better.',
-  '此刻': 'Right now', '换个说法': 'Another', '再来一条': 'Another', '写下来': 'Write it down',
+  '此刻': 'One Moment', '换个说法': 'Another', '再来一条': 'Another', '写下来': 'Write it down',
   '全部完成': 'All done', '已完成': 'Done', '重要': 'Important', '紧急': 'Urgent',
 });
 
@@ -1049,7 +1049,7 @@ Object.assign(DICT_EN, {
   '这个浏览器没有提供 Web Crypto，无法加密。请通过 https 或 localhost 打开。': 'This browser does not provide Web Crypto, so encryption is unavailable. Open it over https or localhost.',
   /* 顶栏 / 侧栏 / 命令面板 */
   '菜单': 'Menu', '切换主题': 'Toggle theme', 'Now：随手记一句（Alt+Q）': 'Now: jot a line (Alt+Q)',
-  '此刻 · 暂存箱': 'Now · scratch box', '游客模式不会写入任何存储': 'Guest mode writes nothing to storage',
+  '此刻 · 暂存箱': 'One Moment · scratch box', '游客模式不会写入任何存储': 'Guest mode writes nothing to storage',
   '搜索或跳转…': 'Search or jump to…', '在哪里写': 'Where to write', '没有找到': 'Nothing found',
   '收件箱': 'Inbox', '一段录音': 'A voice clip', '已收进 Now · 一段录音': 'Saved to Now · voice clip',
   '已收进 Now · 收件箱': 'Saved to Now · inbox',
@@ -1525,14 +1525,14 @@ Object.assign(DICT_EN, {
   '浏览器拦下了自动播放，再点一次': 'The browser blocked autoplay — click again', '这个 MIDI 里没有音符': 'No notes in this MIDI',
   '这一类还是空的。': 'This category is still empty.', '这里还没有曲子。': 'No pieces here yet.',
   /* moment */
-  '固定': 'Pin', '此刻是空的。': 'Now is empty.',
+  '固定': 'Pin', '此刻是空的。': 'One Moment is empty.', '引用到此刻': 'Cite to One Moment', '选中的文字': 'Selected text',
   '插入引用': 'Insert citation', '显示为': 'Show as', '用默认': 'Use default', '插入': 'Insert',
-  '点击插入 · 右键固定': 'Click to insert · right-click to pin', '已固定': 'Pinned', '移出此刻': 'Remove from Now',
+  '点击插入 · 右键固定': 'Click to insert · right-click to pin', '已固定': 'Pinned', '移出此刻': 'Remove from One Moment',
   '文字': 'Text', '网页': 'Web', '网页摘录': 'Web clip',
-  '已经在「此刻」里了': 'Already in Now', '已放进「此刻」': 'Added to Now',
+  '已经在「此刻」里了': 'Already in One Moment', '已放进「此刻」': 'Added to One Moment',
   '已写入笔记': 'Saved to notes', '已加入待办': 'Added to tasks', '已复制': 'Copied',
-  '在笔记、日记、收藏或贴纸里选中一句话，右键「引用到此刻」。': 'Select a line in notes, journal, shelf or a sticker, right-click “Cite to Now”.',
-  '在笔记、日记、收藏、贴纸或网页上选中一句话，右键「引用到此刻」。': 'Select a line in notes, journal, shelf, a sticker, or a web page, right-click “Cite to Now”.',
+  '在笔记、日记、收藏或贴纸里选中一句话，右键「引用到此刻」。': 'Select a line in notes, journal, shelf or a sticker, right-click “Cite to One Moment”.',
+  '在笔记、日记、收藏、贴纸或网页上选中一句话，右键「引用到此刻」。': 'Select a line in notes, journal, shelf, a sticker, or a web page, right-click “Cite to One Moment”.',
   '已固定，插入后还会留着': 'Pinned — stays after inserting', '已取消固定': 'Unpinned', '已引用': 'Cited',
   /* attachments */
   '合并重复': 'Merge duplicates', '清理未使用的附件': 'Clean unused attachments', '只看重复': 'Duplicates only', '另存': 'Save as',

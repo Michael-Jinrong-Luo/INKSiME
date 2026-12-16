@@ -25,6 +25,19 @@ let panel = null;
 let askEl = null;
 let menuEl = null;
 let inited = false;
+const momentChangeSubs = new Set();
+
+/** 开放窗口：此刻有任何变化（增 / 删 / 固定 / 重读）时通知订阅者（ext.js 用它同步扩展浮窗）。 */
+export function onMomentsChange(fn) {
+  if (typeof fn === 'function') {
+    momentChangeSubs.add(fn);
+    return () => momentChangeSubs.delete(fn);
+  }
+  return () => {};
+}
+function emitMomentsChange() {
+  for (const fn of momentChangeSubs) { try { fn(); } catch (e) { console.error(e); } }
+}
 
 function loadMoments() {
   try {
@@ -96,11 +109,13 @@ export function setMomentInsertHandler(fn) {
 
 /* ---------- 界面 ---------- */
 function paintMoment() {
-  if (!fab) return;
-  fab.hidden = !items.length;
-  fab.querySelector('.mf-n').textContent = String(items.length);
-  fab.classList.toggle('has', items.length > 0);
-  if (panel && !panel.hidden) paintMomentPanel();
+  if (fab) {
+    fab.hidden = !items.length;
+    fab.querySelector('.mf-n').textContent = String(items.length);
+    fab.classList.toggle('has', items.length > 0);
+    if (panel && !panel.hidden) paintMomentPanel();
+  }
+  emitMomentsChange();
 }
 
 function paintMomentPanel() {
