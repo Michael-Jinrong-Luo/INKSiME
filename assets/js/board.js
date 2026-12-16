@@ -6206,6 +6206,38 @@ const linkTouches = (l, id) => l.from === id || targetsOf(l).includes(id);
         act: () => (s.staple ? unstable(s) : setStapleMode(s.id)),
       },
     ];
+    items.push(
+      { ic: 'pen', t: st.pen ? '放下笔' : '拿笔画', d: '在纸上画，笔迹跟着纸走 · B', act: () => togglePen(!st.pen) },
+      {
+        ic: 'mute', t: s.doodleHide ? '让批注露出来' : '把这张的批注藏起来', d: '暂时藏起这张的批注',
+        act: () => {
+          pushUndo('显示 / 隐藏批注');
+          s.doodleHide = !s.doodleHide;
+          saveScroll(); persist(); ctx.rerender();
+        },
+      },
+      {
+        ic: 'undo', t: '撤销最后一笔', d: '只撤销最后写下的那一条笔迹',
+        act: () => {
+          if (!doodleCount(s)) return;
+          pushUndo('撤销一笔');
+          s.doodles.pop();
+          saveScroll(); persist(); ctx.rerender();
+        },
+      },
+      {
+        ic: 'x', t: '清空这张的批注', d: '擦掉这张纸上的所有笔迹',
+        act: () => {
+          if (!doodleCount(s)) return;
+          pushUndo('清空批注');
+          delete s.doodles;
+          saveScroll(); persist(); ctx.rerender();
+          toast('这张纸上的笔迹擦干净了');
+        },
+      },
+      { ic: 'bell', t: '设提醒…', d: '挑一个日子，到日子纸会泛红', act: () => askDueDate(s) },
+    );
+    if (s.due) items.push({ ic: 'x', t: '取消提醒', d: '不再提醒这张纸', act: () => setDue([s.id], null) });
     if ((s.kind || 'text') === 'text' && String(s.text || '').trim()) {
       items.push({ ic: 'scissors', t: '从中间撕成两半', d: '撕口起毛；靠在一起会自动拼回去', act: () => splitSticker(s) });
     }
@@ -6332,64 +6364,6 @@ const linkTouches = (l, id) => l.from === id || targetsOf(l).includes(id);
               key: 'E',
               onClick: () => paintEraser(!st.eraser),
             },
-          ];
-        },
-      },
-      {
-        label: '批注',
-        icon: 'pen',
-        submenu: () => [
-          { label: st.pen ? '放下笔' : '拿笔画', icon: 'pen', key: 'B', onClick: () => togglePen(!st.pen) },
-          {
-            label: `撤销最后一笔${doodleCount(s) ? `（${doodleCount(s)} 笔）` : ''}`,
-            icon: 'undo',
-            disabled: !doodleCount(s),
-            onClick: () => {
-              pushUndo('撤销一笔');
-              s.doodles.pop();
-              saveScroll();
-              persist();
-              ctx.rerender();
-            },
-          },
-          {
-            label: s.doodleHide ? '让批注露出来' : '把这张的批注藏起来',
-            icon: s.doodleHide ? 'pen' : 'mute',
-            disabled: !doodleCount(s),
-            onClick: () => {
-              pushUndo('显示 / 隐藏批注');
-              s.doodleHide = !s.doodleHide;
-              saveScroll();
-              persist();
-              ctx.rerender();
-            },
-          },
-          {
-            label: '清空这张的批注',
-            icon: 'x',
-            danger: true,
-            disabled: !doodleCount(s),
-            onClick: () => {
-              pushUndo('清空批注');
-              delete s.doodles;
-              saveScroll();
-              persist();
-              ctx.rerender();
-              toast('这张纸上的笔迹擦干净了');
-            },
-          },
-        ],
-      },
-      {
-        label: '提醒',
-        icon: 'bell',
-        submenu: () => {
-          const d = dueInfo(s);
-          return [
-            ...(d ? [{ head: `现在是 ${s.due}（${d.label}）` }] : []),
-            ...DUE_PRESETS().map((p) => ({ label: p.label, icon: 'bell', onClick: () => setDue([s.id], p.iso) })),
-            { label: '挑一个日子…', icon: 'calendar', onClick: () => askDueDate(s) },
-            ...(s.due ? ['-', { label: '取消提醒', icon: 'x', onClick: () => setDue([s.id], null) }] : []),
           ];
         },
       },

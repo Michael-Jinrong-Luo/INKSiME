@@ -1,5 +1,9 @@
 // store.js — session, vault, CRUD and the encrypted sync loop.
-import { deriveKey, encryptJSON, decryptJSON, randomB64, uidFor, ITER, SCHEME } from './crypto.js';
+import {
+  deriveKey, encryptJSON, decryptJSON, randomB64, uidFor, pwPolicy,
+  ITER, LEGACY_ITER, SALT_BYTES, SCHEME, CRYPTO_VERSION, KDF, CIPHER,
+  recordAad, metaAad, boardAad, verifierAad,
+} from './crypto.js';
 import { idbGet, idbSet, idbDel } from './idb.js';
 import { MemoryBackend } from './backend.js';
 import { demoVault, demoBoard } from './demo.js';
@@ -14,6 +18,8 @@ export const S = {
   key: null,          // CryptoKey (non-extractable)
   vault: null,
   remoteSha: null,
+  remoteFiles: null,  // v2：每个模块文件的 sha { meta, notes, ... }
+  remoteDigests: null, // v2：上次同步时各模块明文的指纹，用来判断哪些文件要重写
   dirty: false,
   syncing: false,
   pending: false,
@@ -41,9 +47,9 @@ export async function startGuest() {
   // seed one board file so the canvas has something to show
   const demo = demoBoard();
   S.vault.boards = [demo.meta];
-  await be.putFile(boardPath('guest', demo.meta.id), JSON.stringify(
-    await encryptJSON(S.key, { v: 1, stickers: demo.stickers, links: demo.links || [] })
-  ));
+  const gAt = Date.now();
+  const gEnc = await encryptJSON(S.key, { v: 1, stickers: demo.stickers, links: demo.links || [] }, { aad: boardAad('guest', demo.meta.id, gAt) });
+  await be.putFile(boardPath('guest', demo.meta.id), JSON.stringify({ ...gEnc, at: gAt }));
   S.remoteSha = null;
   S.guest = true;
   S.dirty = false;
@@ -59,8 +65,14 @@ export function subscribe(fn) { subs.add(fn); return () => subs.delete(fn); }
 export function emit(evt = 'change') { for (const fn of subs) { try { fn(evt); } catch (e) { console.error(e); } } }
 
 /* ---------- paths ---------- */
+/* v1 旧路径（只读兼容 / 迁移后删除） */
 export const accountPath = (uidStr) => `inksime/accounts/${uidStr}.json`;
 export const dataPath = (uidStr) => `inksime/data/${uidStr}.enc`;
+/* v2 明文头（KDF 参数 / 版本 / 校验块）与按模块分文件的密文 */
+export const cryptoPath = (uidStr) => `inksime/crypto/${uidStr}.json`;
+export const metaPath = (uidStr) => `inksime/v2/${uidStr}/meta.enc`;
+export const collPath = (uidStr, coll) => `inksime/v2/${uidStr}/${coll}.enc`;
+const META_KEYS = ['v', 'createdAt', 'updatedAt', 'profile', 'settings', 'restDays', 'digests', 'trash', 'assets', 'boards'];
 
 /* ---------- vault ---------- */
 function emptyVault(username, displayName) {
@@ -330,62 +342,216 @@ export function attachBackend(backend, backendId) {
   S.backendId = backendId || '';
 }
 
+/* ==================== 加密格式 v2 ====================
+   - 明文头 inksime/crypto/<uid>.json：KDF 参数、版本、校验块
+   - 元数据 inksime/v2/<uid>/meta.enc：profile/settings/trash/assets/boards 等
+   - 每个集合一个文件 inksime/v2/<uid>/<coll>.enc，里面每条记录各自
+     AES-256-GCM 加密（随机 96-bit nonce，AAD 绑定版本/用户/集合/ID/rev/updatedAt）
+   - 旧版 v1（整库一个 data/<uid>.enc）仍可登录，登录时自动迁移到 v2 并删除旧文件
+   ====================================================== */
+const isV2 = (acc) => !!(acc && Number(acc.version) >= CRYPTO_VERSION);
+const headerIters = (acc) => Number((acc && acc.kdf && acc.kdf.iterations) || (acc && acc.iters)) || ITER;
+const headerSalt = (acc) => (acc && acc.kdf && acc.kdf.salt) || (acc && acc.salt);
+
+export function headerV2({ uid, salt, iters, verifier, createdAt, updatedAt }) {
+  return {
+    app: 'inksime',
+    version: CRYPTO_VERSION,
+    v: CRYPTO_VERSION,
+    scheme: SCHEME,
+    uid,
+    kdf: { algo: KDF.algo, hash: KDF.hash, iterations: iters, salt, saltBytes: SALT_BYTES },
+    cipher: { ...CIPHER },
+    salt, iters, verifier,
+    createdAt: createdAt || Date.now(),
+    updatedAt: updatedAt || Date.now(),
+  };
+}
+
+function metaOf(vault) {
+  const m = {};
+  for (const k of META_KEYS) m[k] = vault[k];
+  return m;
+}
+const digestMeta = (vault) => JSON.stringify(metaOf(vault));
+
+async function encMetaV2(uid, key, vault) {
+  const at = vault.updatedAt || Date.now();
+  const { iv, ct } = await encryptJSON(key, metaOf(vault), { aad: metaAad(uid, at) });
+  return JSON.stringify({ v: 2, at, iv, ct });
+}
+async function decMetaV2(uid, key, text) {
+  let p;
+  try { p = JSON.parse(text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+  if (!p || p.v !== 2 || !p.iv || !p.ct) throw new Error('加密数据格式不正确');
+  return decryptJSON(key, p, { aad: metaAad(uid, p.at) });
+}
+async function encCollV2(uid, key, coll, records) {
+  const out = [];
+  for (const rec of records) {
+    const { iv, ct } = await encryptJSON(key, rec, { aad: recordAad(uid, coll, rec) });
+    out.push({ id: rec.id, rev: rec.rev || 0, updatedAt: rec.updatedAt || 0, n: iv, c: ct });
+  }
+  return JSON.stringify({ v: 2, col: coll, at: Date.now(), records: out });
+}
+async function decCollV2(uid, key, coll, text) {
+  let p;
+  try { p = JSON.parse(text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+  if (!p || p.v !== 2 || !Array.isArray(p.records)) throw new Error('加密数据格式不正确');
+  const out = [];
+  for (const r of p.records) {
+    const rec = await decryptJSON(key, { iv: r.n, ct: r.c }, {
+      aad: `inksime:v2|ver=${CRYPTO_VERSION}|uid=${uid}|col=${coll}|id=${r.id}|rev=${r.rev || 0}|upd=${r.updatedAt || 0}`,
+    });
+    out.push(rec);
+  }
+  return out;
+}
+
+async function verifyAccountKey(key, account, uid) {
+  const v = isV2(account)
+    ? await decryptJSON(key, account.verifier, { aad: verifierAad(uid) })
+    : await decryptJSON(key, account.verifier);
+  if (!v || v.uid !== account.uid) throw new Error('bad');
+  return v;
+}
+
+async function putFileAuto(path, text, message) {
+  try {
+    const r = await S.backend.putFile(path, text, { message });
+    return r.sha;
+  } catch (e) {
+    if (e.status === 422 || e.status === 409) {
+      const cur = await S.backend.getFile(path);
+      if (cur) {
+        const r2 = await S.backend.putFile(path, text, { sha: cur.sha, message });
+        return r2.sha;
+      }
+    }
+    throw e;
+  }
+}
+async function putFileWithSha(path, text, sha, message) {
+  let useSha = sha || undefined;
+  if (!useSha) {
+    const cur = await S.backend.getFile(path);
+    if (cur) useSha = cur.sha;
+  }
+  const r = await S.backend.putFile(path, text, { sha: useSha, message });
+  return r.sha;
+}
+
+async function pullV2Files(uid, key) {
+  const metaFile = await S.backend.getFile(metaPath(uid));
+  if (!metaFile) return null;
+  const meta = await decMetaV2(uid, key, metaFile.text);
+  const vault = normalize({ ...meta });
+  const files = { meta: metaFile.sha };
+  const digests = {};
+  await Promise.all(COLLECTIONS.map(async (coll) => {
+    const f = await S.backend.getFile(collPath(uid, coll));
+    if (!f) { vault[coll] = []; files[coll] = null; digests[coll] = '[]'; return; }
+    const recs = await decCollV2(uid, key, coll, f.text);
+    vault[coll] = recs;
+    files[coll] = f.sha;
+    digests[coll] = JSON.stringify(recs);
+  }));
+  digests.meta = digestMeta(vault);
+  return { vault: normalize(vault), files, digests };
+}
+
 async function pullVault() {
   if (!S.account) return null;
-  const f = await S.backend.getFile(dataPath(S.account.uid));
-  if (!f) return null;
-  let parsed;
-  try { parsed = JSON.parse(f.text); } catch { throw new Error('远端数据已损坏，无法解析'); }
-  const vault = normalize(await decryptJSON(S.key, parsed));
-  return { sha: f.sha, vault };
+  if (!isV2(S.account)) {
+    const f = await S.backend.getFile(dataPath(S.account.uid));
+    if (!f) return null;
+    let parsed;
+    try { parsed = JSON.parse(f.text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+    const vault = normalize(await decryptJSON(S.key, parsed));
+    return { sha: f.sha, vault };
+  }
+  const r = await pullV2Files(S.account.uid, S.key);
+  if (!r) return null;
+  S.remoteFiles = r.files;
+  S.remoteDigests = r.digests;
+  return { sha: r.files.meta || null, vault: r.vault };
+}
+
+/** 把 v1 的整库密文迁移到 v2（新盐 + 600k 迭代 + 每条记录独立加密），写完新头后删旧文件。 */
+async function migrateLegacyToV2(uid, password, vault, profileName) {
+  const salt = randomB64(SALT_BYTES);
+  const key = await deriveKey(password, salt, ITER);
+  const verifier = await encryptJSON(key, { uid, username: profileName || '', check: 'inksime' }, { aad: verifierAad(uid) });
+  const now = Date.now();
+  const account = headerV2({ uid, salt, iters: ITER, verifier, createdAt: now, updatedAt: now });
+  const files = {};
+  const digests = {};
+  const metaText = await encMetaV2(uid, key, vault);
+  files.meta = await putFileAuto(metaPath(uid), metaText, 'inksime: migrate vault (meta)');
+  digests.meta = digestMeta(vault);
+  for (const coll of COLLECTIONS) {
+    const recs = vault[coll] || [];
+    digests[coll] = JSON.stringify(recs);
+    if (!recs.length) {
+      const old = await S.backend.getFile(collPath(uid, coll));
+      if (old) {
+        files[coll] = await putFileAuto(collPath(uid, coll), JSON.stringify({ v: 2, col: coll, at: Date.now(), records: [] }), `inksime: migrate vault (${coll})`);
+      } else files[coll] = null;
+      continue;
+    }
+    const text = await encCollV2(uid, key, coll, recs);
+    files[coll] = await putFileAuto(collPath(uid, coll), text, `inksime: migrate vault (${coll})`);
+  }
+  // 头最后写：写失败时旧头 + 旧数据仍然可用
+  await putFileAuto(cryptoPath(uid), JSON.stringify(account, null, 2), 'inksime: upgrade crypto header to v2');
+  // 旧文件删掉（旧口令不再能解开任何东西）
+  try {
+    const oldAcc = await S.backend.getFile(accountPath(uid));
+    if (oldAcc) await S.backend.deleteFile(accountPath(uid), { sha: oldAcc.sha, message: 'inksime: retire v1 account file' });
+    const oldData = await S.backend.getFile(dataPath(uid));
+    if (oldData) await S.backend.deleteFile(dataPath(uid), { sha: oldData.sha, message: 'inksime: retire v1 vault file' });
+  } catch (e) { console.warn('[inksime] cleanup v1 files failed', e); }
+  return { account, key, vault: normalize(vault), files, digests };
 }
 
 /* ---------- auth ---------- */
 export async function register({ username, displayName, password, remember }) {
   if (!S.backend) throw new Error('尚未连接存储');
+  const pol = pwPolicy(password);
+  if (!pol.ok) throw new Error(pwPolicyZh(pol));
   const uname = String(username || '').trim();
   const uidStr = await uidFor(uname);
-  const path = accountPath(uidStr);
 
-  const existing = await S.backend.getFile(path);
-  if (existing) throw new Error('这个用户名已经被占用了');
+  const [cExisting, aExisting] = await Promise.all([
+    S.backend.getFile(cryptoPath(uidStr)),
+    S.backend.getFile(accountPath(uidStr)),
+  ]);
+  if (cExisting || aExisting) throw new Error('这个用户名已经被占用了');
 
-  const salt = randomB64(16);
+  const salt = randomB64(SALT_BYTES);
   const key = await deriveKey(password, salt, ITER);
-  const verifier = await encryptJSON(key, { uid: uidStr, username: uname, check: 'inksime' });
-
-  // Nothing identifying goes into this file in the clear: the folder name is a
-  // hash of the username, and the display name lives inside the encrypted vault.
-  const account = {
-    app: 'inksime',
-    v: 1,
-    scheme: SCHEME,
-    uid: uidStr,
-    salt,
-    iters: ITER,
-    verifier,
-    createdAt: Date.now(),
-  };
+  const verifier = await encryptJSON(key, { uid: uidStr, username: uname, check: 'inksime' }, { aad: verifierAad(uidStr) });
+  const now = Date.now();
+  const account = headerV2({ uid: uidStr, salt, iters: ITER, verifier, createdAt: now, updatedAt: now });
 
   const vault = emptyVault(uname, displayName);
-  const payload = JSON.stringify(await encryptJSON(key, vault), null, 0);
-
-  await S.backend.putFile(path, JSON.stringify(account, null, 2), {
-    message: `inksime: create account for ${uname}`,
-  });
-  const putRes = await S.backend.putFile(dataPath(uidStr), payload, {
-    message: `inksime: initialize vault`,
-  });
+  const metaText = await encMetaV2(uidStr, key, vault);
+  const putRes = await putFileAuto(metaPath(uidStr), metaText, 'inksime: initialize vault');
+  await putFileAuto(cryptoPath(uidStr), JSON.stringify(account, null, 2), `inksime: create account for ${uname}`);
 
   S.account = { ...account, username: uname, displayName: displayName || uname };
   S.key = key;
   S.vault = vault;
-  S.remoteSha = putRes.sha;
+  S.remoteFiles = { meta: putRes };
+  S.remoteDigests = { meta: digestMeta(vault) };
+  for (const c of COLLECTIONS) { S.remoteFiles[c] = null; S.remoteDigests[c] = '[]'; }
+  S.remoteSha = putRes;
   S.lastSyncAt = Date.now();
   S.dirty = false;
   S.ready = true;
   S.guest = false;
   S.error = null;
+  if (!remember) await idbDel('session');
   if (remember) await persistSession();
   emit('ready');
 }
@@ -394,44 +560,74 @@ export async function login({ username, password, remember }) {
   if (!S.backend) throw new Error('尚未连接存储');
   const uname = String(username || '').trim();
   const uidStr = await uidFor(uname);
-  const f = await S.backend.getFile(accountPath(uidStr));
+  let f = await S.backend.getFile(cryptoPath(uidStr));
+  let legacyFile = false;
+  if (!f) { f = await S.backend.getFile(accountPath(uidStr)); legacyFile = !!f; }
   if (!f) throw new Error('找不到这个账号，请确认用户名与仓库是否对应');
 
   let account;
   try { account = JSON.parse(f.text); } catch { throw new Error('账号文件已损坏'); }
   if (account.app !== 'inksime') throw new Error('这不是一个 INKSiME 账号文件');
 
-  const key = await deriveKey(password, account.salt, account.iters || ITER);
+  const legacy = legacyFile || !isV2(account);
+  const key = await deriveKey(password, headerSalt(account), headerIters(account));
   try {
-    const v = await decryptJSON(key, account.verifier);
-    if (!v || v.uid !== account.uid) throw new Error('bad');
+    await verifyAccountKey(key, account, uidStr);
   } catch {
     throw new Error('密码不正确');
   }
 
-  S.account = account;
-  S.key = key;
-
-  let remote = null;
-  try { remote = await pullVault(); } catch (e) { throw new Error('无法解密云端数据：' + e.message); }
-  if (remote) {
-    S.vault = remote.vault;
-    S.remoteSha = remote.sha;
+  if (legacy) {
+    let vault = null;
+    const df = await S.backend.getFile(dataPath(uidStr));
+    if (df) {
+      let parsed;
+      try { parsed = JSON.parse(df.text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+      try { vault = normalize(await decryptJSON(key, parsed)); } catch (e) { throw new Error('无法解密云端数据：' + e.message); }
+    }
+    let migrated;
+    try {
+      migrated = await migrateLegacyToV2(uidStr, password, vault || emptyVault(uname, ''), uname);
+    } catch (e) {
+      throw new Error('升级到新版加密格式失败，旧数据仍保持原样，请重试：' + (e.message || '网络异常'));
+    }
+    S.account = {
+      ...migrated.account,
+      username: migrated.vault.profile?.username || uname,
+      displayName: migrated.vault.profile?.displayName || uname,
+    };
+    S.key = migrated.key;
+    S.vault = migrated.vault;
+    S.remoteFiles = migrated.files;
+    S.remoteDigests = migrated.digests;
+    S.remoteSha = migrated.files.meta || null;
   } else {
-    // account exists but the vault file is gone — start clean, keep the same identity
-    S.vault = emptyVault(uname, '');
-    S.remoteSha = null;
+    S.account = account;
+    S.key = key;
+    let remote = null;
+    try { remote = await pullVault(); } catch (e) { throw new Error('无法解密云端数据：' + e.message); }
+    if (remote) {
+      S.vault = remote.vault;
+      S.remoteSha = remote.sha;
+    } else {
+      // account exists but the vault file is gone — start clean, keep the same identity
+      S.vault = emptyVault(uname, '');
+      S.remoteSha = null;
+      S.remoteFiles = null;
+      S.remoteDigests = null;
+    }
+    S.account = {
+      ...account,
+      username: S.vault.profile?.username || uname,
+      displayName: S.vault.profile?.displayName || uname,
+    };
   }
-  S.account = {
-    ...account,
-    username: S.vault.profile?.username || uname,
-    displayName: S.vault.profile?.displayName || uname,
-  };
   S.lastSyncAt = Date.now();
   S.dirty = false;
   S.ready = true;
   S.guest = false;
   S.error = null;
+  if (!remember) await idbDel('session');
   if (remember) await persistSession();
   emit('ready');
 }
@@ -486,63 +682,104 @@ export async function lock({ forget = false } = {}) {
   S.key = null;
   S.vault = null;
   S.remoteSha = null;
+  S.remoteFiles = null;
+  S.remoteDigests = null;
   S.ready = false;
   S.dirty = false;
   S.error = null;
   emit('locked');
 }
 
+/** 主密码规则的中文说明（store 层兜底；界面会用本地化文案） */
+export function pwPolicyZh(pol) {
+  const map = {
+    length: `主密码至少 ${12} 位`,
+    tooLong: '主密码太长了（最多 256 位）',
+    lower: '主密码需要至少一个小写字母',
+    upper: '主密码需要至少一个大写字母',
+    digit: '主密码需要至少一个数字',
+    symbol: '主密码需要至少一个特殊字符（如 ! @ # $ % 等）',
+    weak: '这个密码太常见了，换一个',
+    repeat: '不要用重复的字符',
+    sequence: '不要用连续的数字或字母（如 1234、abcd）',
+  };
+  return (pol.errors || []).map((k) => map[k] || k).join('；') || '主密码不符合规则';
+}
+
 export async function changePassword(oldPw, newPw) {
   if (S.guest) throw new Error('游客模式没有密码');
   if (!S.account) throw new Error('未登录');
-  const oldKey = await deriveKey(oldPw, S.account.salt, S.account.iters || ITER);
-  try { await decryptJSON(oldKey, S.account.verifier); } catch { throw new Error('当前密码不正确'); }
+  const uid = S.account.uid;
+  const legacy = !isV2(S.account);
+  const oldKey = await deriveKey(oldPw, headerSalt(S.account), headerIters(S.account));
+  try { await verifyAccountKey(oldKey, S.account, uid); } catch { throw new Error('当前密码不正确'); }
+  const pol = pwPolicy(newPw);
+  if (!pol.ok) throw new Error(pwPolicyZh(pol));
 
-  const salt = randomB64(16);
+  const salt = randomB64(SALT_BYTES);
   const key = await deriveKey(newPw, salt, ITER);
-  const verifier = await encryptJSON(key, { uid: S.account.uid, username: S.account.username, check: 'inksime' });
-  const stored = {
-    app: 'inksime', v: 1, scheme: SCHEME,
-    uid: S.account.uid, salt, iters: ITER, verifier,
+  const verifier = await encryptJSON(key, { uid, username: S.account.username, check: 'inksime' }, { aad: verifierAad(uid) });
+  const stored = headerV2({
+    uid, salt, iters: ITER, verifier,
     createdAt: S.account.createdAt, updatedAt: Date.now(),
-  };
+  });
 
-  // Rotating a key means rewriting two files that must agree. Write the vault
-  // first, and if the account file cannot be updated, re-encrypt the vault with
-  // the old key so the user is never left with an unreadable vault.
-  const accFile = await S.backend.getFile(accountPath(stored.uid));
-  if (!accFile) throw new Error('账号文件丢失');
-
-  const newVault = JSON.stringify(await encryptJSON(key, S.vault));
-  let wrote = false;
+  // 所有模块都用新密钥重写；最后写头。任何一步失败都尽量用旧密钥写回去。
+  const oldFiles = S.remoteFiles ? { ...S.remoteFiles } : {};
+  const files = { ...oldFiles };
+  const digests = {};
+  const writtenColls = [];
   try {
-    const r = await S.backend.putFile(dataPath(stored.uid), newVault, {
-      sha: S.remoteSha,
-      message: 'inksime: re-encrypt vault',
-    });
-    S.remoteSha = r.sha;
-    wrote = true;
-
-    await S.backend.putFile(accountPath(stored.uid), JSON.stringify(stored, null, 2), {
-      sha: accFile.sha,
+    const mText = await encMetaV2(uid, key, S.vault);
+    files.meta = await putFileWithSha(metaPath(uid), mText, oldFiles.meta, 'inksime: re-encrypt vault (meta)');
+    digests.meta = digestMeta(S.vault);
+    for (const coll of COLLECTIONS) {
+      const recs = S.vault[coll] || [];
+      digests[coll] = JSON.stringify(recs);
+      const hasRemote = legacy ? !!(await S.backend.getFile(collPath(uid, coll))) : !!oldFiles[coll];
+      if (!recs.length && !hasRemote) { files[coll] = legacy ? null : (oldFiles[coll] || null); continue; }
+      const text = await encCollV2(uid, key, coll, recs);
+      files[coll] = await putFileWithSha(collPath(uid, coll), text, legacy ? undefined : oldFiles[coll], `inksime: re-encrypt vault (${coll})`);
+      writtenColls.push(coll);
+    }
+    // 头文件最后写（sha 用当前远端那一份）
+    const curHeader = await S.backend.getFile(cryptoPath(uid));
+    const headerSha = curHeader ? curHeader.sha : undefined;
+    await S.backend.putFile(cryptoPath(uid), JSON.stringify(stored, null, 2), {
+      sha: headerSha,
       message: 'inksime: rotate master key',
     });
   } catch (e) {
-    if (wrote) {
+    // 回滚：把已经写过的模块用旧密钥写回去（旧头还没被替换时仍可读）
+    if (!legacy) {
       try {
-        const rollback = JSON.stringify(await encryptJSON(oldKey, S.vault));
-        const r2 = await S.backend.putFile(dataPath(stored.uid), rollback, {
-          sha: S.remoteSha,
-          message: 'inksime: rollback key rotation',
-        });
-        S.remoteSha = r2.sha;
+        const mText2 = await encMetaV2(uid, oldKey, S.vault);
+        files.meta = await putFileWithSha(metaPath(uid), mText2, files.meta, 'inksime: rollback key rotation');
+        for (const coll of writtenColls) {
+          const recs = S.vault[coll] || [];
+          const text2 = await encCollV2(uid, oldKey, coll, recs);
+          files[coll] = await putFileWithSha(collPath(uid, coll), text2, files[coll], 'inksime: rollback key rotation');
+        }
       } catch { /* nothing more we can do offline */ }
     }
     throw new Error('更换失败，数据保持原样：' + (e.message || '网络异常'));
   }
 
+  // 旧 v1 文件删掉：改完密码后旧口令不该还能解开旧密文
+  if (legacy) {
+    try {
+      const oldAcc = await S.backend.getFile(accountPath(uid));
+      if (oldAcc) await S.backend.deleteFile(accountPath(uid), { sha: oldAcc.sha, message: 'inksime: retire v1 account file' });
+      const oldData = await S.backend.getFile(dataPath(uid));
+      if (oldData) await S.backend.deleteFile(dataPath(uid), { sha: oldData.sha, message: 'inksime: retire v1 vault file' });
+    } catch (e) { console.warn('[inksime] cleanup v1 files failed', e); }
+  }
+
   S.account = { ...stored, username: S.account.username, displayName: S.account.displayName };
   S.key = key;
+  S.remoteFiles = files;
+  S.remoteDigests = digests;
+  S.remoteSha = files.meta || null;
   S.dirty = false;
 
   await persistSession();
@@ -552,10 +789,22 @@ export async function changePassword(oldPw, newPw) {
 export async function deleteRemote() {
   if (S.guest) return;
   if (!S.account) return;
-  const acc = await S.backend.getFile(accountPath(S.account.uid));
-  const dat = await S.backend.getFile(dataPath(S.account.uid));
-  if (dat) await S.backend.deleteFile(dataPath(S.account.uid), { sha: dat.sha, message: 'inksime: delete vault' });
-  if (acc) await S.backend.deleteFile(accountPath(S.account.uid), { sha: acc.sha, message: 'inksime: delete account' });
+  const uid = S.account.uid;
+  const del = async (path) => {
+    const f = await S.backend.getFile(path).catch(() => null);
+    if (f) await S.backend.deleteFile(path, { sha: f.sha, message: 'inksime: delete vault' });
+  };
+  await del(metaPath(uid));
+  for (const c of COLLECTIONS) await del(collPath(uid, c));
+  await del(cryptoPath(uid));
+  if (S.vault && Array.isArray(S.vault.boards)) {
+    for (const b of S.vault.boards) await del(boardPath(uid, b.id));
+  }
+  // 旧版文件
+  const acc = await S.backend.getFile(accountPath(uid));
+  const dat = await S.backend.getFile(dataPath(uid));
+  if (dat) await S.backend.deleteFile(dataPath(uid), { sha: dat.sha, message: 'inksime: delete vault' });
+  if (acc) await S.backend.deleteFile(accountPath(uid), { sha: acc.sha, message: 'inksime: delete account' });
   await idbDel('session');
 }
 
@@ -622,6 +871,118 @@ export async function restoreSnapshot(at) {
   return true;
 }
 
+/* ==================== 同步（v2：按模块 + 每条记录独立密文） ==================== */
+function mergeMeta(local, remote) {
+  if (!local) return remote;
+  if (!remote) return local;
+  const base = (local.updatedAt || 0) >= (remote.updatedAt || 0) ? local : remote;
+  const out = { ...base };
+  out.createdAt = Math.min(local.createdAt || Date.now(), remote.createdAt || Date.now());
+  out.trash = { ...(remote.trash || {}), ...(local.trash || {}) };
+  out.assets = { ...(remote.assets || {}), ...(local.assets || {}) };
+  out.restDays = { ...(remote.restDays || {}), ...(local.restDays || {}) };
+  out.digests = { ...(remote.digests || {}), ...(local.digests || {}) };
+  const bm = new Map();
+  for (const b of (remote.boards || [])) bm.set(b.id, b);
+  for (const b of (local.boards || [])) {
+    const cur = bm.get(b.id);
+    if (!cur || (b.updatedAt || 0) >= (cur.updatedAt || 0)) bm.set(b.id, b);
+  }
+  out.boards = [...bm.values()].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  return out;
+}
+
+function mergeVaultV2(local, remote) {
+  const out = normalize({ ...mergeMeta(metaOf(local), metaOf(remote)), trash: { ...(remote.trash || {}), ...(local.trash || {}) } });
+  for (const c of COLLECTIONS) out[c] = mergeList(local[c] || [], remote[c] || [], out.trash);
+  out.updatedAt = Date.now();
+  return out;
+}
+
+async function pushV2Once() {
+  const uid = S.account.uid;
+  if (!S.remoteFiles) S.remoteFiles = {};
+  if (!S.remoteDigests) S.remoteDigests = {};
+  const files = S.remoteFiles;
+  const digests = S.remoteDigests;
+
+  const mDig = digestMeta(S.vault);
+  if (mDig !== digests.meta) {
+    const text = await encMetaV2(uid, S.key, S.vault);
+    const sha = await putV2File(metaPath(uid), text, files.meta, `inksime: sync meta ${stamp()}`);
+    files.meta = sha;
+    digests.meta = mDig;
+  }
+  for (const coll of COLLECTIONS) {
+    const recs = S.vault[coll] || [];
+    const dig = JSON.stringify(recs);
+    const had = digests[coll];
+    const hasFile = !!files[coll];
+    if (had === dig) continue;
+    if (!hasFile && dig === '[]') { digests[coll] = dig; continue; }
+    const text = await encCollV2(uid, S.key, coll, recs);
+    const sha = await putV2File(collPath(uid, coll), text, files[coll], `inksime: sync ${coll} ${stamp()}`);
+    files[coll] = sha;
+    digests[coll] = dig;
+  }
+}
+
+async function putV2File(path, text, sha, message) {
+  const res = await S.backend.putFile(path, text, { sha: sha || undefined, message });
+  return res.sha;
+}
+
+async function syncV2Push() {
+  const uid = S.account.uid;
+  try {
+    await pushV2Once();
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) {
+      const remote = await pullV2Files(uid, S.key);
+      if (!remote) throw e;
+      S.vault = mergeVaultV2(S.vault, remote.vault);
+      S.remoteFiles = remote.files;
+      S.remoteDigests = remote.digests;
+      await pushV2Once();
+      emit('merged');
+    } else {
+      throw e;
+    }
+  }
+  const snap = JSON.stringify(await encryptJSON(S.key, S.vault));
+  await pushSnapshot(snap);
+}
+
+/* 旧版 v1 同步（只在从旧版会话直接恢复、还没重新登录迁移时走到） */
+async function syncLegacyPush() {
+  const payload = JSON.stringify(await encryptJSON(S.key, S.vault));
+  try {
+    const res = await S.backend.putFile(dataPath(S.account.uid), payload, {
+      sha: S.remoteSha,
+      message: `inksime: sync ${stamp()}`,
+    });
+    S.remoteSha = res.sha;
+    await pushSnapshot(payload);
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) {
+      const remote = await pullVault();
+      if (!remote) throw e;
+      S.vault = mergeVaults(S.vault, remote.vault);
+      S.remoteSha = remote.sha;
+      const p2 = JSON.stringify(await encryptJSON(S.key, S.vault));
+      const r2 = await S.backend.putFile(dataPath(S.account.uid), p2, {
+        sha: S.remoteSha,
+        message: `inksime: merge ${stamp()}`,
+      });
+      S.remoteSha = r2.sha;
+      await pushSnapshot(p2);
+      emit('merged');
+    } else {
+      throw e;
+    }
+  }
+}
+
 export async function sync({ force = false } = {}) {
   if (!S.ready || !S.account || !S.key) return;
   if (S.guest) { S.dirty = false; return; }
@@ -634,32 +995,8 @@ export async function sync({ force = false } = {}) {
 
   try {
     S.vault.updatedAt = Date.now();
-    const payload = JSON.stringify(await encryptJSON(S.key, S.vault));
-    try {
-      const res = await S.backend.putFile(dataPath(S.account.uid), payload, {
-        sha: S.remoteSha,
-        message: `inksime: sync ${stamp()}`,
-      });
-      S.remoteSha = res.sha;
-      await pushSnapshot(payload);
-    } catch (e) {
-      if (e.status === 409 || e.status === 422) {
-        const remote = await pullVault();
-        if (!remote) throw e;
-        S.vault = mergeVaults(S.vault, remote.vault);
-        S.remoteSha = remote.sha;
-        const p2 = JSON.stringify(await encryptJSON(S.key, S.vault));
-        const r2 = await S.backend.putFile(dataPath(S.account.uid), p2, {
-          sha: S.remoteSha,
-          message: `inksime: merge ${stamp()}`,
-        });
-        S.remoteSha = r2.sha;
-        await pushSnapshot(p2);
-        emit('merged');
-      } else {
-        throw e;
-      }
-    }
+    if (isV2(S.account)) await syncV2Push();
+    else await syncLegacyPush();
     S.dirty = false;
     S.lastSyncAt = Date.now();
   } catch (e) {
@@ -682,11 +1019,16 @@ export async function exportBundle(passphrase) {
       boards.push({ meta: m, stickers: b.stickers, links: b.links || [], trash: b.trash || [] });
     } catch (e) { /* 读不出的板子跳过，别让整份备份失败 */ }
   }
-  const bundle = { v: 1, exportedAt: new Date().toISOString(), vault: S.vault, boards };
-  const salt = randomB64(16);
+  const bundle = { v: 2, exportedAt: new Date().toISOString(), vault: S.vault, boards };
+  const salt = randomB64(SALT_BYTES);
   const key = await deriveKey(passphrase, salt, ITER);
   const payload = await encryptJSON(key, bundle);
-  return JSON.stringify({ app: 'inksime-backup', v: 1, salt, iters: ITER, payload }, null, 0);
+  return JSON.stringify({
+    app: 'inksime-backup', v: 2,
+    kdf: { algo: 'PBKDF2-HMAC-SHA256', hash: 'SHA-256', iterations: ITER, saltBytes: SALT_BYTES },
+    cipher: { algo: 'AES-256-GCM', keyBits: 256, nonceBits: 96 },
+    salt, iters: ITER, payload,
+  }, null, 0);
 }
 
 export async function importBundle(text, passphrase, { replace = false } = {}) {
@@ -871,7 +1213,11 @@ export async function loadBoard(id, { cache = true } = {}) {
   let inbox = null;
   let autoArchive = 0;
   if (f) {
-    const dec = await decryptJSON(S.key, JSON.parse(f.text));
+    let parsed;
+    try { parsed = JSON.parse(f.text); } catch { throw new Error('这个剪贴板的数据已损坏'); }
+    const dec = (parsed && parsed.v === 2 && parsed.at != null)
+      ? await decryptJSON(S.key, parsed, { aad: boardAad(S.account.uid, id, parsed.at) })
+      : await decryptJSON(S.key, parsed);
     stickers = Array.isArray(dec.stickers) ? dec.stickers : [];
     links = Array.isArray(dec.links) ? dec.links : [];
     trash = Array.isArray(dec.trash) ? dec.trash : [];
@@ -962,9 +1308,12 @@ export async function saveBoard(id, data) {
   const autoArchive = data && Number.isFinite(Number(data.autoArchive))
     ? Number(data.autoArchive)
     : ((prev && prev.autoArchive) || 0);
-  const payload = JSON.stringify(await encryptJSON(S.key, {
-    v: 1, stickers, links, trash, bg, grid, log, ...extra, orderOn, inbox, autoArchive, updatedAt: Date.now(),
-  }));
+  const boardAt = Date.now();
+  const boardBody = {
+    v: 1, stickers, links, trash, bg, grid, log, ...extra, orderOn, inbox, autoArchive, updatedAt: boardAt,
+  };
+  const bEnc = await encryptJSON(S.key, boardBody, { aad: boardAad(S.account.uid, id, boardAt) });
+  const payload = JSON.stringify({ ...bEnc, at: boardAt });
   try {
     const res = await S.backend.putFile(boardPath(S.account.uid, id), payload, {
       sha: prev ? prev.sha : null,

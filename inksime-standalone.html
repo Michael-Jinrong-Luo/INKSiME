@@ -1,12 +1,27 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" class="lang-en" data-theme="light">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<title>INKSiME · 私人记录馆</title>
-<meta name="description" content="端到端加密的私人记录馆。笔记、待办、日记、习惯、账目、收藏，全部加密存放在你自己的 GitHub 仓库。"/>
+<title>INKSiME · A private journal</title>
+<meta name="description" content="An end-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards. Encrypted on your device and stored in your own private GitHub repo — no server, no tracking."/>
+<meta name="robots" content="noindex,nofollow"/>
+<link rel="canonical" href="https://inksime.jr-l.com/"/>
+<meta name="application-name" content="INKSiME"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="INKSiME"/>
+<meta property="og:locale" content="en_US"/>
+<meta property="og:locale:alternate" content="zh_CN"/>
+<meta property="og:title" content="INKSiME · A private journal"/>
+<meta property="og:description" content="An end-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards. Encrypted on your device and stored in your own private GitHub repo — no server, no tracking."/>
+<meta property="og:url" content="https://inksime.jr-l.com/"/>
+<meta property="og:image" content="https://inksime.jr-l.com/icon-512.png"/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="INKSiME · A private journal"/>
+<meta name="twitter:description" content="End-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards — encrypted and stored in your own private GitHub repo."/>
+<meta name="twitter:image" content="https://inksime.jr-l.com/icon-512.png"/>
 <meta name="color-scheme" content="light dark"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self' blob:"/>
 <meta name="theme-color" content="#f7f4ed"/>
 <link rel="icon" id="appFavicon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
 <link rel="apple-touch-icon" id="appTouchIcon" href="./icon-180.png"/>
@@ -302,6 +317,10 @@ html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24
 .gate-notes b{font-weight:500;opacity:.9}
 .gate-right{display:flex;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
 .gate-card{width:100%;max-width:412px}
+/* 语言切换沿用全局 .seg 的会滑墨块（fluidseg.js）：回弹、按压、焦点都和别处一致 */
+.gate-right .gate-lang{position:absolute;top:20px;right:24px;z-index:3}
+@media (max-width:720px){.gate-right .gate-lang{top:14px;right:14px}}
+
 .gate-card h1{font-family:var(--f-serif);font-weight:400;font-size:29px;margin:0 0 6px;letter-spacing:-.01em}
 .gate-card .lead{color:var(--ink-3);font-size:13px;margin:0 0 28px;line-height:1.7}
 .gate-foot{margin-top:26px;padding-top:18px;border-top:1px solid var(--line-2);font-size:12px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:6px 16px}
@@ -8436,7 +8455,7 @@ html.lang-en .settings .field .lab{letter-spacing:.08em}
     <div class="boot-word" aria-label="INKSiME">
       <span class="bl" style="--i:0">I</span><span class="bl" style="--i:1">N</span><span class="bl" style="--i:2">K</span><span class="bl" style="--i:3">S</span><span class="bl bi" style="--i:4">ı<span class="idot"></span></span><span class="bl" style="--i:5">M</span><span class="bl" style="--i:6">E</span>
     </div>
-    <p class="boot-tag">私人记录馆</p>
+    <p class="boot-tag">Private journal</p>
   </div>
 </div>
 
@@ -8445,6 +8464,13 @@ html.lang-en .settings .field .lab{letter-spacing:.08em}
    bundle cannot, and even in a browser too old to parse modern syntax. */
 (function () {
   // 标签页图标：先按本机缓存摆好，别等解锁之后才换（默认是先生那版）
+  try {
+    // 默认英文；访问者之前主动切过中文时，启动页标语也换回中文
+    if (localStorage.getItem('inksime.lang') === 'zh') {
+      var bt = document.querySelector('.boot-tag');
+      if (bt) bt.textContent = '私人记录馆';
+    }
+  } catch (e) {}
   try {
     var ic = {};
     if (localStorage.getItem('inksime.icon') === 'female') {
@@ -8627,6 +8653,7 @@ html.lang-en .settings .field .lab{letter-spacing:.08em}
     }
   }, 14000);
 })();
+
 </script>
 
 <div class="gate" id="gate" hidden></div>
@@ -8653,7 +8680,7 @@ html.lang-en .settings .field .lab{letter-spacing:.08em}
 <div class="palette" id="palette" hidden></div>
 <div class="toasts" id="toasts"></div>
 
-<noscript><div class="noscript">INKSiME 需要启用 JavaScript 才能运行。</div></noscript>
+<noscript><div class="noscript">INKSiME needs JavaScript enabled to run.</div></noscript>
 
 <script>
 /* Generated single-file build. Edit the modules in assets/js, then rebuild. */
@@ -8830,7 +8857,7 @@ function safe(fn, fallback = '') {
 // 也提供 t(zh, en) 给「需要按语言拼不同语序」的地方直接用。
 
 const I18N_LS = 'inksime.lang';
-let i18nLang = 'zh';
+let i18nLang = 'en';   // 默认英文：Google / Bing 先收录英文页，中文可在 gate / 设置里一键切（存 localStorage）
 const i18nSubs = new Set();
 
 const getLang = () => i18nLang;
@@ -9082,6 +9109,7 @@ function applyLang() {
   const el = document.documentElement;
   el.lang = i18nLang === 'en' ? 'en' : 'zh-CN';
   el.classList.toggle('lang-en', i18nLang === 'en');
+  try { document.title = i18nLang === 'en' ? 'INKSiME · A private journal' : 'INKSiME · 私人记录馆'; } catch { /* ignore */ }
   if (i18nLang === 'en') translateDom(document.body);
 }
 
@@ -9091,8 +9119,13 @@ function initI18n() {
   i18nStarted = true;
   try {
     const v = localStorage.getItem(I18N_LS);
-    if (v === 'en') i18nLang = 'en';
-  } catch { /* ignore */ }
+    if (v === 'en' || v === 'zh') i18nLang = v;
+    else {
+      // 没有存过语言：`?lang=zh` 仅供调试 / 测试用，默认英文
+      const qp = new URLSearchParams(location.search).get('lang');
+      i18nLang = qp === 'zh' ? 'zh' : 'en';
+    }
+  } catch { i18nLang = 'en'; }
   applyLang();
   // 新渲染出来的 DOM 自动补翻（覆盖弹层、toast、列表刷新）
   const obs = new MutationObserver(() => {
@@ -9258,7 +9291,7 @@ Object.assign(DICT_EN, {
   '到期': 'Due', '开启': 'On', '拆封': 'Unseal', '还有一封信在等你': 'A letter is waiting for you',
   '有信到了': 'A letter has arrived', '现在没有封存中的胶囊': 'No sealed capsules right now',
   '到期的那几封已经在下面了，拆开就不会再合上。': 'Due letters are below — once opened, they never close again.',
-  '写下此刻的想法，定一个未来的时刻。到期之前，连你自己也看不到。': 'Write now, seal until a future moment. Even you cannot see it before then.',
+  '写下此刻的想法，定一个未来的时刻。到期之前，连你自己也看不到。': 'Write down a thought, seal it until a future moment. Even you cannot see it before then.',
   '写第一封': 'Write the first one', '可以拆了': 'Ready to open', '1 小时后': 'In 1 hour', '明天此刻': 'This time tomorrow',
   '一周后': 'In a week', '一个月后': 'In a month', '一年后': 'In a year', '给未来的自己一句话': 'A line to your future self',
   '在哪写的': 'Written where', '改这封胶囊': 'Edit capsule', '封一封新的': 'Seal a new one', '精确到秒': 'Exact to the second',
@@ -9874,11 +9907,11 @@ Object.assign(DICT_EN, {
   '进不去游客模式：': 'Can’t enter guest mode: ', '未知错误': 'Unknown error',
   '这个浏览器没有提供 Web Crypto，无法加密。请通过 https 或 localhost 打开。': 'This browser does not provide Web Crypto, so encryption is unavailable. Open it over https or localhost.',
   /* 顶栏 / 侧栏 / 命令面板 */
-  '菜单': 'Menu', '切换主题': 'Toggle theme', 'Now：随手记一句（Alt+Q）': 'Now: jot a line (Alt+Q)',
+  '菜单': 'Menu', '切换主题': 'Toggle theme', 'One Moment：随手记一句（Alt+Q）': 'One Moment: jot a line (Alt+Q)',
   '此刻 · 暂存箱': 'One Moment · scratch box', '游客模式不会写入任何存储': 'Guest mode writes nothing to storage',
   '搜索或跳转…': 'Search or jump to…', '在哪里写': 'Where to write', '没有找到': 'Nothing found',
-  '收件箱': 'Inbox', '一段录音': 'A voice clip', '已收进 Now · 一段录音': 'Saved to Now · voice clip',
-  '已收进 Now · 收件箱': 'Saved to Now · inbox',
+  '收件箱': 'Inbox', '一段录音': 'A voice clip', '已收进 One Moment · 一段录音': 'Saved to One Moment · voice clip',
+  '已收进 One Moment · 收件箱': 'Saved to One Moment · inbox',
   '游客 · 刷新即清空': 'Guest · cleared on reload', '创建记录馆 →': 'Create journal →',
   '已同步': 'Synced', '上次同步': 'Last sync', '同步中': 'Syncing', '未同步': 'Not synced',
   '待保存': 'Unsaved', '闲置': 'Idle', '分钟，已自动锁定': ' min — auto-locked', '前天': 'Day before yesterday',
@@ -9926,7 +9959,7 @@ I18N_PATTERNS.unshift(
   [/^(\d{4}-\d{2}-\d{2}) · (\d+) 条记录 · 支出 (¥[\d.,]+)$/, (m) => `${m[1]} · ${m[2]} entries · spent ${m[3]}`],
   [/^(\d+) 条记录$/, (m) => `${m[1]} entries`],
   [/^(.+) · 今天$/, (m) => `${m[1]} · Today`],
-  [/^现在是“?(.+)”?$/, (m) => `Now: ${m[1]}`],
+  [/^现在是“?(.+)”?$/, (m) => `One Moment: ${m[1]}`],
 );
 
 /* ---- 第二十二批：views.js 全模块（笔记/待办/日记/打卡/账目/收藏/胶囊/设置/恢复/版本） ---- */
@@ -10379,6 +10412,71 @@ Object.assign(DICT_EN, {
   '这个链接不完整': 'This link is incomplete', '口令不对，或者链接被截断了': 'Wrong passphrase, or the link was cut off',
   '里面的内容读不出来': 'Couldn’t read the contents', '分享的板子': 'Shared board', '好了，继续': 'Got it, continue',
 });
+
+/* ---- 第二十八批：安全升级（主密码规则 / 令牌存储 / 加密格式 v2 / One Moment 改名） ---- */
+Object.assign(DICT_EN, {
+  /* gate setup / register / login */
+  '记住此设备（不推荐公共电脑）': 'Remember this device (not recommended on public computers)',
+  '令牌默认只放在当前标签页（关闭即失效）。建议使用只授权这一个仓库、设有过期时间的细粒度令牌（Contents: Read and write），随时可在 GitHub 吊销。': 'The token is kept only in this tab by default (cleared when you close it). Use a fine-grained token limited to this repo, with an expiry (Contents: Read and write); revoke it on GitHub anytime.',
+  '至少 12 位（建议 16–20 位），需同时包含大写字母、小写字母、数字和特殊字符。忘记主密码无法恢复。': 'At least 12 characters (16–20 recommended): uppercase, lowercase, digits and symbols. A forgotten master password cannot be recovered.',
+  '主密码就是密钥': 'The master password is the key',
+  '，不会被保存在任何地方。忘记主密码，数据将': ', never stored anywhere. If you forget it, your data is',
+  '永久无法解密': 'permanently unrecoverable',
+  '——没有任何人（包括我们）能帮你找回。': ' — nobody (not even us) can help you recover it.',
+  'GitHub 授权令牌': 'GitHub access token',
+  '换设备、清除授权或令牌过期后需要重新授权 GitHub（只需再贴一次令牌，不用换主密码，数据不会丢）。': 'On a new device, after clearing authorization, or when the token expires, re-authorize GitHub (paste a token once; no password change, no data loss).',
+  '不勾选时，关闭标签页后授权即失效，下次需要重新输入主密码和令牌。': 'When unchecked, authorization ends when the tab closes; next time you’ll enter the password and token again.',
+  '忘记主密码无法恢复：密钥只由主密码派生，仓库里只有密文。': 'A forgotten master password cannot be recovered: the key is derived only from it, and the repo holds ciphertext.',
+  '请填写 GitHub 授权令牌': 'Enter your GitHub access token',
+  /* help */
+  '在你自己的 GitHub ': 'In your own GitHub ',
+  '私有仓库': 'private repository',
+  '里——但存的是密文。主密码经 PBKDF2-HMAC-SHA256（60 万次）派生出 AES-256 密钥；每条记录各自用随机 nonce 独立加密，并用 AAD 绑定版本、用户、记录 ID 与更新时间，防止密文被替换或重放；密钥不上传，所以别人拿到仓库也读不出内容。': ' — but only ciphertext. Your master password derives an AES-256 key via PBKDF2-HMAC-SHA256 (600,000 rounds); every record is encrypted separately with a random nonce and AAD binding version, user, record ID and update time to prevent swapping or replay; the key never leaves this device, so nobody can read the repo.',
+  '代价是：': 'The trade-off: ',
+  '忘记主密码，数据就再也打不开了': 'if you forget the master password, the data can never be opened again',
+  '——没有任何找回渠道，请务必记在可靠的地方。主密码至少 12 位，并包含大小写字母、数字与特殊字符。': ' — there is no recovery channel, so keep it somewhere safe. It must be at least 12 characters with upper and lower case, digits and symbols.',
+  '换设备时，输入同样的用户名 + 主密码，并重新授权 GitHub（重新粘贴一次细粒度令牌）。重新授权只是再拿一次 GitHub 权限，不需要换主密码，也不会丢笔记。': 'On a new device, enter the same username + master password and re-authorize GitHub (paste a fine-grained token again). Re-authorizing just grants GitHub access again — no new master password, no lost notes.',
+  '令牌默认只保存在当前标签页，关闭即失效；公共电脑不要勾选「记住此设备」。': 'The token is kept only in this tab by default and cleared on close; don’t check “Remember this device” on public computers.',
+  /* settings */
+  '已长期记在这台设备（localStorage）· 不推荐公共电脑': 'Remembered on this device (localStorage) · not recommended on public machines',
+  '仅当前标签页（关闭即失效）': 'This tab only (cleared on close)',
+  '未保存，需要重新授权': 'Not stored — re-authorization needed',
+  '忘记已记住的令牌': 'Forget remembered token',
+  '当前标签页': 'This tab',
+  '主密码规则': 'Master password rules',
+  '至少 12 位，含大小写字母、数字与特殊字符；忘记主密码无法恢复': 'At least 12 characters with upper and lower case, digits and symbols; forgotten password = no recovery',
+  '锁定并清除令牌': 'Lock and clear token',
+  '清掉内存里的密钥与所有已保存的令牌；下次要重新输入主密码并授权 GitHub': 'Wipe the key from memory and all saved tokens; sign in and authorize GitHub again next time',
+  '锁定并清除': 'Lock and clear',
+  '锁定并清除令牌？': 'Lock and clear token?',
+  '会清掉内存里的密钥和这台设备上保存的 GitHub 令牌。下次需要重新输入主密码并重新授权 GitHub，云端数据不会受影响。': 'This clears the key from memory and the GitHub token saved on this device. Next time you’ll enter the master password and authorize GitHub again; cloud data is untouched.',
+  '已忘记本机记住的令牌；当前标签页的授权到关闭为止': 'Remembered token forgotten; this tab keeps its authorization until closed',
+  '密码不会被存储。换密码后，其他设备需要用新密码重新登录；旧密文会用新密钥重新加密。': 'Passwords are never stored. After changing it, other devices must sign in with the new one; existing ciphertext is re-encrypted with the new key.',
+  /* store / crypto errors */
+  '需要 GitHub 授权令牌': 'GitHub access token required',
+  '升级到新版加密格式失败，旧数据仍保持原样，请重试：': 'Failed to upgrade to the new encrypted format; old data is unchanged — try again: ',
+  '更换失败，数据保持原样：': 'Change failed; data left unchanged: ',
+  '解密失败：密文被改动过，或口令不对': 'Decryption failed: the ciphertext was altered or the passphrase is wrong',
+  '解密失败：口令不对或数据被改过': 'Decryption failed: wrong passphrase or altered data',
+  '主密码需要至少一个小写字母': 'Master password needs a lowercase letter',
+  '主密码需要至少一个大写字母': 'Master password needs an uppercase letter',
+  '主密码需要至少一个数字': 'Master password needs a digit',
+  '主密码需要至少一个特殊字符（如 ! @ # $ % 等）': 'Master password needs a symbol (e.g. ! @ # $ %)',
+  '这个密码太常见了，换一个': 'That password is too common — pick another',
+  '不要用重复的字符': 'Avoid repeated characters',
+  '不要用连续的数字或字母（如 1234、abcd）': 'Avoid sequences like 1234 or abcd',
+  '主密码太长了（最多 256 位）': 'Master password is too long (max 256)',
+  '主密码不符合规则': 'Master password does not meet the rules',
+});
+
+I18N_PATTERNS.unshift(
+  [/^至少 (\d+) 位：大小写字母 \+ 数字 \+ 特殊字符$/, (m) => `At least ${m[1]} characters: upper & lower case, digits, symbols`],
+  [/^至少 (\d+) 位$/, (m) => `At least ${m[1]} characters`],
+  [/^主密码至少 (\d+) 位$/, (m) => `Master password must be at least ${m[1]} characters`],
+  [/^主密码至少 (\d+) 位；(.+)$/, (m) => `Master password must be at least ${m[1]} characters; ${m[2]}`],
+  [/^升级到新版加密格式失败，旧数据仍保持原样，请重试：(.+)$/, (m) => `Failed to upgrade to the new encrypted format; old data is unchanged — try again: ${m[1]}`],
+  [/^更换失败，数据保持原样：(.+)$/, (m) => `Change failed; data left unchanged: ${m[1]}`],
+);
 
 
 /* ==================== journalprompts.js ==================== */
@@ -11398,13 +11496,28 @@ function icon(name, size = 18, cls = '') {
 
 /* ==================== crypto.js ==================== */
 // crypto.js — everything that touches secrets lives here.
-// Key derivation: PBKDF2-SHA256 (310k) -> AES-256-GCM.
+// Key derivation: PBKDF2-HMAC-SHA256 (600k by default) -> AES-256-GCM.
 // The derived key is non-extractable and never leaves this device.
+//
+// 版本约定（写进明文头里，方便以后升级）：
+//   v1: 整库一个密文、无 AAD（旧版，仍能读/自动迁移）
+//   v2: 每条记录独立 AES-256-GCM 加密，随机 96-bit nonce，AAD 绑定
+//       版本 / 用户 / 集合 / 记录 ID / rev / updatedAt；按模块分文件。
+// 密码派生参数保存在每个仓库的明文头（inksime/crypto/<uid>.json）里。
 
 const TE = new TextEncoder();
 const TD = new TextDecoder();
-const ITER = 310000;
-const SCHEME = 'pbkdf2-sha256/aes-256-gcm';
+
+const CRYPTO_VERSION = 2;
+const ITER = 600000;          // 新账号默认迭代次数（底线）
+const LEGACY_ITER = 310000;   // v1 旧账号的迭代次数，只读旧数据时用
+const SALT_BYTES = 32;        // 每仓库随机盐 32 字节（旧账号 16 字节照常读）
+const NONCE_BYTES = 12;       // 96-bit nonce，每条记录每次加密都重新随机
+const SCHEME = 'pbkdf2-sha256(600k)/aes-256-gcm/v2';
+const CIPHER = Object.freeze({
+  algo: 'AES-256-GCM', keyBits: 256, nonceBits: 96, aad: true, perRecord: true,
+});
+const KDF = Object.freeze({ algo: 'PBKDF2-HMAC-SHA256', iterations: ITER, saltBytes: SALT_BYTES, hash: 'SHA-256' });
 
 function b64encode(buf) {
   const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
@@ -11436,7 +11549,7 @@ async function deriveKey(password, saltB64, iters = ITER) {
     ['deriveKey']
   );
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: b64decode(saltB64), iterations: iters, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: b64decode(saltB64), iterations: Math.max(1000, Number(iters) || ITER), hash: 'SHA-256' },
     base,
     { name: 'AES-GCM', length: 256 },
     false, // non-extractable
@@ -11444,16 +11557,48 @@ async function deriveKey(password, saltB64, iters = ITER) {
   );
 }
 
-async function encryptJSON(key, obj) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, TE.encode(JSON.stringify(obj)));
-  return { v: 1, iv: b64encode(iv), ct: b64encode(ct) };
+const aadBytes = (aad) => (aad == null ? undefined : TE.encode(String(aad)));
+
+/** AES-256-GCM；每次调用都会生成新的随机 96-bit nonce（绝不复用）。 */
+async function encryptJSON(key, obj, { aad = null } = {}) {
+  const iv = crypto.getRandomValues(new Uint8Array(NONCE_BYTES));
+  const params = { name: 'AES-GCM', iv };
+  if (aad != null) params.additionalData = aadBytes(aad);
+  const ct = await crypto.subtle.encrypt(params, key, TE.encode(JSON.stringify(obj)));
+  return { v: 2, iv: b64encode(iv), ct: b64encode(ct) };
 }
 
-async function decryptJSON(key, payload) {
+async function decryptJSON(key, payload, { aad = null } = {}) {
   if (!payload || !payload.iv || !payload.ct) throw new Error('加密数据格式不正确');
-  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64decode(payload.iv) }, key, b64decode(payload.ct));
+  let iv, ct;
+  try {
+    iv = b64decode(payload.iv);
+    ct = b64decode(payload.ct);
+  } catch { throw new Error('加密数据格式不正确'); }
+  if (iv.length !== NONCE_BYTES) throw new Error('加密数据格式不正确');
+  const params = { name: 'AES-GCM', iv };
+  if (aad != null) params.additionalData = aadBytes(aad);
+  let pt;
+  try {
+    pt = await crypto.subtle.decrypt(params, key, ct);
+  } catch {
+    throw new Error(aad != null ? '解密失败：密文被改动过，或口令不对' : '解密失败：口令不对或数据被改过');
+  }
   return JSON.parse(TD.decode(pt));
+}
+
+/** 记录级 AAD：把版本 / 用户 / 集合 / 记录 ID / rev / updatedAt 全绑进去。 */
+function recordAad(uid, coll, rec) {
+  return `inksime:v2|ver=${CRYPTO_VERSION}|uid=${uid}|col=${coll}|id=${rec.id}|rev=${rec.rev || 0}|upd=${rec.updatedAt || 0}`;
+}
+function metaAad(uid, at) {
+  return `inksime:v2|ver=${CRYPTO_VERSION}|uid=${uid}|file=meta|upd=${at || 0}`;
+}
+function boardAad(uid, boardId, at) {
+  return `inksime:v2|ver=${CRYPTO_VERSION}|uid=${uid}|file=board|id=${boardId}|upd=${at || 0}`;
+}
+function verifierAad(uid) {
+  return `inksime:v2|ver=${CRYPTO_VERSION}|uid=${uid}|file=verifier`;
 }
 
 async function sha256Hex(str) {
@@ -11466,17 +11611,42 @@ async function uidFor(username) {
   return (await sha256Hex('inksime:uid:v1:' + String(username).trim().toLowerCase())).slice(0, 24);
 }
 
-/** Cryptographically adequate password strength heuristic. */
+/** Cryptographically adequate password strength heuristic (4 levels, for display). */
 function pwScore(pw) {
   const s = String(pw || '');
   let n = 0;
-  if (s.length >= 8) n++;
   if (s.length >= 12) n++;
   if (s.length >= 16) n++;
   if (/[a-z]/.test(s) && /[A-Z]/.test(s)) n++;
   if (/\d/.test(s)) n++;
   if (/[^A-Za-z0-9]/.test(s)) n++;
-  return Math.min(4, Math.floor(n / 1.5));
+  return Math.min(4, Math.floor(n / 1.25));
+}
+
+/* ---- 主密码规则（离线猜测成本的第一道门） ----
+   规则：12–256 位；同时包含大写字母、小写字母、数字、特殊字符；
+   不能全是一个字符 / 全是连续序列；挡掉最常见的弱口令。 */
+const PW_MIN = 12;
+const PW_MAX = 256;
+const WEAK_PW = new Set([
+  'password1234', 'password12345', '123456789012', 'qwertyuiop12', 'qwerty123456',
+  'abc123456789', 'iloveyou1234', 'admin1234567', 'welcome12345', 'passw0rd1234',
+  '111111111111', '000000000000', 'aaaaaaaaaaaa', 'qwertyuiopas', 'asdfghjkl123',
+]);
+
+function pwPolicy(pw) {
+  const s = String(pw == null ? '' : pw);
+  const errors = [];
+  if (s.length < PW_MIN) errors.push('length');
+  if (s.length > PW_MAX) errors.push('tooLong');
+  if (!/[a-z]/.test(s)) errors.push('lower');
+  if (!/[A-Z]/.test(s)) errors.push('upper');
+  if (!/\d/.test(s)) errors.push('digit');
+  if (!/[^A-Za-z0-9]/.test(s)) errors.push('symbol');
+  if (s && WEAK_PW.has(s.toLowerCase())) errors.push('weak');
+  if (s.length >= 6 && /(.)\1{5,}/.test(s)) errors.push('repeat');
+  if (s.length >= 8 && /(?:0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwer|asdf|zxcv)/i.test(s) && errors.length === 0 && s.length < 16) errors.push('sequence');
+  return { ok: errors.length === 0, errors, score: pwScore(s), min: PW_MIN, max: PW_MAX };
 }
 
 
@@ -12546,6 +12716,9 @@ function decorate(el) {
 
   const st = { x: 0, y: 0, w: 0, h: 0, raf: 0, busy: false };
   const label = labelOf(el);
+  // 有些控件重渲染时按钮文案会随语言变（比如 gate 上的 中文/English ↔ Chinese/English），
+  // 用 data-fluid-key 给它们一个跨语言的稳定名字，墨块才能接着滑过去。
+  const key = el.dataset.fluidKey || label;
 
   const paint = (x, y, w, h, sy = 1) => {
     thumb.style.width = `${w}px`;
@@ -12604,7 +12777,7 @@ function decorate(el) {
   el.addEventListener('click', (e) => {
     if (!e.target.closest('button')) return;
     const idx = btns.indexOf(e.target.closest('button'));
-    snapShot = { label, at: Date.now(), x: st.x, y: st.y, w: st.w, h: st.h, idx };
+    snapShot = { key, label, at: Date.now(), x: st.x, y: st.y, w: st.w, h: st.h, idx };
     requestAnimationFrame(() => { if (el.isConnected) flow(true); });
   }, true);
 
@@ -12640,7 +12813,7 @@ function decorate(el) {
   }
 
   // 重渲染续动画：新控件和刚点过的那组标签一致，就从旧位置滑过去
-  const reuse = snapShot && snapShot.label === label && Date.now() - snapShot.at < 900;
+  const reuse = snapShot && (snapShot.key === key || snapShot.label === label) && Date.now() - snapShot.at < 900;
   const t = targetOf();
   if (reuse && t) {
     thumb.style.opacity = '1';
@@ -13883,18 +14056,90 @@ function downloadShare(html, name) {
 // backend.js — where the bytes actually live.
 // GitHubBackend : commits encrypted blobs to a repo you own via the Contents API.
 // LocalBackend  : same interface, IndexedDB only (for trying INKSiME before wiring a repo).
+//
+// Token 存储策略（2026-12-16）：
+//   - 默认只放 sessionStorage（+ 内存），关掉标签页即失效；
+//   - 只有用户主动勾选「记住此设备（不推荐公共电脑）」才写 localStorage；
+//   - clearToken() 一键清掉内存 / sessionStorage / localStorage 里的令牌；
+//   - 旧版本把 token 写在 localStorage 的 inksime.backend.v1 里：读取时自动搬到
+//     sessionStorage，并从 localStorage 的配置里删掉，不再长期留存。
 
 const CFG_KEY = 'inksime.backend.v1';
+const TOKEN_REMEMBER = 'inksime.token.v1';
+const TOKEN_SESSION = 'inksime.token.session.v1';
 const API = 'https://api.github.com';
 const REQ_TIMEOUT = 20000;
 
+/* ---------- token storage ---------- */
+let memToken = '';   // 关掉标签页就没了；sessionStorage 不可用时兜底
+
+function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }
+function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* ignore */ } }
+function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } }
+function ssSet(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch { /* ignore */ } }
+
+function getToken() { return ssGet(TOKEN_SESSION) || memToken || lsGet(TOKEN_REMEMBER) || ''; }
+function hasToken() { return !!getToken(); }
+function tokenSource() {
+  if (lsGet(TOKEN_REMEMBER)) return 'remembered';
+  if (ssGet(TOKEN_SESSION) || memToken) return 'session';
+  return 'none';
+}
+function setToken(token, { remember = false } = {}) {
+  const t = String(token || '').trim();
+  memToken = t;
+  ssSet(TOKEN_SESSION, t);
+  lsSet(TOKEN_REMEMBER, remember ? t : '');
+}
+/** 登录 / 注册成功后按勾选状态决定是否长期记住令牌；不勾就把已记住的清掉。 */
+function setRemembered(remember) {
+  const t = getToken();
+  if (remember && t) lsSet(TOKEN_REMEMBER, t);
+  else lsSet(TOKEN_REMEMBER, '');
+}
+function forgetRememberedToken() { lsSet(TOKEN_REMEMBER, ''); }
+/** 一键清掉所有位置的令牌（锁定 / 断开 / 公共电脑）。 */
+function clearToken() {
+  memToken = '';
+  ssSet(TOKEN_SESSION, '');
+  lsSet(TOKEN_REMEMBER, '');
+  const cfg = readRawConfig();
+  if (cfg && cfg.token) { delete cfg.token; try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch { /* ignore */ } }
+}
+
 /* ---------- config ---------- */
-function loadConfig() {
+function readRawConfig() {
   try { return JSON.parse(localStorage.getItem(CFG_KEY)) || null; } catch { return null; }
 }
-function saveConfig(cfg) { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
-function clearConfig() { localStorage.removeItem(CFG_KEY); }
-function cfgId(cfg) { return `${cfg.mode}:${cfg.repo || 'local'}:${cfg.branch || 'main'}`; }
+function migrateLegacyToken(cfg) {
+  if (!cfg || !cfg.token) return;
+  const legacy = String(cfg.token);
+  delete cfg.token;
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch { /* ignore */ }
+  if (!ssGet(TOKEN_SESSION) && !memToken) { memToken = legacy; ssSet(TOKEN_SESSION, legacy); }
+}
+function loadConfig() {
+  const cfg = readRawConfig();
+  if (!cfg) return null;
+  migrateLegacyToken(cfg);
+  const token = getToken();
+  return token ? { ...cfg, token } : { ...cfg };
+}
+/** 保存连接配置；token 是否长期保留由 remember 决定（默认不长期存）。 */
+function saveConfig(cfg, { remember = false } = {}) {
+  const next = { ...(cfg || {}) };
+  const token = next.token;
+  delete next.token;
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  if (token !== undefined) setToken(token, { remember });
+  else if (!remember) setRemembered(false);
+  return next;
+}
+function clearConfig() {
+  try { localStorage.removeItem(CFG_KEY); } catch { /* ignore */ }
+  clearToken();
+}
+function cfgId(cfg) { return cfg ? `${cfg.mode}:${cfg.repo || 'local'}:${cfg.branch || 'main'}` : ''; }
 
 function parseRepo(input) {
   let s = String(input || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
@@ -13920,17 +14165,18 @@ function decodeB64(b64) {
 
 /* ---------- GitHub ---------- */
 class GitHubBackend {
-  constructor({ repo, branch = 'main', token }) {
+  constructor({ repo, branch = 'main', token = '' }) {
     const p = parseRepo(repo) || { owner: '', repo: '' };
     this.owner = p.owner;
     this.repo = p.repo;
     this.branch = branch || 'main';
-    this.token = token;
+    this.token = token || '';
     this.mode = 'github';
   }
 
   get label() { return `${this.owner}/${this.repo}`; }
   get detail() { return `分支 ${this.branch}`; }
+  get authenticated() { return !!this.token; }
 
   headers() {
     return {
@@ -13982,6 +14228,7 @@ class GitHubBackend {
   }
 
   async check() {
+    if (!this.token) throw new Error('需要 GitHub 授权令牌');
     const info = await this.req(`/repos/${this.owner}/${this.repo}`);
     if (!info) throw new Error('仓库不可访问');
     if (info.permissions && info.permissions.push === false) throw new Error('该令牌没有写入权限');
@@ -14081,7 +14328,7 @@ function makeBackend(cfg) {
   if (!cfg) throw new Error('缺少存储配置');
   if (cfg.mode === 'local') return new LocalBackend();
   if (cfg.mode === 'guest') return new MemoryBackend();
-  if (!cfg.repo || !cfg.token) throw new Error('缺少仓库地址或令牌');
+  if (!cfg.repo) throw new Error('缺少仓库地址');
   return new GitHubBackend(cfg);
 }
 
@@ -14344,6 +14591,8 @@ const S = {
   key: null,          // CryptoKey (non-extractable)
   vault: null,
   remoteSha: null,
+  remoteFiles: null,  // v2：每个模块文件的 sha { meta, notes, ... }
+  remoteDigests: null, // v2：上次同步时各模块明文的指纹，用来判断哪些文件要重写
   dirty: false,
   syncing: false,
   pending: false,
@@ -14371,9 +14620,9 @@ async function startGuest() {
   // seed one board file so the canvas has something to show
   const demo = demoBoard();
   S.vault.boards = [demo.meta];
-  await be.putFile(boardPath('guest', demo.meta.id), JSON.stringify(
-    await encryptJSON(S.key, { v: 1, stickers: demo.stickers, links: demo.links || [] })
-  ));
+  const gAt = Date.now();
+  const gEnc = await encryptJSON(S.key, { v: 1, stickers: demo.stickers, links: demo.links || [] }, { aad: boardAad('guest', demo.meta.id, gAt) });
+  await be.putFile(boardPath('guest', demo.meta.id), JSON.stringify({ ...gEnc, at: gAt }));
   S.remoteSha = null;
   S.guest = true;
   S.dirty = false;
@@ -14389,8 +14638,14 @@ function subscribe(fn) { subs.add(fn); return () => subs.delete(fn); }
 function emit(evt = 'change') { for (const fn of subs) { try { fn(evt); } catch (e) { console.error(e); } } }
 
 /* ---------- paths ---------- */
+/* v1 旧路径（只读兼容 / 迁移后删除） */
 const accountPath = (uidStr) => `inksime/accounts/${uidStr}.json`;
 const dataPath = (uidStr) => `inksime/data/${uidStr}.enc`;
+/* v2 明文头（KDF 参数 / 版本 / 校验块）与按模块分文件的密文 */
+const cryptoPath = (uidStr) => `inksime/crypto/${uidStr}.json`;
+const metaPath = (uidStr) => `inksime/v2/${uidStr}/meta.enc`;
+const collPath = (uidStr, coll) => `inksime/v2/${uidStr}/${coll}.enc`;
+const META_KEYS = ['v', 'createdAt', 'updatedAt', 'profile', 'settings', 'restDays', 'digests', 'trash', 'assets', 'boards'];
 
 /* ---------- vault ---------- */
 function emptyVault(username, displayName) {
@@ -14660,62 +14915,216 @@ function attachBackend(backend, backendId) {
   S.backendId = backendId || '';
 }
 
+/* ==================== 加密格式 v2 ====================
+   - 明文头 inksime/crypto/<uid>.json：KDF 参数、版本、校验块
+   - 元数据 inksime/v2/<uid>/meta.enc：profile/settings/trash/assets/boards 等
+   - 每个集合一个文件 inksime/v2/<uid>/<coll>.enc，里面每条记录各自
+     AES-256-GCM 加密（随机 96-bit nonce，AAD 绑定版本/用户/集合/ID/rev/updatedAt）
+   - 旧版 v1（整库一个 data/<uid>.enc）仍可登录，登录时自动迁移到 v2 并删除旧文件
+   ====================================================== */
+const isV2 = (acc) => !!(acc && Number(acc.version) >= CRYPTO_VERSION);
+const headerIters = (acc) => Number((acc && acc.kdf && acc.kdf.iterations) || (acc && acc.iters)) || ITER;
+const headerSalt = (acc) => (acc && acc.kdf && acc.kdf.salt) || (acc && acc.salt);
+
+function headerV2({ uid, salt, iters, verifier, createdAt, updatedAt }) {
+  return {
+    app: 'inksime',
+    version: CRYPTO_VERSION,
+    v: CRYPTO_VERSION,
+    scheme: SCHEME,
+    uid,
+    kdf: { algo: KDF.algo, hash: KDF.hash, iterations: iters, salt, saltBytes: SALT_BYTES },
+    cipher: { ...CIPHER },
+    salt, iters, verifier,
+    createdAt: createdAt || Date.now(),
+    updatedAt: updatedAt || Date.now(),
+  };
+}
+
+function metaOf(vault) {
+  const m = {};
+  for (const k of META_KEYS) m[k] = vault[k];
+  return m;
+}
+const digestMeta = (vault) => JSON.stringify(metaOf(vault));
+
+async function encMetaV2(uid, key, vault) {
+  const at = vault.updatedAt || Date.now();
+  const { iv, ct } = await encryptJSON(key, metaOf(vault), { aad: metaAad(uid, at) });
+  return JSON.stringify({ v: 2, at, iv, ct });
+}
+async function decMetaV2(uid, key, text) {
+  let p;
+  try { p = JSON.parse(text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+  if (!p || p.v !== 2 || !p.iv || !p.ct) throw new Error('加密数据格式不正确');
+  return decryptJSON(key, p, { aad: metaAad(uid, p.at) });
+}
+async function encCollV2(uid, key, coll, records) {
+  const out = [];
+  for (const rec of records) {
+    const { iv, ct } = await encryptJSON(key, rec, { aad: recordAad(uid, coll, rec) });
+    out.push({ id: rec.id, rev: rec.rev || 0, updatedAt: rec.updatedAt || 0, n: iv, c: ct });
+  }
+  return JSON.stringify({ v: 2, col: coll, at: Date.now(), records: out });
+}
+async function decCollV2(uid, key, coll, text) {
+  let p;
+  try { p = JSON.parse(text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+  if (!p || p.v !== 2 || !Array.isArray(p.records)) throw new Error('加密数据格式不正确');
+  const out = [];
+  for (const r of p.records) {
+    const rec = await decryptJSON(key, { iv: r.n, ct: r.c }, {
+      aad: `inksime:v2|ver=${CRYPTO_VERSION}|uid=${uid}|col=${coll}|id=${r.id}|rev=${r.rev || 0}|upd=${r.updatedAt || 0}`,
+    });
+    out.push(rec);
+  }
+  return out;
+}
+
+async function verifyAccountKey(key, account, uid) {
+  const v = isV2(account)
+    ? await decryptJSON(key, account.verifier, { aad: verifierAad(uid) })
+    : await decryptJSON(key, account.verifier);
+  if (!v || v.uid !== account.uid) throw new Error('bad');
+  return v;
+}
+
+async function putFileAuto(path, text, message) {
+  try {
+    const r = await S.backend.putFile(path, text, { message });
+    return r.sha;
+  } catch (e) {
+    if (e.status === 422 || e.status === 409) {
+      const cur = await S.backend.getFile(path);
+      if (cur) {
+        const r2 = await S.backend.putFile(path, text, { sha: cur.sha, message });
+        return r2.sha;
+      }
+    }
+    throw e;
+  }
+}
+async function putFileWithSha(path, text, sha, message) {
+  let useSha = sha || undefined;
+  if (!useSha) {
+    const cur = await S.backend.getFile(path);
+    if (cur) useSha = cur.sha;
+  }
+  const r = await S.backend.putFile(path, text, { sha: useSha, message });
+  return r.sha;
+}
+
+async function pullV2Files(uid, key) {
+  const metaFile = await S.backend.getFile(metaPath(uid));
+  if (!metaFile) return null;
+  const meta = await decMetaV2(uid, key, metaFile.text);
+  const vault = normalize({ ...meta });
+  const files = { meta: metaFile.sha };
+  const digests = {};
+  await Promise.all(COLLECTIONS.map(async (coll) => {
+    const f = await S.backend.getFile(collPath(uid, coll));
+    if (!f) { vault[coll] = []; files[coll] = null; digests[coll] = '[]'; return; }
+    const recs = await decCollV2(uid, key, coll, f.text);
+    vault[coll] = recs;
+    files[coll] = f.sha;
+    digests[coll] = JSON.stringify(recs);
+  }));
+  digests.meta = digestMeta(vault);
+  return { vault: normalize(vault), files, digests };
+}
+
 async function pullVault() {
   if (!S.account) return null;
-  const f = await S.backend.getFile(dataPath(S.account.uid));
-  if (!f) return null;
-  let parsed;
-  try { parsed = JSON.parse(f.text); } catch { throw new Error('远端数据已损坏，无法解析'); }
-  const vault = normalize(await decryptJSON(S.key, parsed));
-  return { sha: f.sha, vault };
+  if (!isV2(S.account)) {
+    const f = await S.backend.getFile(dataPath(S.account.uid));
+    if (!f) return null;
+    let parsed;
+    try { parsed = JSON.parse(f.text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+    const vault = normalize(await decryptJSON(S.key, parsed));
+    return { sha: f.sha, vault };
+  }
+  const r = await pullV2Files(S.account.uid, S.key);
+  if (!r) return null;
+  S.remoteFiles = r.files;
+  S.remoteDigests = r.digests;
+  return { sha: r.files.meta || null, vault: r.vault };
+}
+
+/** 把 v1 的整库密文迁移到 v2（新盐 + 600k 迭代 + 每条记录独立加密），写完新头后删旧文件。 */
+async function migrateLegacyToV2(uid, password, vault, profileName) {
+  const salt = randomB64(SALT_BYTES);
+  const key = await deriveKey(password, salt, ITER);
+  const verifier = await encryptJSON(key, { uid, username: profileName || '', check: 'inksime' }, { aad: verifierAad(uid) });
+  const now = Date.now();
+  const account = headerV2({ uid, salt, iters: ITER, verifier, createdAt: now, updatedAt: now });
+  const files = {};
+  const digests = {};
+  const metaText = await encMetaV2(uid, key, vault);
+  files.meta = await putFileAuto(metaPath(uid), metaText, 'inksime: migrate vault (meta)');
+  digests.meta = digestMeta(vault);
+  for (const coll of COLLECTIONS) {
+    const recs = vault[coll] || [];
+    digests[coll] = JSON.stringify(recs);
+    if (!recs.length) {
+      const old = await S.backend.getFile(collPath(uid, coll));
+      if (old) {
+        files[coll] = await putFileAuto(collPath(uid, coll), JSON.stringify({ v: 2, col: coll, at: Date.now(), records: [] }), `inksime: migrate vault (${coll})`);
+      } else files[coll] = null;
+      continue;
+    }
+    const text = await encCollV2(uid, key, coll, recs);
+    files[coll] = await putFileAuto(collPath(uid, coll), text, `inksime: migrate vault (${coll})`);
+  }
+  // 头最后写：写失败时旧头 + 旧数据仍然可用
+  await putFileAuto(cryptoPath(uid), JSON.stringify(account, null, 2), 'inksime: upgrade crypto header to v2');
+  // 旧文件删掉（旧口令不再能解开任何东西）
+  try {
+    const oldAcc = await S.backend.getFile(accountPath(uid));
+    if (oldAcc) await S.backend.deleteFile(accountPath(uid), { sha: oldAcc.sha, message: 'inksime: retire v1 account file' });
+    const oldData = await S.backend.getFile(dataPath(uid));
+    if (oldData) await S.backend.deleteFile(dataPath(uid), { sha: oldData.sha, message: 'inksime: retire v1 vault file' });
+  } catch (e) { console.warn('[inksime] cleanup v1 files failed', e); }
+  return { account, key, vault: normalize(vault), files, digests };
 }
 
 /* ---------- auth ---------- */
 async function register({ username, displayName, password, remember }) {
   if (!S.backend) throw new Error('尚未连接存储');
+  const pol = pwPolicy(password);
+  if (!pol.ok) throw new Error(pwPolicyZh(pol));
   const uname = String(username || '').trim();
   const uidStr = await uidFor(uname);
-  const path = accountPath(uidStr);
 
-  const existing = await S.backend.getFile(path);
-  if (existing) throw new Error('这个用户名已经被占用了');
+  const [cExisting, aExisting] = await Promise.all([
+    S.backend.getFile(cryptoPath(uidStr)),
+    S.backend.getFile(accountPath(uidStr)),
+  ]);
+  if (cExisting || aExisting) throw new Error('这个用户名已经被占用了');
 
-  const salt = randomB64(16);
+  const salt = randomB64(SALT_BYTES);
   const key = await deriveKey(password, salt, ITER);
-  const verifier = await encryptJSON(key, { uid: uidStr, username: uname, check: 'inksime' });
-
-  // Nothing identifying goes into this file in the clear: the folder name is a
-  // hash of the username, and the display name lives inside the encrypted vault.
-  const account = {
-    app: 'inksime',
-    v: 1,
-    scheme: SCHEME,
-    uid: uidStr,
-    salt,
-    iters: ITER,
-    verifier,
-    createdAt: Date.now(),
-  };
+  const verifier = await encryptJSON(key, { uid: uidStr, username: uname, check: 'inksime' }, { aad: verifierAad(uidStr) });
+  const now = Date.now();
+  const account = headerV2({ uid: uidStr, salt, iters: ITER, verifier, createdAt: now, updatedAt: now });
 
   const vault = emptyVault(uname, displayName);
-  const payload = JSON.stringify(await encryptJSON(key, vault), null, 0);
-
-  await S.backend.putFile(path, JSON.stringify(account, null, 2), {
-    message: `inksime: create account for ${uname}`,
-  });
-  const putRes = await S.backend.putFile(dataPath(uidStr), payload, {
-    message: `inksime: initialize vault`,
-  });
+  const metaText = await encMetaV2(uidStr, key, vault);
+  const putRes = await putFileAuto(metaPath(uidStr), metaText, 'inksime: initialize vault');
+  await putFileAuto(cryptoPath(uidStr), JSON.stringify(account, null, 2), `inksime: create account for ${uname}`);
 
   S.account = { ...account, username: uname, displayName: displayName || uname };
   S.key = key;
   S.vault = vault;
-  S.remoteSha = putRes.sha;
+  S.remoteFiles = { meta: putRes };
+  S.remoteDigests = { meta: digestMeta(vault) };
+  for (const c of COLLECTIONS) { S.remoteFiles[c] = null; S.remoteDigests[c] = '[]'; }
+  S.remoteSha = putRes;
   S.lastSyncAt = Date.now();
   S.dirty = false;
   S.ready = true;
   S.guest = false;
   S.error = null;
+  if (!remember) await idbDel('session');
   if (remember) await persistSession();
   emit('ready');
 }
@@ -14724,44 +15133,74 @@ async function login({ username, password, remember }) {
   if (!S.backend) throw new Error('尚未连接存储');
   const uname = String(username || '').trim();
   const uidStr = await uidFor(uname);
-  const f = await S.backend.getFile(accountPath(uidStr));
+  let f = await S.backend.getFile(cryptoPath(uidStr));
+  let legacyFile = false;
+  if (!f) { f = await S.backend.getFile(accountPath(uidStr)); legacyFile = !!f; }
   if (!f) throw new Error('找不到这个账号，请确认用户名与仓库是否对应');
 
   let account;
   try { account = JSON.parse(f.text); } catch { throw new Error('账号文件已损坏'); }
   if (account.app !== 'inksime') throw new Error('这不是一个 INKSiME 账号文件');
 
-  const key = await deriveKey(password, account.salt, account.iters || ITER);
+  const legacy = legacyFile || !isV2(account);
+  const key = await deriveKey(password, headerSalt(account), headerIters(account));
   try {
-    const v = await decryptJSON(key, account.verifier);
-    if (!v || v.uid !== account.uid) throw new Error('bad');
+    await verifyAccountKey(key, account, uidStr);
   } catch {
     throw new Error('密码不正确');
   }
 
-  S.account = account;
-  S.key = key;
-
-  let remote = null;
-  try { remote = await pullVault(); } catch (e) { throw new Error('无法解密云端数据：' + e.message); }
-  if (remote) {
-    S.vault = remote.vault;
-    S.remoteSha = remote.sha;
+  if (legacy) {
+    let vault = null;
+    const df = await S.backend.getFile(dataPath(uidStr));
+    if (df) {
+      let parsed;
+      try { parsed = JSON.parse(df.text); } catch { throw new Error('远端数据已损坏，无法解析'); }
+      try { vault = normalize(await decryptJSON(key, parsed)); } catch (e) { throw new Error('无法解密云端数据：' + e.message); }
+    }
+    let migrated;
+    try {
+      migrated = await migrateLegacyToV2(uidStr, password, vault || emptyVault(uname, ''), uname);
+    } catch (e) {
+      throw new Error('升级到新版加密格式失败，旧数据仍保持原样，请重试：' + (e.message || '网络异常'));
+    }
+    S.account = {
+      ...migrated.account,
+      username: migrated.vault.profile?.username || uname,
+      displayName: migrated.vault.profile?.displayName || uname,
+    };
+    S.key = migrated.key;
+    S.vault = migrated.vault;
+    S.remoteFiles = migrated.files;
+    S.remoteDigests = migrated.digests;
+    S.remoteSha = migrated.files.meta || null;
   } else {
-    // account exists but the vault file is gone — start clean, keep the same identity
-    S.vault = emptyVault(uname, '');
-    S.remoteSha = null;
+    S.account = account;
+    S.key = key;
+    let remote = null;
+    try { remote = await pullVault(); } catch (e) { throw new Error('无法解密云端数据：' + e.message); }
+    if (remote) {
+      S.vault = remote.vault;
+      S.remoteSha = remote.sha;
+    } else {
+      // account exists but the vault file is gone — start clean, keep the same identity
+      S.vault = emptyVault(uname, '');
+      S.remoteSha = null;
+      S.remoteFiles = null;
+      S.remoteDigests = null;
+    }
+    S.account = {
+      ...account,
+      username: S.vault.profile?.username || uname,
+      displayName: S.vault.profile?.displayName || uname,
+    };
   }
-  S.account = {
-    ...account,
-    username: S.vault.profile?.username || uname,
-    displayName: S.vault.profile?.displayName || uname,
-  };
   S.lastSyncAt = Date.now();
   S.dirty = false;
   S.ready = true;
   S.guest = false;
   S.error = null;
+  if (!remember) await idbDel('session');
   if (remember) await persistSession();
   emit('ready');
 }
@@ -14816,63 +15255,104 @@ async function lock({ forget = false } = {}) {
   S.key = null;
   S.vault = null;
   S.remoteSha = null;
+  S.remoteFiles = null;
+  S.remoteDigests = null;
   S.ready = false;
   S.dirty = false;
   S.error = null;
   emit('locked');
 }
 
+/** 主密码规则的中文说明（store 层兜底；界面会用本地化文案） */
+function pwPolicyZh(pol) {
+  const map = {
+    length: `主密码至少 ${12} 位`,
+    tooLong: '主密码太长了（最多 256 位）',
+    lower: '主密码需要至少一个小写字母',
+    upper: '主密码需要至少一个大写字母',
+    digit: '主密码需要至少一个数字',
+    symbol: '主密码需要至少一个特殊字符（如 ! @ # $ % 等）',
+    weak: '这个密码太常见了，换一个',
+    repeat: '不要用重复的字符',
+    sequence: '不要用连续的数字或字母（如 1234、abcd）',
+  };
+  return (pol.errors || []).map((k) => map[k] || k).join('；') || '主密码不符合规则';
+}
+
 async function changePassword(oldPw, newPw) {
   if (S.guest) throw new Error('游客模式没有密码');
   if (!S.account) throw new Error('未登录');
-  const oldKey = await deriveKey(oldPw, S.account.salt, S.account.iters || ITER);
-  try { await decryptJSON(oldKey, S.account.verifier); } catch { throw new Error('当前密码不正确'); }
+  const uid = S.account.uid;
+  const legacy = !isV2(S.account);
+  const oldKey = await deriveKey(oldPw, headerSalt(S.account), headerIters(S.account));
+  try { await verifyAccountKey(oldKey, S.account, uid); } catch { throw new Error('当前密码不正确'); }
+  const pol = pwPolicy(newPw);
+  if (!pol.ok) throw new Error(pwPolicyZh(pol));
 
-  const salt = randomB64(16);
+  const salt = randomB64(SALT_BYTES);
   const key = await deriveKey(newPw, salt, ITER);
-  const verifier = await encryptJSON(key, { uid: S.account.uid, username: S.account.username, check: 'inksime' });
-  const stored = {
-    app: 'inksime', v: 1, scheme: SCHEME,
-    uid: S.account.uid, salt, iters: ITER, verifier,
+  const verifier = await encryptJSON(key, { uid, username: S.account.username, check: 'inksime' }, { aad: verifierAad(uid) });
+  const stored = headerV2({
+    uid, salt, iters: ITER, verifier,
     createdAt: S.account.createdAt, updatedAt: Date.now(),
-  };
+  });
 
-  // Rotating a key means rewriting two files that must agree. Write the vault
-  // first, and if the account file cannot be updated, re-encrypt the vault with
-  // the old key so the user is never left with an unreadable vault.
-  const accFile = await S.backend.getFile(accountPath(stored.uid));
-  if (!accFile) throw new Error('账号文件丢失');
-
-  const newVault = JSON.stringify(await encryptJSON(key, S.vault));
-  let wrote = false;
+  // 所有模块都用新密钥重写；最后写头。任何一步失败都尽量用旧密钥写回去。
+  const oldFiles = S.remoteFiles ? { ...S.remoteFiles } : {};
+  const files = { ...oldFiles };
+  const digests = {};
+  const writtenColls = [];
   try {
-    const r = await S.backend.putFile(dataPath(stored.uid), newVault, {
-      sha: S.remoteSha,
-      message: 'inksime: re-encrypt vault',
-    });
-    S.remoteSha = r.sha;
-    wrote = true;
-
-    await S.backend.putFile(accountPath(stored.uid), JSON.stringify(stored, null, 2), {
-      sha: accFile.sha,
+    const mText = await encMetaV2(uid, key, S.vault);
+    files.meta = await putFileWithSha(metaPath(uid), mText, oldFiles.meta, 'inksime: re-encrypt vault (meta)');
+    digests.meta = digestMeta(S.vault);
+    for (const coll of COLLECTIONS) {
+      const recs = S.vault[coll] || [];
+      digests[coll] = JSON.stringify(recs);
+      const hasRemote = legacy ? !!(await S.backend.getFile(collPath(uid, coll))) : !!oldFiles[coll];
+      if (!recs.length && !hasRemote) { files[coll] = legacy ? null : (oldFiles[coll] || null); continue; }
+      const text = await encCollV2(uid, key, coll, recs);
+      files[coll] = await putFileWithSha(collPath(uid, coll), text, legacy ? undefined : oldFiles[coll], `inksime: re-encrypt vault (${coll})`);
+      writtenColls.push(coll);
+    }
+    // 头文件最后写（sha 用当前远端那一份）
+    const curHeader = await S.backend.getFile(cryptoPath(uid));
+    const headerSha = curHeader ? curHeader.sha : undefined;
+    await S.backend.putFile(cryptoPath(uid), JSON.stringify(stored, null, 2), {
+      sha: headerSha,
       message: 'inksime: rotate master key',
     });
   } catch (e) {
-    if (wrote) {
+    // 回滚：把已经写过的模块用旧密钥写回去（旧头还没被替换时仍可读）
+    if (!legacy) {
       try {
-        const rollback = JSON.stringify(await encryptJSON(oldKey, S.vault));
-        const r2 = await S.backend.putFile(dataPath(stored.uid), rollback, {
-          sha: S.remoteSha,
-          message: 'inksime: rollback key rotation',
-        });
-        S.remoteSha = r2.sha;
+        const mText2 = await encMetaV2(uid, oldKey, S.vault);
+        files.meta = await putFileWithSha(metaPath(uid), mText2, files.meta, 'inksime: rollback key rotation');
+        for (const coll of writtenColls) {
+          const recs = S.vault[coll] || [];
+          const text2 = await encCollV2(uid, oldKey, coll, recs);
+          files[coll] = await putFileWithSha(collPath(uid, coll), text2, files[coll], 'inksime: rollback key rotation');
+        }
       } catch { /* nothing more we can do offline */ }
     }
     throw new Error('更换失败，数据保持原样：' + (e.message || '网络异常'));
   }
 
+  // 旧 v1 文件删掉：改完密码后旧口令不该还能解开旧密文
+  if (legacy) {
+    try {
+      const oldAcc = await S.backend.getFile(accountPath(uid));
+      if (oldAcc) await S.backend.deleteFile(accountPath(uid), { sha: oldAcc.sha, message: 'inksime: retire v1 account file' });
+      const oldData = await S.backend.getFile(dataPath(uid));
+      if (oldData) await S.backend.deleteFile(dataPath(uid), { sha: oldData.sha, message: 'inksime: retire v1 vault file' });
+    } catch (e) { console.warn('[inksime] cleanup v1 files failed', e); }
+  }
+
   S.account = { ...stored, username: S.account.username, displayName: S.account.displayName };
   S.key = key;
+  S.remoteFiles = files;
+  S.remoteDigests = digests;
+  S.remoteSha = files.meta || null;
   S.dirty = false;
 
   await persistSession();
@@ -14882,10 +15362,22 @@ async function changePassword(oldPw, newPw) {
 async function deleteRemote() {
   if (S.guest) return;
   if (!S.account) return;
-  const acc = await S.backend.getFile(accountPath(S.account.uid));
-  const dat = await S.backend.getFile(dataPath(S.account.uid));
-  if (dat) await S.backend.deleteFile(dataPath(S.account.uid), { sha: dat.sha, message: 'inksime: delete vault' });
-  if (acc) await S.backend.deleteFile(accountPath(S.account.uid), { sha: acc.sha, message: 'inksime: delete account' });
+  const uid = S.account.uid;
+  const del = async (path) => {
+    const f = await S.backend.getFile(path).catch(() => null);
+    if (f) await S.backend.deleteFile(path, { sha: f.sha, message: 'inksime: delete vault' });
+  };
+  await del(metaPath(uid));
+  for (const c of COLLECTIONS) await del(collPath(uid, c));
+  await del(cryptoPath(uid));
+  if (S.vault && Array.isArray(S.vault.boards)) {
+    for (const b of S.vault.boards) await del(boardPath(uid, b.id));
+  }
+  // 旧版文件
+  const acc = await S.backend.getFile(accountPath(uid));
+  const dat = await S.backend.getFile(dataPath(uid));
+  if (dat) await S.backend.deleteFile(dataPath(uid), { sha: dat.sha, message: 'inksime: delete vault' });
+  if (acc) await S.backend.deleteFile(accountPath(uid), { sha: acc.sha, message: 'inksime: delete account' });
   await idbDel('session');
 }
 
@@ -14952,6 +15444,118 @@ async function restoreSnapshot(at) {
   return true;
 }
 
+/* ==================== 同步（v2：按模块 + 每条记录独立密文） ==================== */
+function mergeMeta(local, remote) {
+  if (!local) return remote;
+  if (!remote) return local;
+  const base = (local.updatedAt || 0) >= (remote.updatedAt || 0) ? local : remote;
+  const out = { ...base };
+  out.createdAt = Math.min(local.createdAt || Date.now(), remote.createdAt || Date.now());
+  out.trash = { ...(remote.trash || {}), ...(local.trash || {}) };
+  out.assets = { ...(remote.assets || {}), ...(local.assets || {}) };
+  out.restDays = { ...(remote.restDays || {}), ...(local.restDays || {}) };
+  out.digests = { ...(remote.digests || {}), ...(local.digests || {}) };
+  const bm = new Map();
+  for (const b of (remote.boards || [])) bm.set(b.id, b);
+  for (const b of (local.boards || [])) {
+    const cur = bm.get(b.id);
+    if (!cur || (b.updatedAt || 0) >= (cur.updatedAt || 0)) bm.set(b.id, b);
+  }
+  out.boards = [...bm.values()].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  return out;
+}
+
+function mergeVaultV2(local, remote) {
+  const out = normalize({ ...mergeMeta(metaOf(local), metaOf(remote)), trash: { ...(remote.trash || {}), ...(local.trash || {}) } });
+  for (const c of COLLECTIONS) out[c] = mergeList(local[c] || [], remote[c] || [], out.trash);
+  out.updatedAt = Date.now();
+  return out;
+}
+
+async function pushV2Once() {
+  const uid = S.account.uid;
+  if (!S.remoteFiles) S.remoteFiles = {};
+  if (!S.remoteDigests) S.remoteDigests = {};
+  const files = S.remoteFiles;
+  const digests = S.remoteDigests;
+
+  const mDig = digestMeta(S.vault);
+  if (mDig !== digests.meta) {
+    const text = await encMetaV2(uid, S.key, S.vault);
+    const sha = await putV2File(metaPath(uid), text, files.meta, `inksime: sync meta ${stamp()}`);
+    files.meta = sha;
+    digests.meta = mDig;
+  }
+  for (const coll of COLLECTIONS) {
+    const recs = S.vault[coll] || [];
+    const dig = JSON.stringify(recs);
+    const had = digests[coll];
+    const hasFile = !!files[coll];
+    if (had === dig) continue;
+    if (!hasFile && dig === '[]') { digests[coll] = dig; continue; }
+    const text = await encCollV2(uid, S.key, coll, recs);
+    const sha = await putV2File(collPath(uid, coll), text, files[coll], `inksime: sync ${coll} ${stamp()}`);
+    files[coll] = sha;
+    digests[coll] = dig;
+  }
+}
+
+async function putV2File(path, text, sha, message) {
+  const res = await S.backend.putFile(path, text, { sha: sha || undefined, message });
+  return res.sha;
+}
+
+async function syncV2Push() {
+  const uid = S.account.uid;
+  try {
+    await pushV2Once();
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) {
+      const remote = await pullV2Files(uid, S.key);
+      if (!remote) throw e;
+      S.vault = mergeVaultV2(S.vault, remote.vault);
+      S.remoteFiles = remote.files;
+      S.remoteDigests = remote.digests;
+      await pushV2Once();
+      emit('merged');
+    } else {
+      throw e;
+    }
+  }
+  const snap = JSON.stringify(await encryptJSON(S.key, S.vault));
+  await pushSnapshot(snap);
+}
+
+/* 旧版 v1 同步（只在从旧版会话直接恢复、还没重新登录迁移时走到） */
+async function syncLegacyPush() {
+  const payload = JSON.stringify(await encryptJSON(S.key, S.vault));
+  try {
+    const res = await S.backend.putFile(dataPath(S.account.uid), payload, {
+      sha: S.remoteSha,
+      message: `inksime: sync ${stamp()}`,
+    });
+    S.remoteSha = res.sha;
+    await pushSnapshot(payload);
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) {
+      const remote = await pullVault();
+      if (!remote) throw e;
+      S.vault = mergeVaults(S.vault, remote.vault);
+      S.remoteSha = remote.sha;
+      const p2 = JSON.stringify(await encryptJSON(S.key, S.vault));
+      const r2 = await S.backend.putFile(dataPath(S.account.uid), p2, {
+        sha: S.remoteSha,
+        message: `inksime: merge ${stamp()}`,
+      });
+      S.remoteSha = r2.sha;
+      await pushSnapshot(p2);
+      emit('merged');
+    } else {
+      throw e;
+    }
+  }
+}
+
 async function sync({ force = false } = {}) {
   if (!S.ready || !S.account || !S.key) return;
   if (S.guest) { S.dirty = false; return; }
@@ -14964,32 +15568,8 @@ async function sync({ force = false } = {}) {
 
   try {
     S.vault.updatedAt = Date.now();
-    const payload = JSON.stringify(await encryptJSON(S.key, S.vault));
-    try {
-      const res = await S.backend.putFile(dataPath(S.account.uid), payload, {
-        sha: S.remoteSha,
-        message: `inksime: sync ${stamp()}`,
-      });
-      S.remoteSha = res.sha;
-      await pushSnapshot(payload);
-    } catch (e) {
-      if (e.status === 409 || e.status === 422) {
-        const remote = await pullVault();
-        if (!remote) throw e;
-        S.vault = mergeVaults(S.vault, remote.vault);
-        S.remoteSha = remote.sha;
-        const p2 = JSON.stringify(await encryptJSON(S.key, S.vault));
-        const r2 = await S.backend.putFile(dataPath(S.account.uid), p2, {
-          sha: S.remoteSha,
-          message: `inksime: merge ${stamp()}`,
-        });
-        S.remoteSha = r2.sha;
-        await pushSnapshot(p2);
-        emit('merged');
-      } else {
-        throw e;
-      }
-    }
+    if (isV2(S.account)) await syncV2Push();
+    else await syncLegacyPush();
     S.dirty = false;
     S.lastSyncAt = Date.now();
   } catch (e) {
@@ -15012,11 +15592,16 @@ async function exportBundle(passphrase) {
       boards.push({ meta: m, stickers: b.stickers, links: b.links || [], trash: b.trash || [] });
     } catch (e) { /* 读不出的板子跳过，别让整份备份失败 */ }
   }
-  const bundle = { v: 1, exportedAt: new Date().toISOString(), vault: S.vault, boards };
-  const salt = randomB64(16);
+  const bundle = { v: 2, exportedAt: new Date().toISOString(), vault: S.vault, boards };
+  const salt = randomB64(SALT_BYTES);
   const key = await deriveKey(passphrase, salt, ITER);
   const payload = await encryptJSON(key, bundle);
-  return JSON.stringify({ app: 'inksime-backup', v: 1, salt, iters: ITER, payload }, null, 0);
+  return JSON.stringify({
+    app: 'inksime-backup', v: 2,
+    kdf: { algo: 'PBKDF2-HMAC-SHA256', hash: 'SHA-256', iterations: ITER, saltBytes: SALT_BYTES },
+    cipher: { algo: 'AES-256-GCM', keyBits: 256, nonceBits: 96 },
+    salt, iters: ITER, payload,
+  }, null, 0);
 }
 
 async function importBundle(text, passphrase, { replace = false } = {}) {
@@ -15201,7 +15786,11 @@ async function loadBoard(id, { cache = true } = {}) {
   let inbox = null;
   let autoArchive = 0;
   if (f) {
-    const dec = await decryptJSON(S.key, JSON.parse(f.text));
+    let parsed;
+    try { parsed = JSON.parse(f.text); } catch { throw new Error('这个剪贴板的数据已损坏'); }
+    const dec = (parsed && parsed.v === 2 && parsed.at != null)
+      ? await decryptJSON(S.key, parsed, { aad: boardAad(S.account.uid, id, parsed.at) })
+      : await decryptJSON(S.key, parsed);
     stickers = Array.isArray(dec.stickers) ? dec.stickers : [];
     links = Array.isArray(dec.links) ? dec.links : [];
     trash = Array.isArray(dec.trash) ? dec.trash : [];
@@ -15292,9 +15881,12 @@ async function saveBoard(id, data) {
   const autoArchive = data && Number.isFinite(Number(data.autoArchive))
     ? Number(data.autoArchive)
     : ((prev && prev.autoArchive) || 0);
-  const payload = JSON.stringify(await encryptJSON(S.key, {
-    v: 1, stickers, links, trash, bg, grid, log, ...extra, orderOn, inbox, autoArchive, updatedAt: Date.now(),
-  }));
+  const boardAt = Date.now();
+  const boardBody = {
+    v: 1, stickers, links, trash, bg, grid, log, ...extra, orderOn, inbox, autoArchive, updatedAt: boardAt,
+  };
+  const bEnc = await encryptJSON(S.key, boardBody, { aad: boardAad(S.account.uid, id, boardAt) });
+  const payload = JSON.stringify({ ...bEnc, at: boardAt });
   try {
     const res = await S.backend.putFile(boardPath(S.account.uid, id), payload, {
       sha: prev ? prev.sha : null,
@@ -32606,6 +33198,38 @@ const linkTouches = (l, id) => l.from === id || targetsOf(l).includes(id);
         act: () => (s.staple ? unstable(s) : setStapleMode(s.id)),
       },
     ];
+    items.push(
+      { ic: 'pen', t: st.pen ? '放下笔' : '拿笔画', d: '在纸上画，笔迹跟着纸走 · B', act: () => togglePen(!st.pen) },
+      {
+        ic: 'mute', t: s.doodleHide ? '让批注露出来' : '把这张的批注藏起来', d: '暂时藏起这张的批注',
+        act: () => {
+          pushUndo('显示 / 隐藏批注');
+          s.doodleHide = !s.doodleHide;
+          saveScroll(); persist(); ctx.rerender();
+        },
+      },
+      {
+        ic: 'undo', t: '撤销最后一笔', d: '只撤销最后写下的那一条笔迹',
+        act: () => {
+          if (!doodleCount(s)) return;
+          pushUndo('撤销一笔');
+          s.doodles.pop();
+          saveScroll(); persist(); ctx.rerender();
+        },
+      },
+      {
+        ic: 'x', t: '清空这张的批注', d: '擦掉这张纸上的所有笔迹',
+        act: () => {
+          if (!doodleCount(s)) return;
+          pushUndo('清空批注');
+          delete s.doodles;
+          saveScroll(); persist(); ctx.rerender();
+          toast('这张纸上的笔迹擦干净了');
+        },
+      },
+      { ic: 'bell', t: '设提醒…', d: '挑一个日子，到日子纸会泛红', act: () => askDueDate(s) },
+    );
+    if (s.due) items.push({ ic: 'x', t: '取消提醒', d: '不再提醒这张纸', act: () => setDue([s.id], null) });
     if ((s.kind || 'text') === 'text' && String(s.text || '').trim()) {
       items.push({ ic: 'scissors', t: '从中间撕成两半', d: '撕口起毛；靠在一起会自动拼回去', act: () => splitSticker(s) });
     }
@@ -32732,64 +33356,6 @@ const linkTouches = (l, id) => l.from === id || targetsOf(l).includes(id);
               key: 'E',
               onClick: () => paintEraser(!st.eraser),
             },
-          ];
-        },
-      },
-      {
-        label: '批注',
-        icon: 'pen',
-        submenu: () => [
-          { label: st.pen ? '放下笔' : '拿笔画', icon: 'pen', key: 'B', onClick: () => togglePen(!st.pen) },
-          {
-            label: `撤销最后一笔${doodleCount(s) ? `（${doodleCount(s)} 笔）` : ''}`,
-            icon: 'undo',
-            disabled: !doodleCount(s),
-            onClick: () => {
-              pushUndo('撤销一笔');
-              s.doodles.pop();
-              saveScroll();
-              persist();
-              ctx.rerender();
-            },
-          },
-          {
-            label: s.doodleHide ? '让批注露出来' : '把这张的批注藏起来',
-            icon: s.doodleHide ? 'pen' : 'mute',
-            disabled: !doodleCount(s),
-            onClick: () => {
-              pushUndo('显示 / 隐藏批注');
-              s.doodleHide = !s.doodleHide;
-              saveScroll();
-              persist();
-              ctx.rerender();
-            },
-          },
-          {
-            label: '清空这张的批注',
-            icon: 'x',
-            danger: true,
-            disabled: !doodleCount(s),
-            onClick: () => {
-              pushUndo('清空批注');
-              delete s.doodles;
-              saveScroll();
-              persist();
-              ctx.rerender();
-              toast('这张纸上的笔迹擦干净了');
-            },
-          },
-        ],
-      },
-      {
-        label: '提醒',
-        icon: 'bell',
-        submenu: () => {
-          const d = dueInfo(s);
-          return [
-            ...(d ? [{ head: `现在是 ${s.due}（${d.label}）` }] : []),
-            ...DUE_PRESETS().map((p) => ({ label: p.label, icon: 'bell', onClick: () => setDue([s.id], p.iso) })),
-            { label: '挑一个日子…', icon: 'calendar', onClick: () => askDueDate(s) },
-            ...(s.due ? ['-', { label: '取消提醒', icon: 'x', onClick: () => setDue([s.id], null) }] : []),
           ];
         },
       },
@@ -39715,6 +40281,22 @@ function openSubsCalendar() {
 /* ==================== views.js ==================== */
 // views.js — every screen in INKSiME.
 
+function pwPolicyNotice(pol) {
+  if (!pol || pol.ok) return '';
+  const M = {
+    length: t(`主密码至少 ${PW_MIN} 位`, `Master password must be at least ${PW_MIN} characters`),
+    tooLong: t('主密码太长了（最多 256 位）', 'Master password is too long (max 256)'),
+    lower: t('需要至少一个小写字母', 'Add at least one lowercase letter'),
+    upper: t('需要至少一个大写字母', 'Add at least one uppercase letter'),
+    digit: t('需要至少一个数字', 'Add at least one digit'),
+    symbol: t('需要至少一个特殊字符（如 ! @ # $ %）', 'Add at least one symbol (e.g. ! @ # $ %)'),
+    weak: t('这个密码太常见了，换一个', 'That password is too common — pick another'),
+    repeat: t('不要用重复的字符', 'Avoid repeated characters'),
+    sequence: t('不要用连续的数字或字母（如 1234、abcd）', 'Avoid sequences like 1234 or abcd'),
+  };
+  return (pol.errors || []).map((k) => M[k] || k).join(t('；', '; '));
+}
+
 /* ============================== shared bits ============================== */
 function head(eyebrow, title, actions = '') {
   return `<div class="page-head">
@@ -44704,8 +45286,20 @@ function renderSettings(ctx) {
         <div><div class="hint">记录总数</div><div class="mono" style="font-size:16px">${total}</div></div>
         <div><div class="hint">封存中</div><div class="mono" style="font-size:16px">${sealedNotes().length}</div></div>
         <div><div class="hint">数据体积</div><div class="mono" style="font-size:16px">${(bytes / 1024).toFixed(1)} KB</div></div>
-        <div><div class="hint">加密方案</div><div class="mono" style="font-size:12px;line-height:1.5">AES-256-GCM<br>PBKDF2 · 310k</div></div>
+        <div><div class="hint">加密方案</div><div class="mono" style="font-size:12px;line-height:1.5">AES-256-GCM<br>PBKDF2 · ${Math.round(((S.account?.kdf?.iterations || S.account?.iters) || ITER) / 1000)}k<br>${guest ? '' : (CRYPTO_VERSION >= 2 && S.account?.version >= 2 ? t('每条记录独立 nonce + AAD', 'Per-record nonce + AAD') : t('旧格式 v1（重新登录会自动升级）', 'Legacy v1 (upgrades on next sign-in)'))}</div></div>
       </div>
+      ${guest ? '' : `<hr class="rule" style="margin:16px 0">
+      ${be?.mode === 'github' ? `<div class="li" style="padding:10px 0">
+        <div class="li-main"><span class="li-title">GitHub 授权令牌</span>
+          <span class="li-sub">${tokenSource() === 'remembered'
+            ? '已长期记在这台设备（localStorage）· 不推荐公共电脑'
+            : tokenSource() === 'session' ? '仅当前标签页（关闭即失效）' : '未保存，需要重新授权'}</span></div>
+        ${tokenSource() === 'remembered' ? '<button class="btn ghost sm" id="setForgetToken">忘记已记住的令牌</button>' : '<span class="chip" style="pointer-events:none">当前标签页</span>'}
+      </div>` : ''}
+      <div class="li" style="padding:10px 0 0">
+        <div class="li-main"><span class="li-title">主密码规则</span>
+          <span class="li-sub">至少 12 位，含大小写字母、数字与特殊字符；忘记主密码无法恢复</span></div>
+      </div>`}
     </section>
 
     <section class="card" style="margin-bottom:16px">
@@ -44958,6 +45552,11 @@ function renderSettings(ctx) {
         <button class="btn ghost sm" id="setExitGuest">退出</button>
       </div>` : `
       <div class="li">
+        <div class="li-main"><span class="li-title">锁定并清除令牌</span>
+          <span class="li-sub">清掉内存里的密钥与所有已保存的令牌；下次要重新输入主密码并授权 GitHub</span></div>
+        <button class="btn ghost sm" id="setLockClear">锁定并清除</button>
+      </div>
+      <div class="li">
         <div class="li-main"><span class="li-title">断开此设备</span>
           <span class="li-sub">同时清除本机保存的令牌与密钥</span></div>
         <button class="btn ghost sm" id="setDisconnect">断开</button>
@@ -45204,9 +45803,10 @@ function renderSettings(ctx) {
           body: `
             <form id="pwForm" autocomplete="off">
               <label class="field"><span class="lab">当前密码</span><input class="input" type="password" id="p0" autocomplete="current-password" data-autofocus></label>
-              <label class="field"><span class="lab">新密码</span><input class="input" type="password" id="p1" autocomplete="new-password" placeholder="至少 8 位"></label>
+              <label class="field"><span class="lab">新密码</span><input class="input" type="password" id="p1" autocomplete="new-password" placeholder="至少 ${PW_MIN} 位：大小写字母 + 数字 + 特殊字符"></label>
+              <p class="hint" style="margin:-8px 0 12px">至少 ${PW_MIN} 位（建议 16–20 位），需同时包含大写字母、小写字母、数字和特殊字符。忘记主密码无法恢复。</p>
               <label class="field"><span class="lab">确认新密码</span><input class="input" type="password" id="p2" autocomplete="new-password"></label>
-              <p class="hint">密码不会被存储。换密码后，其他设备需要用新密码重新登录。</p>
+              <p class="hint">密码不会被存储。换密码后，其他设备需要用新密码重新登录；旧密文会用新密钥重新加密。</p>
             </form>`,
           footer: `<span class="hint" id="pwMsg"></span><button class="btn sm" id="pwGo" type="submit" form="pwForm" style="margin-left:auto">确认更换</button>`,
           onMount(sheet) {
@@ -45216,7 +45816,8 @@ function renderSettings(ctx) {
               const p1 = sheet.querySelector('#p1').value;
               const p2 = sheet.querySelector('#p2').value;
               const msg = sheet.querySelector('#pwMsg');
-              if (p1.length < 8) return (msg.textContent = '新密码至少 8 位');
+              const pol = pwPolicy(p1);
+              if (!pol.ok) return (msg.textContent = pwPolicyNotice(pol));
               if (p1 !== p2) return (msg.textContent = '两次输入不一致');
               const btn = sheet.querySelector('#pwGo');
               btn.disabled = true; btn.textContent = '重加密中…';
@@ -45290,6 +45891,15 @@ function renderSettings(ctx) {
       });
 
       on('#setLock', () => ctx.relock(false));
+      on('#setForgetToken', () => {
+        forgetRememberedToken();
+        toast('已忘记本机记住的令牌；当前标签页的授权到关闭为止');
+        ctx.rerender();
+      });
+      on('#setLockClear', async () => {
+        const ok = await confirmDialog({ title: '锁定并清除令牌？', body: '会清掉内存里的密钥和这台设备上保存的 GitHub 令牌。下次需要重新输入主密码并重新授权 GitHub，云端数据不会受影响。', confirmText: '锁定并清除', danger: true });
+        if (ok) ctx.lockAndClearToken();
+      });
       on('#setDisconnect', async () => {
         const ok = await confirmDialog({ title: '断开此设备？', body: '本机保存的令牌与密钥会被清除，需要重新输入令牌和密码。云端数据不受影响。', confirmText: '断开', danger: true });
         if (ok) ctx.relock(true);
@@ -45666,7 +46276,7 @@ function openQuiet() {
           pinned: false,
           voice: v,
         }));
-        toast('已收进 Now · 一段录音');
+        toast('已收进 One Moment · 一段录音');
         if (S.ready) paint();
       },
     });
@@ -45685,7 +46295,7 @@ function closeQuiet(save) {
   const title = head.length > 0 && head.length <= 40 ? head : '';
   const body = title ? lines.slice(1).join('\n').trim() : text;
   put('notes', makeRecord('notes', { title, body, tags: ['收件箱'], pinned: false }));
-  toast('已收进 Now · 收件箱');
+  toast('已收进 One Moment · 收件箱');
   if (S.ready) paint();
 }
 
@@ -45742,7 +46352,11 @@ function setTheme(t) {
 }
 
 /* ============================== gate ============================== */
+let gateMode = 'login';   // setup / register / login：切换语言后重新画当前这一屏
+const GATE_KEEP_FIELDS = ['u', 'd', 'p', 'p2', 'tk', 'repo', 'branch', 'token', 'rm', 'gRm'];
+
 function gateShell(inner) {
+  const lang = getLang() === 'en' ? 'en' : 'zh';
   gateEl.innerHTML = `
     <div class="gate-left">
       <div class="gate-brand"><b>INKS<span class="bi">ı<span class="idot"></span></span>ME</b><i class="accent">·</i><span class="brand-sub">记录馆</span></div>
@@ -45755,16 +46369,44 @@ function gateShell(inner) {
         <b>谁能读到？</b> 只有掌握主密码的你。密钥从不离开这台设备。
       </div>
     </div>
-    <div class="gate-right"><div class="gate-card">${inner}</div></div>`;
+    <div class="gate-right">
+      <div class="gate-lang seg" role="group" aria-label="Language" data-fluid-key="gate-lang">
+        <button type="button" data-glang="zh" class="${lang === 'zh' ? 'on' : ''}" aria-pressed="${lang === 'zh'}">中文</button>
+        <button type="button" data-glang="en" class="${lang === 'en' ? 'on' : ''}" aria-pressed="${lang === 'en'}">English</button>
+      </div>
+      <div class="gate-card">${inner}</div>
+    </div>`;
   gateEl.hidden = false;
   appEl.hidden = true;
   bindGateCommon();
   markBooted();   // 启动画面由这里统一淡出，别在这里直接 remove
 }
 
+/** 切换 gate 的语言：重画当前这一屏，并把已经填了一半的输入带回去。 */
+function switchGateLang(lang) {
+  const next = lang === 'en' ? 'en' : 'zh';
+  if (getLang() === next) return;
+  const keep = {};
+  for (const id of GATE_KEEP_FIELDS) {
+    const el = gateEl.querySelector('#' + id);
+    if (!el) continue;
+    keep[id] = el.type === 'checkbox' ? { checked: !!el.checked } : { value: el.value };
+  }
+  setLang(next);
+  showGate(gateMode);
+  for (const [id, v] of Object.entries(keep)) {
+    const el = gateEl.querySelector('#' + id);
+    if (!el) continue;
+    if ('checked' in v) el.checked = v.checked;
+    else el.value = v.value;
+  }
+  translateDom(gateEl);
+}
+
 function bindGateCommon() {
   $$('#gate [data-act="guest"]').forEach((a) => { a.onclick = () => enterGuest(); });
   $$('#gate [data-act="help"]').forEach((a) => { a.onclick = () => openHelp(); });
+  $$('#gate [data-glang]').forEach((b) => { b.onclick = () => switchGateLang(b.dataset.glang); });
 }
 
 /* ---------------------------------------------------------------
@@ -45851,6 +46493,23 @@ function busy(btn, label) {
   return () => { btn.disabled = false; btn.innerHTML = old; };
 }
 
+/** 把 pwPolicy 的错误码翻成当前语言的一句话（界面用；store 层另有兜底） */
+function pwPolicyText(pol) {
+  if (!pol || pol.ok) return '';
+  const M = {
+    length: t(`主密码至少 ${PW_MIN} 位`, `Master password must be at least ${PW_MIN} characters`),
+    tooLong: t('主密码太长了（最多 256 位）', 'Master password is too long (max 256)'),
+    lower: t('需要至少一个小写字母', 'Add at least one lowercase letter'),
+    upper: t('需要至少一个大写字母', 'Add at least one uppercase letter'),
+    digit: t('需要至少一个数字', 'Add at least one digit'),
+    symbol: t('需要至少一个特殊字符（如 ! @ # $ %）', 'Add at least one symbol (e.g. ! @ # $ %)'),
+    weak: t('这个密码太常见了，换一个', 'That password is too common — pick another'),
+    repeat: t('不要用重复的字符', 'Avoid repeated characters'),
+    sequence: t('不要用连续的数字或字母（如 1234、abcd）', 'Avoid sequences like 1234 or abcd'),
+  };
+  return (pol.errors || []).map((k) => M[k] || k).join(t('；', '; '));
+}
+
 function showGate(mode) {
   if (mode === 'setup') return gateSetup();
   if (mode === 'register') return gateRegister();
@@ -45859,6 +46518,7 @@ function showGate(mode) {
 
 /* ---------- setup ---------- */
 function gateSetup() {
+  gateMode = 'setup';
   const cfg = loadConfig();
   gateShell(`
     <h1>连接你的存储</h1>
@@ -45890,7 +46550,10 @@ function gateSetup() {
       </div>
       <label class="field"><span class="lab">访问令牌</span>
         <input class="input mono" id="token" type="password" style="font-size:12.5px;letter-spacing:.02em" placeholder="github_pat_…" value="${esc(cfg?.token || '')}" autocomplete="off" spellcheck="false"></label>
-      <p class="hint" style="margin:-4px 0 18px">令牌只保存在这台设备的 localStorage，仅具备这一个仓库的读写权。你可以随时在 GitHub 上吊销它。</p>
+      <p class="hint" style="margin:-4px 0 14px">令牌默认只放在当前标签页（关闭即失效）。建议使用只授权这一个仓库、设有过期时间的细粒度令牌（Contents: Read and write），随时可在 GitHub 吊销。</p>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3);margin:0 0 18px">
+        <input type="checkbox" id="gRm"> 记住此设备（不推荐公共电脑）
+      </label>
     </div>
 
     <button class="btn block" id="gBtn" type="submit">连接并继续</button>
@@ -45933,7 +46596,8 @@ function gateSetup() {
     try {
       const be = makeBackend(cfgNew);
       const info = await be.check();
-      saveConfig(cfgNew);
+      const remember = mode === 'github' ? !!$('#gRm')?.checked : false;
+      saveConfig(cfgNew, { remember });
       attachBackend(be, cfgId(cfgNew));
       toast(mode === 'github' ? `已连接 ${info?.name || cfgNew.repo}` : '已启用本机模式');
       gateRegister();
@@ -45946,6 +46610,7 @@ function gateSetup() {
 
 /* ---------- register ---------- */
 function gateRegister() {
+  gateMode = 'register';
   const be = S.backend;
   gateShell(`
     <h1>创建你的记录馆</h1>
@@ -45957,12 +46622,13 @@ function gateRegister() {
       <label class="field"><span class="lab">显示名称（可选）</span>
         <input class="input" id="d" placeholder="别人怎么称呼你"></label>
       <label class="field"><span class="lab">主密码</span>
-        <input class="input" id="p" type="password" placeholder="至少 8 位，越随意越长越好" autocomplete="new-password"></label>
+        <input class="input" id="p" type="password" placeholder="至少 ${PW_MIN} 位：大小写字母 + 数字 + 特殊字符" autocomplete="new-password"></label>
+      <p class="hint" id="pwRules" style="margin:-8px 0 12px">至少 ${PW_MIN} 位（建议 16–20 位），需同时包含大写字母、小写字母、数字和特殊字符。忘记主密码无法恢复。</p>
       <label class="field"><span class="lab">再输入一次</span>
         <input class="input" id="p2" type="password" autocomplete="new-password"></label>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 18px">
         <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3)">
-          <input type="checkbox" id="rm" checked> 在此设备上记住
+          <input type="checkbox" id="rm"> 记住此设备（不推荐公共电脑）
         </label>
         <span class="hint mono" id="pwHint"></span>
       </div>
@@ -45975,15 +46641,27 @@ function gateRegister() {
       <a data-act="help">使用说明</a>
     </div>
     <div class="gate-error" style="background:var(--paper-3);border-left-color:var(--ink-4);color:var(--ink-2);margin-top:18px">
-      <b style="color:var(--ink)">主密码就是密钥</b>，不会被保存在任何地方。忘记它，数据将永久无法解密。
+      <b style="color:var(--ink)">主密码就是密钥</b>，不会被保存在任何地方。忘记主密码，数据将<b>永久无法解密</b>——没有任何人（包括我们）能帮你找回。
     </div>`);
 
-  const pEl = $('#p'), hint = $('#pwHint');
-  pEl.addEventListener('input', () => {
-    const n = pEl.value.length;
-    hint.textContent = n === 0 ? '' : n < 8 ? '太短' : n < 12 ? '尚可' : n < 16 ? '够用' : '很好';
-    hint.style.color = n >= 12 ? 'var(--green)' : n >= 8 ? 'var(--ink-3)' : 'var(--accent)';
-  });
+  const pEl = $('#p'), hint = $('#pwHint'), rules = $('#pwRules');
+  const paintHint = () => {
+    const v = pEl.value;
+    if (!v) { hint.textContent = ''; rules.style.color = ''; return; }
+    const pol = pwPolicy(v);
+    const n = v.length;
+    if (!pol.ok) {
+      const hasLen = !pol.errors.includes('length');
+      hint.textContent = hasLen ? t(`还差：${pwPolicyText(pol)}`, `Missing: ${pwPolicyText(pol)}`) : t(`还差 ${PW_MIN - n} 位`, `${PW_MIN - n} more characters`);
+      hint.style.color = 'var(--accent)';
+      rules.style.color = '';
+      return;
+    }
+    hint.textContent = n < 16 ? t('合规则 · 再长一点更稳', 'Valid · longer is stronger') : t('很稳', 'Strong');
+    hint.style.color = 'var(--green)';
+    rules.style.color = '';
+  };
+  pEl.addEventListener('input', paintHint);
 
   $('[data-act="login"]').onclick = () => gateLogin();
   $('[data-act="setup"]').onclick = () => gateSetup();
@@ -45996,12 +46674,15 @@ function gateRegister() {
     const p = pEl.value;
     const p2 = $('#p2').value;
     if (!/^[A-Za-z0-9_-]{2,32}$/.test(username)) return showError('用户名需为 2–32 位的字母、数字、下划线或连字符');
-    if (p.length < 8) return showError('主密码至少 8 位');
+    const pol = pwPolicy(p);
+    if (!pol.ok) return showError(pwPolicyText(pol));
     if (p !== p2) return showError('两次输入的密码不一致');
 
+    const remember = !!$('#rm').checked;
     const restore = busy($('#gBtn'), '正在生成密钥…');
     try {
-      await register({ username, displayName, password: p, remember: $('#rm').checked });
+      await register({ username, displayName, password: p, remember });
+      setRemembered(remember);
       localStorage.setItem('inksime.lastUser', username);
       enterApp();
       toast('记录馆已创建');
@@ -46014,8 +46695,10 @@ function gateRegister() {
 
 /* ---------- login ---------- */
 function gateLogin() {
+  gateMode = 'login';
   const be = S.backend;
   const last = localStorage.getItem('inksime.lastUser') || '';
+  const needToken = !!be && be.mode === 'github' && !be.token;
   gateShell(`
     <h1>欢迎回来</h1>
     <p class="lead">${be ? `正在读取 <span class="mono" style="font-size:11.5px">${esc(be.label)}</span>` : ''}</p>
@@ -46025,9 +46708,13 @@ function gateLogin() {
         <input class="input" id="u" value="${esc(last)}" ${last ? '' : 'data-autofocus'} autocomplete="username" spellcheck="false"></label>
       <label class="field"><span class="lab">主密码</span>
         <input class="input" id="p" type="password" ${last ? 'data-autofocus' : ''} autocomplete="current-password"></label>
-      <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3);margin:4px 0 20px">
-        <input type="checkbox" id="rm" checked> 在此设备上记住
+      ${needToken ? `<label class="field"><span class="lab">GitHub 授权令牌</span>
+        <input class="input mono" id="tk" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" style="font-size:12.5px"></label>
+        <p class="hint" style="margin:-8px 0 14px">换设备、清除授权或令牌过期后需要重新授权 GitHub（只需再贴一次令牌，不用换主密码，数据不会丢）。</p>` : ''}
+      <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3);margin:4px 0 8px">
+        <input type="checkbox" id="rm"> 记住此设备（不推荐公共电脑）
       </label>
+      <p class="hint" style="margin:0 0 18px">不勾选时，关闭标签页后授权即失效，下次需要重新输入主密码和令牌。</p>
       <button class="btn block" type="submit" id="gBtn">解锁</button>
     </form>
     <div class="gate-foot">
@@ -46035,7 +46722,8 @@ function gateLogin() {
       <a data-act="setup">切换存储</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
-    </div>`);
+    </div>
+    <p class="hint" style="margin-top:16px;text-align:center">忘记主密码无法恢复：密钥只由主密码派生，仓库里只有密文。</p>`);
 
   $('[data-act="register"]').onclick = () => gateRegister();
   $('[data-act="setup"]').onclick = () => gateSetup();
@@ -46045,10 +46733,18 @@ function gateLogin() {
     clearError();
     const username = $('#u').value.trim();
     const password = $('#p').value;
+    const remember = !!$('#rm').checked;
     if (!username || !password) return showError('请填写用户名和密码');
+    if (needToken) {
+      const tk = $('#tk')?.value.trim() || '';
+      if (!tk) return showError('请填写 GitHub 授权令牌');
+      if (S.backend) S.backend.token = tk;
+      setToken(tk, { remember });
+    }
     const restore = busy($('#gBtn'), '正在解密…');
     try {
-      await login({ username, password, remember: $('#rm').checked });
+      await login({ username, password, remember });
+      if (!needToken) setRemembered(remember);
       localStorage.setItem('inksime.lastUser', username);
       enterApp();
     } catch (err) {
@@ -46106,7 +46802,7 @@ function renderShell() {
       <button class="search-btn" id="paletteBtn" aria-label="搜索">${icon('search', 14)}<span>搜索</span><span class="kbd" style="margin-left:2px">⌘K</span></button>
       <div id="npSlot" class="np-slot"></div>
       <div id="syncSlot"></div>
-      <button class="btn quiet icon" id="quietBtn" title="Now：随手记一句（Alt+Q）" aria-label="Now">${icon('spark', 17)}</button>
+      <button class="btn quiet icon" id="quietBtn" title="One Moment：随手记一句（Alt+Q）" aria-label="One Moment">${icon('spark', 17)}</button>
       <button class="btn quiet icon" id="themeBtn" aria-label="切换主题">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
     </div>`;
 
@@ -46212,6 +46908,10 @@ async function relock(forget) {
   if (S.guest) { exitGuest(); return; }
   clearTimeout(idleTimer);
   setGuestFlag(false);
+  if (forget) {
+    clearToken();
+    if (S.backend && 'token' in S.backend) S.backend.token = '';
+  }
   await lock({ forget });
   closeSheet(true);
   renderShellOnce = false;
@@ -46305,6 +47005,7 @@ const ctx = {
   rerender: () => paint(),
   refreshShell: () => { renderShell(); updateSync(); updateNav(currentRoute()); },
   relock: (forget) => relock(forget),
+  lockAndClearToken: async () => { clearToken(); if (S.backend && 'token' in S.backend) S.backend.token = ''; await lock({ forget: true }); closeSheet(true); renderShellOnce = false; showGate('login'); announceExtState(); },
   exitGuest,
   isGuest: () => !!S.guest,
   resetBackend: () => { clearConfig(); location.hash = ''; location.reload(); },
@@ -46582,8 +47283,8 @@ function openHelp() {
 
       <section class="help-sec">
         <h4>数据存在哪</h4>
-        <p>在你自己的 GitHub <b>私有仓库</b>里——但存的是密文。主密码经 PBKDF2（31 万次）派生出 AES-256 密钥，所有内容加密后才写入；密钥不上传，所以别人拿到仓库也读不出内容。</p>
-        <p class="hint" style="margin-top:8px">代价是：忘记主密码，数据就再也打不开了。请务必记在可靠的地方。</p>
+        <p>在你自己的 GitHub <b>私有仓库</b>里——但存的是密文。主密码经 PBKDF2-HMAC-SHA256（60 万次）派生出 AES-256 密钥；每条记录各自用随机 nonce 独立加密，并用 AAD 绑定版本、用户、记录 ID 与更新时间，防止密文被替换或重放；密钥不上传，所以别人拿到仓库也读不出内容。</p>
+        <p class="hint" style="margin-top:8px">代价是：<b>忘记主密码，数据就再也打不开了</b>——没有任何找回渠道，请务必记在可靠的地方。主密码至少 12 位，并包含大小写字母、数字与特殊字符。</p>
       </section>
 
       <section class="help-sec">
@@ -46593,7 +47294,8 @@ function openHelp() {
           <li>生成细粒度令牌，只授权这个仓库，权限选 Contents: Read and write</li>
           <li>把仓库名与令牌填进来，设置用户名和主密码</li>
         </ol>
-        <p class="hint" style="margin-top:8px">换设备时，输入同样的用户名 + 主密码，数据会从仓库读回来。</p>
+        <p class="hint" style="margin-top:8px">换设备时，输入同样的用户名 + 主密码，并重新授权 GitHub（重新粘贴一次细粒度令牌）。重新授权只是再拿一次 GitHub 权限，不需要换主密码，也不会丢笔记。</p>
+        <p class="hint" style="margin-top:6px">令牌默认只保存在当前标签页，关闭即失效；公共电脑不要勾选「记住此设备」。</p>
       </section>
 
       <section class="help-sec">
@@ -46837,6 +47539,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 initI18n();
+initFluidSegs();   // gate 上的语言切换也用同一套会滑的墨块：必须在登录门出现之前就开着
 boot().catch((e) => {
   bootFail('启动时出错：' + (e && e.message ? e.message : e));
 });

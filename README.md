@@ -75,12 +75,12 @@ python -m http.server 8765
 
 1. **新建一个私有仓库**用来放密文（例如 `inksime-vault`），初始化时勾选 *Add a README*。
    https://github.com/new
-2. **生成细粒度令牌**：只授权上面那个仓库，权限勾 **Contents: Read and write**（Metadata 会自动带上只读）。
+2. **生成细粒度令牌**：只授权上面那个仓库，权限勾 **Contents: Read and write**（Metadata 会自动带上只读），并**设置过期时间**。
    https://github.com/settings/personal-access-tokens/new
-3. 把 `owner/repo`、分支 `main`、令牌填进页面，点「连接并继续」。
-4. 设置**用户名 + 主密码**，创建记录馆。
+3. 把 `owner/repo`、分支 `main`、令牌填进页面，点「连接并继续」。令牌默认只放在当前标签页，关闭即失效；只有勾选「记住此设备（不推荐公共电脑）」才写 localStorage。
+4. 设置**用户名 + 主密码**，创建记录馆。主密码至少 12 位（建议 16–20 位），必须同时包含大写字母、小写字母、数字与特殊字符。
 
-之后每次打开，只要这台设备记住了密钥，就会直接进入；换设备则输入同样的用户名和主密码，数据会从仓库拉下来解密。
+之后每次打开：勾选过「记住此设备」时直接进入；否则需要重新输入主密码。**换设备时，输入同样的用户名 + 主密码，并重新授权 GitHub（重新粘贴一次细粒度令牌）**——重新授权只是再拿一次 GitHub 权限，不需要重新设置主密码，也不会丢笔记。
 
 **先看看再说？** 连接页 / 登录页底部有两个入口：
 
@@ -96,23 +96,28 @@ python -m http.server 8765
 
 | 环节 | 做法 |
 | --- | --- |
-| 密钥派生 | PBKDF2-HMAC-SHA256，310,000 次迭代，16 字节随机盐，由主密码派生 |
-| 加密 | AES-256-GCM，每次保存都使用新的 12 字节随机 IV |
-| 密钥存放 | `CryptoKey` 不可导出（`extractable: false`），勾选「记住此设备」时以结构化克隆存入 IndexedDB |
-| 传输对象 | 只有密文、IV、盐、迭代次数、用户名摘要 |
-| 服务端 | 没有。GitHub 只看到 `inksime/data/<hash>.enc` 这样的密文 blob |
-| 账号文件 | `inksime/accounts/<hash>.json` 里只有盐、迭代次数和一段加密校验块，不含密码 |
-| 页面自身 | 带 CSP：只允许连 `api.github.com`、图片只允许内联与 blob、禁用 object 与表单提交 |
+| 主密码规则 | 12–256 位，必须同时包含大写字母、小写字母、数字、特殊字符；拒绝常见弱口令、重复字符与连续序列。仅在新注册 / 更换密码时校验，老账号登录不受影响 |
+| 密钥派生 | PBKDF2-HMAC-SHA256，**600,000 次**迭代，**32 字节**随机盐（每个仓库独立），由主密码派生；旧版 310k / 16 字节的账号在下次登录时自动升级 |
+| 加密格式 | **v2**：AES-256-GCM，**每条记录各自加密**，每条每次保存都重新生成 **96-bit 随机 nonce（绝不复用）** |
+| 完整性绑定 | AAD 绑定版本号、用户 uid、集合名、记录 ID、`rev`、`updatedAt`；把密文挪到别的记录/集合/用户下会解密失败（防替换、防重放） |
+| 文件布局 | 明文头 `inksime/crypto/<uid>.json` 记录 KDF 参数与版本；`inksime/v2/<uid>/meta.enc` 放元数据；每个集合一个文件（`notes.enc` / `todos.enc` …），里面是逐条密文；剪贴板仍按板子分文件 |
+| 密钥存放 | `CryptoKey` 不可导出（`extractable: false`）；只有勾选「记住此设备」时才以结构化克隆存入 IndexedDB，否则刷新需要重新输入主密码 |
+| 令牌存放 | 默认只在 `sessionStorage` + 内存，关闭标签页即失效；勾选「记住此设备」才写 localStorage；设置里可一键「锁定并清除令牌」，旧版放在 localStorage 配置里的令牌会在读取时自动搬走 |
+| 传输对象 | 只有密文、nonce、盐、迭代次数、明文头与记录 ID/时间戳等最小元数据 |
+| 服务端 | 没有。GitHub 只看到密文文件，看不到任何明文 |
+| 页面自身 | CSP：`script-src 'self'`（无 `unsafe-inline`，启动脚本已外置为 `boot.js`）、`connect-src 'self' https://api.github.com`、`object-src 'none'`、`base-uri 'none'`、`form-action 'none'`；不加载任何第三方 JS，仅从 Google Fonts 取样式与字体 |
 | 自动锁定 | 可设 5/15/30 分钟闲置后自动清掉内存里的密钥 |
 
 **明确的边界，不粉饰：**
 
-- **主密码丢了就是丢了。** 没有找回、没有客服、没有后门。请用密码管理器保存。
+- **主密码丢了就是丢了。** 没有找回、没有客服、没有后门。密钥只由主密码派生，仓库里只有密文；请用密码管理器保存。
+- **离线猜测仍取决于主密码强度。** 600k 次 PBKDF2 只提高每次猜测的成本；弱密码依然可能被离线爆破，所以强制了复杂度规则。以后可以把 KDF 换成 Argon2id 并通过明文头里的版本号平滑升级。
 - **头像与贴纸图片**都只接受 `data:image/...`，贴纸的纸张/图钉/字体走白名单——防止有人把属性塞进 class 或 src。
-- **令牌存在 localStorage。** GitHub Pages 上的任何 XSS 都可能读到它。INKSiME 自身对所有用户输入做了转义（Markdown 渲染器先转义再解析，链接只允许 `http/https/mailto`），但它无法阻止浏览器扩展或你引入的第三方脚本。
-- **提交历史会留下旧密文。** 每次同步都是一个 commit；用旧密码时期的密文理论上可被离线爆破，所以换密码后建议新建仓库或清理历史。
+- **令牌仍是现实风险。** 即使默认不长期存，打开页面后的 XSS 仍可能读到内存里的令牌；因此不要引入不可信的第三方脚本 / 扩展，并给细粒度令牌设过期时间、只给单仓库 Contents 权限。
+- **提交历史会留下旧密文。** 每次同步都是一个 commit；旧密码时期的密文在仓库历史里仍可被离线爆破，换密码后建议清理历史或新建仓库。
+- **记录 ID、rev 与更新时间是明文元数据。** 它们作为 AAD 的一部分与同步合并的依据，不包含正文、标题、标签等内容。
 - **仓库名与用户名摘要可见。** 目录名是 `sha256("inksime:uid:v1:" + 用户名)` 的前 24 位，不可逆推，但同名会得到同一路径。
-- **单文件体积上限。** GitHub Contents API 对单文件约 1 MB 有额外限制；纯文本记录通常远低于此（1 万条笔记大约 3–6 MB，注意控制附件类长文本）。
+- **本机模式同样加密。** 选「先在本机试用」时密文存在 IndexedDB，格式、KDF 与 v2 布局相同。
 
 ---
 
@@ -120,33 +125,22 @@ python -m http.server 8765
 
 ```
 inksime/
-  accounts/
-    3f9c1a...c2.json            # { app, v, scheme, uid, salt, iters, verifier, createdAt }
-  data/
-    3f9c1a...c2.enc             # { v: 1, iv, ct }  ← 主 vault（元数据 + 其余模块）
+  crypto/
+    3f9c1a...c2.json            # 明文头：{ app, version: 2, kdf: { algo, iterations, salt, saltBytes }, cipher, uid, verifier }
+  v2/
+    3f9c1a...c2/
+      meta.enc                  # { v: 2, at, iv, ct } ← profile / settings / trash / assets / boards 等元数据
+      notes.enc                 # { v: 2, col: "notes", records: [{ id, rev, updatedAt, n, c }] }
+      todos.enc                 # 每条记录各自 { n: nonce, c: ciphertext }，AAD 绑定 uid/col/id/rev/updatedAt
+      …
   boards/
     3f9c1a...c2/
-      <boardId>.enc             # 每块剪贴板单独一个文件，各自加密
+      <boardId>.enc             # 每块剪贴板单独一个文件；新写入同样带 v2 AAD（uid + boardId + updatedAt）
 ```
 
-账号文件里**没有明文用户名**：文件夹名是 `sha256("inksime:uid:v1:" + 用户名)` 的前 24 位，`verifier` 是一段用主密码派生的密钥加密的校验块（解出来才包含 uid 与用户名）。显示名、头像首字母等全部在 `data/*.enc` 的密文里。
+旧版 v1（`accounts/<uid>.json` + `data/<uid>.enc` 整库单密文）仍能登录：首次登录时会用新盐 + 600k 次重新派生密钥、按 v2 逐条重写全部模块，**写明文头成功后**才删除旧文件；中途失败旧数据保持原样，可重试。`verifier` 是一段用主密码派生密钥加密的校验块（v2 还绑定了 `verifierAad(uid)`），不含密码，也不含明文用户名。
 
-`ct` 解开后是：
-
-```jsonc
-{
-  "profile": { "username": "you", "displayName": "你" },
-  "notes":   [{ "id", "title", "body", "tags", "pinned", "at", "place", "updatedAt", "rev" }],
-  "todos":   [{ "id", "title", "status", "priority", "due", "note", "rev" }],
-  "journal": [{ "id", "date": "2026-12-01", "mood", "body", "rev" }],
-  "habits":  [{ "id", "name", "history": { "2026-12-01": 1 }, "rev" }],
-  "ledger":  [{ "id", "date", "type", "amount", "category", "note", "rev" }],
-  "shelf":   [{ "id", "kind", "title", "creator", "status", "rating", "note", "url", "rev" }],
-  "trash":   { "<id>": 1730000000000 }
-}
-```
-
-多设备同时编辑时，同步遇到 `409` 会先拉取远端、按 `rev` 逐条取较新版本合并（`trash` 里的墓碑防止记录被"复活"），再重写一次。
+每条记录解开后还是原来的结构（`notes` / `todos` / `journal` / …）。多设备同时编辑时，同步按模块读写：本地明文指纹没变的模块不重写；遇到 `409/422` 会重新拉取远端该模块、按 `rev` 逐条取较新版本合并（`trash` 墓碑在 `meta.enc` 里，防止记录被"复活"），再推送有变化的模块。
 
 **剪贴板为什么单独存**：一块板子就是一批贴纸的坐标与样式，数据量比整库还大。把它拆成独立文件后，打开应用只会读到 `vault` 里那几行元数据（名称、贴纸数、更新时间），**只有真正打开某块板子时才去拉取并解密它的文件**；内存里最多同时缓存 2 块（LRU），离开就释放。
 
@@ -224,7 +218,7 @@ inksime/
 
 ## 8. 说明
 
-- 笔记可以附上**时间与地点**（编辑器里「此刻」一键打当前时间），卡片上会显示成小标记；两者都可留空。
+- 笔记可以附上**时间与地点**（编辑器里「此刻」/ One Moment 一键打当前时间），卡片上会显示成小标记；两者都可留空。
 - **剪贴板**：一块可以无限延伸的板子。点「贴纸」选模板（待办清单 / 今日三件事 / 一句话 / 购物 / 灵感 / 周计划 / 夜间便条 / 空白），
   贴纸能拖动、旋转（按住 Shift 以 15° 对齐）、拉伸缩放；选中后底部工具栏可换纸张（8 种）、固定方式（图钉/胶带/夹子/无）、字体，
   以及调整层级：移到最下层 / 下移一层 / 上移一层 / 移到最上层。
@@ -318,3 +312,11 @@ inksime/
 - 主题跟随系统，也可手动切换（右上角）。
 - 导出是**明文** JSON（包含所有剪贴板，导出时会逐块拉取解密），导入默认按时间合并，不会覆盖更新的记录。
 - 想彻底删除：设置 → 危险操作 → 删除云端数据（会删掉仓库里的账号与密文文件）。
+
+---
+
+## 附：搜索收录与部署
+
+- 主入口 `https://inksime.jr-l.com/`；`robots.txt`、`sitemap.xml`、`404.html`、`CNAME`、`.nojekyll` 与 `index.html` 的 SEO/分享 meta 都已就位。
+- 站点默认英文（Google / Bing 先收录）；连接、登录、注册页右上角和设置里可一键切「中文 / English」，选择存在本机。
+- 详细取舍见 [`SEO.md`](./SEO.md)：hash 路由只有首页可收录、客户端语言切换不改变默认索引语言、加密数据与分享链接不进索引、旧域名需 301 到主域名。

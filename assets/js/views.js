@@ -41,13 +41,31 @@ import { openSubsCalendar } from './subscriptions.js';
 import { skinRange } from './rangeskin.js';
 import { setVolume, getVolume } from './music.js';
 import { openMusicPicker, importMusicFlow, nowPlayingLabel } from './musicpicker.js';
-import { isEn, trName } from './i18n.js';
+import { isEn, trName, t } from './i18n.js';
+import { tokenSource, forgetRememberedToken } from './backend.js';
+import { pwPolicy, PW_MIN, ITER, CRYPTO_VERSION } from './crypto.js';
 import { activePrompts } from './journalprompts.js';
 import { focusCard, bindFocus } from './focus.js';
 import { pickBoardAt, quoteToBoard } from './bridge.js';
 import { renderGraph } from './relgraph.js';
 import { openSheet, closeSheet, toast, confirmDialog, uiSelect, mountSelects, setSelectOptions, finishTodo, contextMenu } from './ui.js';
 import * as SND from './audio.js';
+
+function pwPolicyNotice(pol) {
+  if (!pol || pol.ok) return '';
+  const M = {
+    length: t(`主密码至少 ${PW_MIN} 位`, `Master password must be at least ${PW_MIN} characters`),
+    tooLong: t('主密码太长了（最多 256 位）', 'Master password is too long (max 256)'),
+    lower: t('需要至少一个小写字母', 'Add at least one lowercase letter'),
+    upper: t('需要至少一个大写字母', 'Add at least one uppercase letter'),
+    digit: t('需要至少一个数字', 'Add at least one digit'),
+    symbol: t('需要至少一个特殊字符（如 ! @ # $ %）', 'Add at least one symbol (e.g. ! @ # $ %)'),
+    weak: t('这个密码太常见了，换一个', 'That password is too common — pick another'),
+    repeat: t('不要用重复的字符', 'Avoid repeated characters'),
+    sequence: t('不要用连续的数字或字母（如 1234、abcd）', 'Avoid sequences like 1234 or abcd'),
+  };
+  return (pol.errors || []).map((k) => M[k] || k).join(t('；', '; '));
+}
 
 /* ============================== shared bits ============================== */
 function head(eyebrow, title, actions = '') {
@@ -5038,8 +5056,20 @@ export function renderSettings(ctx) {
         <div><div class="hint">记录总数</div><div class="mono" style="font-size:16px">${total}</div></div>
         <div><div class="hint">封存中</div><div class="mono" style="font-size:16px">${sealedNotes().length}</div></div>
         <div><div class="hint">数据体积</div><div class="mono" style="font-size:16px">${(bytes / 1024).toFixed(1)} KB</div></div>
-        <div><div class="hint">加密方案</div><div class="mono" style="font-size:12px;line-height:1.5">AES-256-GCM<br>PBKDF2 · 310k</div></div>
+        <div><div class="hint">加密方案</div><div class="mono" style="font-size:12px;line-height:1.5">AES-256-GCM<br>PBKDF2 · ${Math.round(((S.account?.kdf?.iterations || S.account?.iters) || ITER) / 1000)}k<br>${guest ? '' : (CRYPTO_VERSION >= 2 && S.account?.version >= 2 ? t('每条记录独立 nonce + AAD', 'Per-record nonce + AAD') : t('旧格式 v1（重新登录会自动升级）', 'Legacy v1 (upgrades on next sign-in)'))}</div></div>
       </div>
+      ${guest ? '' : `<hr class="rule" style="margin:16px 0">
+      ${be?.mode === 'github' ? `<div class="li" style="padding:10px 0">
+        <div class="li-main"><span class="li-title">GitHub 授权令牌</span>
+          <span class="li-sub">${tokenSource() === 'remembered'
+            ? '已长期记在这台设备（localStorage）· 不推荐公共电脑'
+            : tokenSource() === 'session' ? '仅当前标签页（关闭即失效）' : '未保存，需要重新授权'}</span></div>
+        ${tokenSource() === 'remembered' ? '<button class="btn ghost sm" id="setForgetToken">忘记已记住的令牌</button>' : '<span class="chip" style="pointer-events:none">当前标签页</span>'}
+      </div>` : ''}
+      <div class="li" style="padding:10px 0 0">
+        <div class="li-main"><span class="li-title">主密码规则</span>
+          <span class="li-sub">至少 12 位，含大小写字母、数字与特殊字符；忘记主密码无法恢复</span></div>
+      </div>`}
     </section>
 
     <section class="card" style="margin-bottom:16px">
@@ -5292,6 +5322,11 @@ export function renderSettings(ctx) {
         <button class="btn ghost sm" id="setExitGuest">退出</button>
       </div>` : `
       <div class="li">
+        <div class="li-main"><span class="li-title">锁定并清除令牌</span>
+          <span class="li-sub">清掉内存里的密钥与所有已保存的令牌；下次要重新输入主密码并授权 GitHub</span></div>
+        <button class="btn ghost sm" id="setLockClear">锁定并清除</button>
+      </div>
+      <div class="li">
         <div class="li-main"><span class="li-title">断开此设备</span>
           <span class="li-sub">同时清除本机保存的令牌与密钥</span></div>
         <button class="btn ghost sm" id="setDisconnect">断开</button>
@@ -5538,9 +5573,10 @@ export function renderSettings(ctx) {
           body: `
             <form id="pwForm" autocomplete="off">
               <label class="field"><span class="lab">当前密码</span><input class="input" type="password" id="p0" autocomplete="current-password" data-autofocus></label>
-              <label class="field"><span class="lab">新密码</span><input class="input" type="password" id="p1" autocomplete="new-password" placeholder="至少 8 位"></label>
+              <label class="field"><span class="lab">新密码</span><input class="input" type="password" id="p1" autocomplete="new-password" placeholder="至少 ${PW_MIN} 位：大小写字母 + 数字 + 特殊字符"></label>
+              <p class="hint" style="margin:-8px 0 12px">至少 ${PW_MIN} 位（建议 16–20 位），需同时包含大写字母、小写字母、数字和特殊字符。忘记主密码无法恢复。</p>
               <label class="field"><span class="lab">确认新密码</span><input class="input" type="password" id="p2" autocomplete="new-password"></label>
-              <p class="hint">密码不会被存储。换密码后，其他设备需要用新密码重新登录。</p>
+              <p class="hint">密码不会被存储。换密码后，其他设备需要用新密码重新登录；旧密文会用新密钥重新加密。</p>
             </form>`,
           footer: `<span class="hint" id="pwMsg"></span><button class="btn sm" id="pwGo" type="submit" form="pwForm" style="margin-left:auto">确认更换</button>`,
           onMount(sheet) {
@@ -5550,7 +5586,8 @@ export function renderSettings(ctx) {
               const p1 = sheet.querySelector('#p1').value;
               const p2 = sheet.querySelector('#p2').value;
               const msg = sheet.querySelector('#pwMsg');
-              if (p1.length < 8) return (msg.textContent = '新密码至少 8 位');
+              const pol = pwPolicy(p1);
+              if (!pol.ok) return (msg.textContent = pwPolicyNotice(pol));
               if (p1 !== p2) return (msg.textContent = '两次输入不一致');
               const btn = sheet.querySelector('#pwGo');
               btn.disabled = true; btn.textContent = '重加密中…';
@@ -5624,6 +5661,15 @@ export function renderSettings(ctx) {
       });
 
       on('#setLock', () => ctx.relock(false));
+      on('#setForgetToken', () => {
+        forgetRememberedToken();
+        toast('已忘记本机记住的令牌；当前标签页的授权到关闭为止');
+        ctx.rerender();
+      });
+      on('#setLockClear', async () => {
+        const ok = await confirmDialog({ title: '锁定并清除令牌？', body: '会清掉内存里的密钥和这台设备上保存的 GitHub 令牌。下次需要重新输入主密码并重新授权 GitHub，云端数据不会受影响。', confirmText: '锁定并清除', danger: true });
+        if (ok) ctx.lockAndClearToken();
+      });
       on('#setDisconnect', async () => {
         const ok = await confirmDialog({ title: '断开此设备？', body: '本机保存的令牌与密钥会被清除，需要重新输入令牌和密码。云端数据不受影响。', confirmText: '断开', danger: true });
         if (ok) ctx.relock(true);

@@ -4,7 +4,7 @@
 // 也提供 t(zh, en) 给「需要按语言拼不同语序」的地方直接用。
 
 const I18N_LS = 'inksime.lang';
-let i18nLang = 'zh';
+let i18nLang = 'en';   // 默认英文：Google / Bing 先收录英文页，中文可在 gate / 设置里一键切（存 localStorage）
 const i18nSubs = new Set();
 
 export const getLang = () => i18nLang;
@@ -256,6 +256,7 @@ export function applyLang() {
   const el = document.documentElement;
   el.lang = i18nLang === 'en' ? 'en' : 'zh-CN';
   el.classList.toggle('lang-en', i18nLang === 'en');
+  try { document.title = i18nLang === 'en' ? 'INKSiME · A private journal' : 'INKSiME · 私人记录馆'; } catch { /* ignore */ }
   if (i18nLang === 'en') translateDom(document.body);
 }
 
@@ -265,8 +266,13 @@ export function initI18n() {
   i18nStarted = true;
   try {
     const v = localStorage.getItem(I18N_LS);
-    if (v === 'en') i18nLang = 'en';
-  } catch { /* ignore */ }
+    if (v === 'en' || v === 'zh') i18nLang = v;
+    else {
+      // 没有存过语言：`?lang=zh` 仅供调试 / 测试用，默认英文
+      const qp = new URLSearchParams(location.search).get('lang');
+      i18nLang = qp === 'zh' ? 'zh' : 'en';
+    }
+  } catch { i18nLang = 'en'; }
   applyLang();
   // 新渲染出来的 DOM 自动补翻（覆盖弹层、toast、列表刷新）
   const obs = new MutationObserver(() => {
@@ -432,7 +438,7 @@ Object.assign(DICT_EN, {
   '到期': 'Due', '开启': 'On', '拆封': 'Unseal', '还有一封信在等你': 'A letter is waiting for you',
   '有信到了': 'A letter has arrived', '现在没有封存中的胶囊': 'No sealed capsules right now',
   '到期的那几封已经在下面了，拆开就不会再合上。': 'Due letters are below — once opened, they never close again.',
-  '写下此刻的想法，定一个未来的时刻。到期之前，连你自己也看不到。': 'Write now, seal until a future moment. Even you cannot see it before then.',
+  '写下此刻的想法，定一个未来的时刻。到期之前，连你自己也看不到。': 'Write down a thought, seal it until a future moment. Even you cannot see it before then.',
   '写第一封': 'Write the first one', '可以拆了': 'Ready to open', '1 小时后': 'In 1 hour', '明天此刻': 'This time tomorrow',
   '一周后': 'In a week', '一个月后': 'In a month', '一年后': 'In a year', '给未来的自己一句话': 'A line to your future self',
   '在哪写的': 'Written where', '改这封胶囊': 'Edit capsule', '封一封新的': 'Seal a new one', '精确到秒': 'Exact to the second',
@@ -1048,11 +1054,11 @@ Object.assign(DICT_EN, {
   '进不去游客模式：': 'Can’t enter guest mode: ', '未知错误': 'Unknown error',
   '这个浏览器没有提供 Web Crypto，无法加密。请通过 https 或 localhost 打开。': 'This browser does not provide Web Crypto, so encryption is unavailable. Open it over https or localhost.',
   /* 顶栏 / 侧栏 / 命令面板 */
-  '菜单': 'Menu', '切换主题': 'Toggle theme', 'Now：随手记一句（Alt+Q）': 'Now: jot a line (Alt+Q)',
+  '菜单': 'Menu', '切换主题': 'Toggle theme', 'One Moment：随手记一句（Alt+Q）': 'One Moment: jot a line (Alt+Q)',
   '此刻 · 暂存箱': 'One Moment · scratch box', '游客模式不会写入任何存储': 'Guest mode writes nothing to storage',
   '搜索或跳转…': 'Search or jump to…', '在哪里写': 'Where to write', '没有找到': 'Nothing found',
-  '收件箱': 'Inbox', '一段录音': 'A voice clip', '已收进 Now · 一段录音': 'Saved to Now · voice clip',
-  '已收进 Now · 收件箱': 'Saved to Now · inbox',
+  '收件箱': 'Inbox', '一段录音': 'A voice clip', '已收进 One Moment · 一段录音': 'Saved to One Moment · voice clip',
+  '已收进 One Moment · 收件箱': 'Saved to One Moment · inbox',
   '游客 · 刷新即清空': 'Guest · cleared on reload', '创建记录馆 →': 'Create journal →',
   '已同步': 'Synced', '上次同步': 'Last sync', '同步中': 'Syncing', '未同步': 'Not synced',
   '待保存': 'Unsaved', '闲置': 'Idle', '分钟，已自动锁定': ' min — auto-locked', '前天': 'Day before yesterday',
@@ -1100,7 +1106,7 @@ I18N_PATTERNS.unshift(
   [/^(\d{4}-\d{2}-\d{2}) · (\d+) 条记录 · 支出 (¥[\d.,]+)$/, (m) => `${m[1]} · ${m[2]} entries · spent ${m[3]}`],
   [/^(\d+) 条记录$/, (m) => `${m[1]} entries`],
   [/^(.+) · 今天$/, (m) => `${m[1]} · Today`],
-  [/^现在是“?(.+)”?$/, (m) => `Now: ${m[1]}`],
+  [/^现在是“?(.+)”?$/, (m) => `One Moment: ${m[1]}`],
 );
 
 /* ---- 第二十二批：views.js 全模块（笔记/待办/日记/打卡/账目/收藏/胶囊/设置/恢复/版本） ---- */
@@ -1553,3 +1559,68 @@ Object.assign(DICT_EN, {
   '这个链接不完整': 'This link is incomplete', '口令不对，或者链接被截断了': 'Wrong passphrase, or the link was cut off',
   '里面的内容读不出来': 'Couldn’t read the contents', '分享的板子': 'Shared board', '好了，继续': 'Got it, continue',
 });
+
+/* ---- 第二十八批：安全升级（主密码规则 / 令牌存储 / 加密格式 v2 / One Moment 改名） ---- */
+Object.assign(DICT_EN, {
+  /* gate setup / register / login */
+  '记住此设备（不推荐公共电脑）': 'Remember this device (not recommended on public computers)',
+  '令牌默认只放在当前标签页（关闭即失效）。建议使用只授权这一个仓库、设有过期时间的细粒度令牌（Contents: Read and write），随时可在 GitHub 吊销。': 'The token is kept only in this tab by default (cleared when you close it). Use a fine-grained token limited to this repo, with an expiry (Contents: Read and write); revoke it on GitHub anytime.',
+  '至少 12 位（建议 16–20 位），需同时包含大写字母、小写字母、数字和特殊字符。忘记主密码无法恢复。': 'At least 12 characters (16–20 recommended): uppercase, lowercase, digits and symbols. A forgotten master password cannot be recovered.',
+  '主密码就是密钥': 'The master password is the key',
+  '，不会被保存在任何地方。忘记主密码，数据将': ', never stored anywhere. If you forget it, your data is',
+  '永久无法解密': 'permanently unrecoverable',
+  '——没有任何人（包括我们）能帮你找回。': ' — nobody (not even us) can help you recover it.',
+  'GitHub 授权令牌': 'GitHub access token',
+  '换设备、清除授权或令牌过期后需要重新授权 GitHub（只需再贴一次令牌，不用换主密码，数据不会丢）。': 'On a new device, after clearing authorization, or when the token expires, re-authorize GitHub (paste a token once; no password change, no data loss).',
+  '不勾选时，关闭标签页后授权即失效，下次需要重新输入主密码和令牌。': 'When unchecked, authorization ends when the tab closes; next time you’ll enter the password and token again.',
+  '忘记主密码无法恢复：密钥只由主密码派生，仓库里只有密文。': 'A forgotten master password cannot be recovered: the key is derived only from it, and the repo holds ciphertext.',
+  '请填写 GitHub 授权令牌': 'Enter your GitHub access token',
+  /* help */
+  '在你自己的 GitHub ': 'In your own GitHub ',
+  '私有仓库': 'private repository',
+  '里——但存的是密文。主密码经 PBKDF2-HMAC-SHA256（60 万次）派生出 AES-256 密钥；每条记录各自用随机 nonce 独立加密，并用 AAD 绑定版本、用户、记录 ID 与更新时间，防止密文被替换或重放；密钥不上传，所以别人拿到仓库也读不出内容。': ' — but only ciphertext. Your master password derives an AES-256 key via PBKDF2-HMAC-SHA256 (600,000 rounds); every record is encrypted separately with a random nonce and AAD binding version, user, record ID and update time to prevent swapping or replay; the key never leaves this device, so nobody can read the repo.',
+  '代价是：': 'The trade-off: ',
+  '忘记主密码，数据就再也打不开了': 'if you forget the master password, the data can never be opened again',
+  '——没有任何找回渠道，请务必记在可靠的地方。主密码至少 12 位，并包含大小写字母、数字与特殊字符。': ' — there is no recovery channel, so keep it somewhere safe. It must be at least 12 characters with upper and lower case, digits and symbols.',
+  '换设备时，输入同样的用户名 + 主密码，并重新授权 GitHub（重新粘贴一次细粒度令牌）。重新授权只是再拿一次 GitHub 权限，不需要换主密码，也不会丢笔记。': 'On a new device, enter the same username + master password and re-authorize GitHub (paste a fine-grained token again). Re-authorizing just grants GitHub access again — no new master password, no lost notes.',
+  '令牌默认只保存在当前标签页，关闭即失效；公共电脑不要勾选「记住此设备」。': 'The token is kept only in this tab by default and cleared on close; don’t check “Remember this device” on public computers.',
+  /* settings */
+  '已长期记在这台设备（localStorage）· 不推荐公共电脑': 'Remembered on this device (localStorage) · not recommended on public machines',
+  '仅当前标签页（关闭即失效）': 'This tab only (cleared on close)',
+  '未保存，需要重新授权': 'Not stored — re-authorization needed',
+  '忘记已记住的令牌': 'Forget remembered token',
+  '当前标签页': 'This tab',
+  '主密码规则': 'Master password rules',
+  '至少 12 位，含大小写字母、数字与特殊字符；忘记主密码无法恢复': 'At least 12 characters with upper and lower case, digits and symbols; forgotten password = no recovery',
+  '锁定并清除令牌': 'Lock and clear token',
+  '清掉内存里的密钥与所有已保存的令牌；下次要重新输入主密码并授权 GitHub': 'Wipe the key from memory and all saved tokens; sign in and authorize GitHub again next time',
+  '锁定并清除': 'Lock and clear',
+  '锁定并清除令牌？': 'Lock and clear token?',
+  '会清掉内存里的密钥和这台设备上保存的 GitHub 令牌。下次需要重新输入主密码并重新授权 GitHub，云端数据不会受影响。': 'This clears the key from memory and the GitHub token saved on this device. Next time you’ll enter the master password and authorize GitHub again; cloud data is untouched.',
+  '已忘记本机记住的令牌；当前标签页的授权到关闭为止': 'Remembered token forgotten; this tab keeps its authorization until closed',
+  '密码不会被存储。换密码后，其他设备需要用新密码重新登录；旧密文会用新密钥重新加密。': 'Passwords are never stored. After changing it, other devices must sign in with the new one; existing ciphertext is re-encrypted with the new key.',
+  /* store / crypto errors */
+  '需要 GitHub 授权令牌': 'GitHub access token required',
+  '升级到新版加密格式失败，旧数据仍保持原样，请重试：': 'Failed to upgrade to the new encrypted format; old data is unchanged — try again: ',
+  '更换失败，数据保持原样：': 'Change failed; data left unchanged: ',
+  '解密失败：密文被改动过，或口令不对': 'Decryption failed: the ciphertext was altered or the passphrase is wrong',
+  '解密失败：口令不对或数据被改过': 'Decryption failed: wrong passphrase or altered data',
+  '主密码需要至少一个小写字母': 'Master password needs a lowercase letter',
+  '主密码需要至少一个大写字母': 'Master password needs an uppercase letter',
+  '主密码需要至少一个数字': 'Master password needs a digit',
+  '主密码需要至少一个特殊字符（如 ! @ # $ % 等）': 'Master password needs a symbol (e.g. ! @ # $ %)',
+  '这个密码太常见了，换一个': 'That password is too common — pick another',
+  '不要用重复的字符': 'Avoid repeated characters',
+  '不要用连续的数字或字母（如 1234、abcd）': 'Avoid sequences like 1234 or abcd',
+  '主密码太长了（最多 256 位）': 'Master password is too long (max 256)',
+  '主密码不符合规则': 'Master password does not meet the rules',
+});
+
+I18N_PATTERNS.unshift(
+  [/^至少 (\d+) 位：大小写字母 \+ 数字 \+ 特殊字符$/, (m) => `At least ${m[1]} characters: upper & lower case, digits, symbols`],
+  [/^至少 (\d+) 位$/, (m) => `At least ${m[1]} characters`],
+  [/^主密码至少 (\d+) 位$/, (m) => `Master password must be at least ${m[1]} characters`],
+  [/^主密码至少 (\d+) 位；(.+)$/, (m) => `Master password must be at least ${m[1]} characters; ${m[2]}`],
+  [/^升级到新版加密格式失败，旧数据仍保持原样，请重试：(.+)$/, (m) => `Failed to upgrade to the new encrypted format; old data is unchanged — try again: ${m[1]}`],
+  [/^更换失败，数据保持原样：(.+)$/, (m) => `Change failed; data left unchanged: ${m[1]}`],
+);

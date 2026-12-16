@@ -6,7 +6,8 @@ import {
   list, openTodos, todayHabitRate, sync, startGuest, put, makeRecord, visibleNotes, isSealed,
   saveSettings, getAsset,
 } from './store.js';
-import { loadConfig, saveConfig, clearConfig, makeBackend, cfgId } from './backend.js';
+import { loadConfig, saveConfig, clearConfig, makeBackend, cfgId, setToken, setRemembered, clearToken, hasToken } from './backend.js';
+import { pwPolicy, PW_MIN } from './crypto.js';
 import { idbGet } from './idb.js';
 import { VIEWS, setJournalDate, openNoteById, smartLists, setSearchQuery } from './views.js';
 import { focusStickerOnBoard } from './board.js';
@@ -14,7 +15,7 @@ import { seedExample } from './examples.js';
 import { checkAchievements } from './achievements.js';
 import { maybeStartTutorial, startTutorial, openTutorialPicker } from './tutorial.js';
 import { initPlayer } from './player.js';
-import { initI18n, setLang, translateDom, trName } from './i18n.js';
+import { initI18n, setLang, translateDom, trName, t, getLang } from './i18n.js';
 import { openVoiceRecorder } from './voice.js';
 import { setAssetLookup } from './markdown.js';
 import { initMoment, setMomentInsertHandler } from './moment.js';
@@ -64,7 +65,7 @@ function openQuiet() {
           pinned: false,
           voice: v,
         }));
-        toast('已收进 Now · 一段录音');
+        toast('已收进 One Moment · 一段录音');
         if (S.ready) paint();
       },
     });
@@ -83,7 +84,7 @@ function closeQuiet(save) {
   const title = head.length > 0 && head.length <= 40 ? head : '';
   const body = title ? lines.slice(1).join('\n').trim() : text;
   put('notes', makeRecord('notes', { title, body, tags: ['收件箱'], pinned: false }));
-  toast('已收进 Now · 收件箱');
+  toast('已收进 One Moment · 收件箱');
   if (S.ready) paint();
 }
 
@@ -140,7 +141,11 @@ function setTheme(t) {
 }
 
 /* ============================== gate ============================== */
+let gateMode = 'login';   // setup / register / login：切换语言后重新画当前这一屏
+const GATE_KEEP_FIELDS = ['u', 'd', 'p', 'p2', 'tk', 'repo', 'branch', 'token', 'rm', 'gRm'];
+
 function gateShell(inner) {
+  const lang = getLang() === 'en' ? 'en' : 'zh';
   gateEl.innerHTML = `
     <div class="gate-left">
       <div class="gate-brand"><b>INKS<span class="bi">ı<span class="idot"></span></span>ME</b><i class="accent">·</i><span class="brand-sub">记录馆</span></div>
@@ -153,16 +158,44 @@ function gateShell(inner) {
         <b>谁能读到？</b> 只有掌握主密码的你。密钥从不离开这台设备。
       </div>
     </div>
-    <div class="gate-right"><div class="gate-card">${inner}</div></div>`;
+    <div class="gate-right">
+      <div class="gate-lang seg" role="group" aria-label="Language" data-fluid-key="gate-lang">
+        <button type="button" data-glang="zh" class="${lang === 'zh' ? 'on' : ''}" aria-pressed="${lang === 'zh'}">中文</button>
+        <button type="button" data-glang="en" class="${lang === 'en' ? 'on' : ''}" aria-pressed="${lang === 'en'}">English</button>
+      </div>
+      <div class="gate-card">${inner}</div>
+    </div>`;
   gateEl.hidden = false;
   appEl.hidden = true;
   bindGateCommon();
   markBooted();   // 启动画面由这里统一淡出，别在这里直接 remove
 }
 
+/** 切换 gate 的语言：重画当前这一屏，并把已经填了一半的输入带回去。 */
+function switchGateLang(lang) {
+  const next = lang === 'en' ? 'en' : 'zh';
+  if (getLang() === next) return;
+  const keep = {};
+  for (const id of GATE_KEEP_FIELDS) {
+    const el = gateEl.querySelector('#' + id);
+    if (!el) continue;
+    keep[id] = el.type === 'checkbox' ? { checked: !!el.checked } : { value: el.value };
+  }
+  setLang(next);
+  showGate(gateMode);
+  for (const [id, v] of Object.entries(keep)) {
+    const el = gateEl.querySelector('#' + id);
+    if (!el) continue;
+    if ('checked' in v) el.checked = v.checked;
+    else el.value = v.value;
+  }
+  translateDom(gateEl);
+}
+
 function bindGateCommon() {
   $$('#gate [data-act="guest"]').forEach((a) => { a.onclick = () => enterGuest(); });
   $$('#gate [data-act="help"]').forEach((a) => { a.onclick = () => openHelp(); });
+  $$('#gate [data-glang]').forEach((b) => { b.onclick = () => switchGateLang(b.dataset.glang); });
 }
 
 /* ---------------------------------------------------------------
@@ -249,6 +282,23 @@ function busy(btn, label) {
   return () => { btn.disabled = false; btn.innerHTML = old; };
 }
 
+/** 把 pwPolicy 的错误码翻成当前语言的一句话（界面用；store 层另有兜底） */
+function pwPolicyText(pol) {
+  if (!pol || pol.ok) return '';
+  const M = {
+    length: t(`主密码至少 ${PW_MIN} 位`, `Master password must be at least ${PW_MIN} characters`),
+    tooLong: t('主密码太长了（最多 256 位）', 'Master password is too long (max 256)'),
+    lower: t('需要至少一个小写字母', 'Add at least one lowercase letter'),
+    upper: t('需要至少一个大写字母', 'Add at least one uppercase letter'),
+    digit: t('需要至少一个数字', 'Add at least one digit'),
+    symbol: t('需要至少一个特殊字符（如 ! @ # $ %）', 'Add at least one symbol (e.g. ! @ # $ %)'),
+    weak: t('这个密码太常见了，换一个', 'That password is too common — pick another'),
+    repeat: t('不要用重复的字符', 'Avoid repeated characters'),
+    sequence: t('不要用连续的数字或字母（如 1234、abcd）', 'Avoid sequences like 1234 or abcd'),
+  };
+  return (pol.errors || []).map((k) => M[k] || k).join(t('；', '; '));
+}
+
 function showGate(mode) {
   if (mode === 'setup') return gateSetup();
   if (mode === 'register') return gateRegister();
@@ -257,6 +307,7 @@ function showGate(mode) {
 
 /* ---------- setup ---------- */
 function gateSetup() {
+  gateMode = 'setup';
   const cfg = loadConfig();
   gateShell(`
     <h1>连接你的存储</h1>
@@ -288,7 +339,10 @@ function gateSetup() {
       </div>
       <label class="field"><span class="lab">访问令牌</span>
         <input class="input mono" id="token" type="password" style="font-size:12.5px;letter-spacing:.02em" placeholder="github_pat_…" value="${esc(cfg?.token || '')}" autocomplete="off" spellcheck="false"></label>
-      <p class="hint" style="margin:-4px 0 18px">令牌只保存在这台设备的 localStorage，仅具备这一个仓库的读写权。你可以随时在 GitHub 上吊销它。</p>
+      <p class="hint" style="margin:-4px 0 14px">令牌默认只放在当前标签页（关闭即失效）。建议使用只授权这一个仓库、设有过期时间的细粒度令牌（Contents: Read and write），随时可在 GitHub 吊销。</p>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3);margin:0 0 18px">
+        <input type="checkbox" id="gRm"> 记住此设备（不推荐公共电脑）
+      </label>
     </div>
 
     <button class="btn block" id="gBtn" type="submit">连接并继续</button>
@@ -331,7 +385,8 @@ function gateSetup() {
     try {
       const be = makeBackend(cfgNew);
       const info = await be.check();
-      saveConfig(cfgNew);
+      const remember = mode === 'github' ? !!$('#gRm')?.checked : false;
+      saveConfig(cfgNew, { remember });
       attachBackend(be, cfgId(cfgNew));
       toast(mode === 'github' ? `已连接 ${info?.name || cfgNew.repo}` : '已启用本机模式');
       gateRegister();
@@ -344,6 +399,7 @@ function gateSetup() {
 
 /* ---------- register ---------- */
 function gateRegister() {
+  gateMode = 'register';
   const be = S.backend;
   gateShell(`
     <h1>创建你的记录馆</h1>
@@ -355,12 +411,13 @@ function gateRegister() {
       <label class="field"><span class="lab">显示名称（可选）</span>
         <input class="input" id="d" placeholder="别人怎么称呼你"></label>
       <label class="field"><span class="lab">主密码</span>
-        <input class="input" id="p" type="password" placeholder="至少 8 位，越随意越长越好" autocomplete="new-password"></label>
+        <input class="input" id="p" type="password" placeholder="至少 ${PW_MIN} 位：大小写字母 + 数字 + 特殊字符" autocomplete="new-password"></label>
+      <p class="hint" id="pwRules" style="margin:-8px 0 12px">至少 ${PW_MIN} 位（建议 16–20 位），需同时包含大写字母、小写字母、数字和特殊字符。忘记主密码无法恢复。</p>
       <label class="field"><span class="lab">再输入一次</span>
         <input class="input" id="p2" type="password" autocomplete="new-password"></label>
-      <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 18px">
         <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3)">
-          <input type="checkbox" id="rm" checked> 在此设备上记住
+          <input type="checkbox" id="rm"> 记住此设备（不推荐公共电脑）
         </label>
         <span class="hint mono" id="pwHint"></span>
       </div>
@@ -373,15 +430,27 @@ function gateRegister() {
       <a data-act="help">使用说明</a>
     </div>
     <div class="gate-error" style="background:var(--paper-3);border-left-color:var(--ink-4);color:var(--ink-2);margin-top:18px">
-      <b style="color:var(--ink)">主密码就是密钥</b>，不会被保存在任何地方。忘记它，数据将永久无法解密。
+      <b style="color:var(--ink)">主密码就是密钥</b>，不会被保存在任何地方。忘记主密码，数据将<b>永久无法解密</b>——没有任何人（包括我们）能帮你找回。
     </div>`);
 
-  const pEl = $('#p'), hint = $('#pwHint');
-  pEl.addEventListener('input', () => {
-    const n = pEl.value.length;
-    hint.textContent = n === 0 ? '' : n < 8 ? '太短' : n < 12 ? '尚可' : n < 16 ? '够用' : '很好';
-    hint.style.color = n >= 12 ? 'var(--green)' : n >= 8 ? 'var(--ink-3)' : 'var(--accent)';
-  });
+  const pEl = $('#p'), hint = $('#pwHint'), rules = $('#pwRules');
+  const paintHint = () => {
+    const v = pEl.value;
+    if (!v) { hint.textContent = ''; rules.style.color = ''; return; }
+    const pol = pwPolicy(v);
+    const n = v.length;
+    if (!pol.ok) {
+      const hasLen = !pol.errors.includes('length');
+      hint.textContent = hasLen ? t(`还差：${pwPolicyText(pol)}`, `Missing: ${pwPolicyText(pol)}`) : t(`还差 ${PW_MIN - n} 位`, `${PW_MIN - n} more characters`);
+      hint.style.color = 'var(--accent)';
+      rules.style.color = '';
+      return;
+    }
+    hint.textContent = n < 16 ? t('合规则 · 再长一点更稳', 'Valid · longer is stronger') : t('很稳', 'Strong');
+    hint.style.color = 'var(--green)';
+    rules.style.color = '';
+  };
+  pEl.addEventListener('input', paintHint);
 
   $('[data-act="login"]').onclick = () => gateLogin();
   $('[data-act="setup"]').onclick = () => gateSetup();
@@ -394,12 +463,15 @@ function gateRegister() {
     const p = pEl.value;
     const p2 = $('#p2').value;
     if (!/^[A-Za-z0-9_-]{2,32}$/.test(username)) return showError('用户名需为 2–32 位的字母、数字、下划线或连字符');
-    if (p.length < 8) return showError('主密码至少 8 位');
+    const pol = pwPolicy(p);
+    if (!pol.ok) return showError(pwPolicyText(pol));
     if (p !== p2) return showError('两次输入的密码不一致');
 
+    const remember = !!$('#rm').checked;
     const restore = busy($('#gBtn'), '正在生成密钥…');
     try {
-      await register({ username, displayName, password: p, remember: $('#rm').checked });
+      await register({ username, displayName, password: p, remember });
+      setRemembered(remember);
       localStorage.setItem('inksime.lastUser', username);
       enterApp();
       toast('记录馆已创建');
@@ -412,8 +484,10 @@ function gateRegister() {
 
 /* ---------- login ---------- */
 function gateLogin() {
+  gateMode = 'login';
   const be = S.backend;
   const last = localStorage.getItem('inksime.lastUser') || '';
+  const needToken = !!be && be.mode === 'github' && !be.token;
   gateShell(`
     <h1>欢迎回来</h1>
     <p class="lead">${be ? `正在读取 <span class="mono" style="font-size:11.5px">${esc(be.label)}</span>` : ''}</p>
@@ -423,9 +497,13 @@ function gateLogin() {
         <input class="input" id="u" value="${esc(last)}" ${last ? '' : 'data-autofocus'} autocomplete="username" spellcheck="false"></label>
       <label class="field"><span class="lab">主密码</span>
         <input class="input" id="p" type="password" ${last ? 'data-autofocus' : ''} autocomplete="current-password"></label>
-      <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3);margin:4px 0 20px">
-        <input type="checkbox" id="rm" checked> 在此设备上记住
+      ${needToken ? `<label class="field"><span class="lab">GitHub 授权令牌</span>
+        <input class="input mono" id="tk" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" style="font-size:12.5px"></label>
+        <p class="hint" style="margin:-8px 0 14px">换设备、清除授权或令牌过期后需要重新授权 GitHub（只需再贴一次令牌，不用换主密码，数据不会丢）。</p>` : ''}
+      <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-3);margin:4px 0 8px">
+        <input type="checkbox" id="rm"> 记住此设备（不推荐公共电脑）
       </label>
+      <p class="hint" style="margin:0 0 18px">不勾选时，关闭标签页后授权即失效，下次需要重新输入主密码和令牌。</p>
       <button class="btn block" type="submit" id="gBtn">解锁</button>
     </form>
     <div class="gate-foot">
@@ -433,7 +511,8 @@ function gateLogin() {
       <a data-act="setup">切换存储</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
-    </div>`);
+    </div>
+    <p class="hint" style="margin-top:16px;text-align:center">忘记主密码无法恢复：密钥只由主密码派生，仓库里只有密文。</p>`);
 
   $('[data-act="register"]').onclick = () => gateRegister();
   $('[data-act="setup"]').onclick = () => gateSetup();
@@ -443,10 +522,18 @@ function gateLogin() {
     clearError();
     const username = $('#u').value.trim();
     const password = $('#p').value;
+    const remember = !!$('#rm').checked;
     if (!username || !password) return showError('请填写用户名和密码');
+    if (needToken) {
+      const tk = $('#tk')?.value.trim() || '';
+      if (!tk) return showError('请填写 GitHub 授权令牌');
+      if (S.backend) S.backend.token = tk;
+      setToken(tk, { remember });
+    }
     const restore = busy($('#gBtn'), '正在解密…');
     try {
-      await login({ username, password, remember: $('#rm').checked });
+      await login({ username, password, remember });
+      if (!needToken) setRemembered(remember);
       localStorage.setItem('inksime.lastUser', username);
       enterApp();
     } catch (err) {
@@ -504,7 +591,7 @@ function renderShell() {
       <button class="search-btn" id="paletteBtn" aria-label="搜索">${icon('search', 14)}<span>搜索</span><span class="kbd" style="margin-left:2px">⌘K</span></button>
       <div id="npSlot" class="np-slot"></div>
       <div id="syncSlot"></div>
-      <button class="btn quiet icon" id="quietBtn" title="Now：随手记一句（Alt+Q）" aria-label="Now">${icon('spark', 17)}</button>
+      <button class="btn quiet icon" id="quietBtn" title="One Moment：随手记一句（Alt+Q）" aria-label="One Moment">${icon('spark', 17)}</button>
       <button class="btn quiet icon" id="themeBtn" aria-label="切换主题">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
     </div>`;
 
@@ -610,6 +697,10 @@ async function relock(forget) {
   if (S.guest) { exitGuest(); return; }
   clearTimeout(idleTimer);
   setGuestFlag(false);
+  if (forget) {
+    clearToken();
+    if (S.backend && 'token' in S.backend) S.backend.token = '';
+  }
   await lock({ forget });
   closeSheet(true);
   renderShellOnce = false;
@@ -703,6 +794,7 @@ const ctx = {
   rerender: () => paint(),
   refreshShell: () => { renderShell(); updateSync(); updateNav(currentRoute()); },
   relock: (forget) => relock(forget),
+  lockAndClearToken: async () => { clearToken(); if (S.backend && 'token' in S.backend) S.backend.token = ''; await lock({ forget: true }); closeSheet(true); renderShellOnce = false; showGate('login'); announceExtState(); },
   exitGuest,
   isGuest: () => !!S.guest,
   resetBackend: () => { clearConfig(); location.hash = ''; location.reload(); },
@@ -980,8 +1072,8 @@ function openHelp() {
 
       <section class="help-sec">
         <h4>数据存在哪</h4>
-        <p>在你自己的 GitHub <b>私有仓库</b>里——但存的是密文。主密码经 PBKDF2（31 万次）派生出 AES-256 密钥，所有内容加密后才写入；密钥不上传，所以别人拿到仓库也读不出内容。</p>
-        <p class="hint" style="margin-top:8px">代价是：忘记主密码，数据就再也打不开了。请务必记在可靠的地方。</p>
+        <p>在你自己的 GitHub <b>私有仓库</b>里——但存的是密文。主密码经 PBKDF2-HMAC-SHA256（60 万次）派生出 AES-256 密钥；每条记录各自用随机 nonce 独立加密，并用 AAD 绑定版本、用户、记录 ID 与更新时间，防止密文被替换或重放；密钥不上传，所以别人拿到仓库也读不出内容。</p>
+        <p class="hint" style="margin-top:8px">代价是：<b>忘记主密码，数据就再也打不开了</b>——没有任何找回渠道，请务必记在可靠的地方。主密码至少 12 位，并包含大小写字母、数字与特殊字符。</p>
       </section>
 
       <section class="help-sec">
@@ -991,7 +1083,8 @@ function openHelp() {
           <li>生成细粒度令牌，只授权这个仓库，权限选 Contents: Read and write</li>
           <li>把仓库名与令牌填进来，设置用户名和主密码</li>
         </ol>
-        <p class="hint" style="margin-top:8px">换设备时，输入同样的用户名 + 主密码，数据会从仓库读回来。</p>
+        <p class="hint" style="margin-top:8px">换设备时，输入同样的用户名 + 主密码，并重新授权 GitHub（重新粘贴一次细粒度令牌）。重新授权只是再拿一次 GitHub 权限，不需要换主密码，也不会丢笔记。</p>
+        <p class="hint" style="margin-top:6px">令牌默认只保存在当前标签页，关闭即失效；公共电脑不要勾选「记住此设备」。</p>
       </section>
 
       <section class="help-sec">
@@ -1235,6 +1328,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 initI18n();
+initFluidSegs();   // gate 上的语言切换也用同一套会滑的墨块：必须在登录门出现之前就开着
 boot().catch((e) => {
   bootFail('启动时出错：' + (e && e.message ? e.message : e));
 });

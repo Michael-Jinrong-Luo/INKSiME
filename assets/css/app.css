@@ -285,6 +285,10 @@ html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24
 .gate-notes b{font-weight:500;opacity:.9}
 .gate-right{display:flex;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
 .gate-card{width:100%;max-width:412px}
+/* 语言切换沿用全局 .seg 的会滑墨块（fluidseg.js）：回弹、按压、焦点都和别处一致 */
+.gate-right .gate-lang{position:absolute;top:20px;right:24px;z-index:3}
+@media (max-width:720px){.gate-right .gate-lang{top:14px;right:14px}}
+
 .gate-card h1{font-family:var(--f-serif);font-weight:400;font-size:29px;margin:0 0 6px;letter-spacing:-.01em}
 .gate-card .lead{color:var(--ink-3);font-size:13px;margin:0 0 28px;line-height:1.7}
 .gate-foot{margin-top:26px;padding-top:18px;border-top:1px solid var(--line-2);font-size:12px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:6px 16px}

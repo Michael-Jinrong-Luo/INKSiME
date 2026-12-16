@@ -31,6 +31,9 @@ function decorate(el) {
 
   const st = { x: 0, y: 0, w: 0, h: 0, raf: 0, busy: false };
   const label = labelOf(el);
+  // 有些控件重渲染时按钮文案会随语言变（比如 gate 上的 中文/English ↔ Chinese/English），
+  // 用 data-fluid-key 给它们一个跨语言的稳定名字，墨块才能接着滑过去。
+  const key = el.dataset.fluidKey || label;
 
   const paint = (x, y, w, h, sy = 1) => {
     thumb.style.width = `${w}px`;
@@ -89,7 +92,7 @@ function decorate(el) {
   el.addEventListener('click', (e) => {
     if (!e.target.closest('button')) return;
     const idx = btns.indexOf(e.target.closest('button'));
-    snapShot = { label, at: Date.now(), x: st.x, y: st.y, w: st.w, h: st.h, idx };
+    snapShot = { key, label, at: Date.now(), x: st.x, y: st.y, w: st.w, h: st.h, idx };
     requestAnimationFrame(() => { if (el.isConnected) flow(true); });
   }, true);
 
@@ -125,7 +128,7 @@ function decorate(el) {
   }
 
   // 重渲染续动画：新控件和刚点过的那组标签一致，就从旧位置滑过去
-  const reuse = snapShot && snapShot.label === label && Date.now() - snapShot.at < 900;
+  const reuse = snapShot && (snapShot.key === key || snapShot.label === label) && Date.now() - snapShot.at < 900;
   const t = targetOf();
   if (reuse && t) {
     thumb.style.opacity = '1';

@@ -5,7 +5,7 @@
    现在改成网络优先 + 部署戳：index.html 的 ETag 一变，缓存桶名就变，旧桶整体丢掉，
    所以同一个桶里永远是同一版的文件，不会再串版本。
    另外只接管自己的静态文件，绝不碰 GitHub API 和字体。 */
-const BUILD = '2026-12-11';              // 兜底版本号，只在服务器不给 ETag 时用
+const BUILD = '2026-12-16';              // 兜底版本号，只在服务器不给 ETag 时用
 const PREFIX = 'inksime-';
 const NET_TIMEOUT = 2600;                // 导航等网络的上限，超时就用缓存顶上
 
@@ -22,6 +22,7 @@ const CORE = [
   './icon-512.png',
   './assets/css/app.css',
   './assets/js/app.js',
+  './assets/js/boot.js',
   './assets/js/audio.js',
   './assets/js/backend.js',
   './assets/js/board.js',

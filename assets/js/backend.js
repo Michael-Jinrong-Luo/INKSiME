@@ -1,20 +1,92 @@
 // backend.js — where the bytes actually live.
 // GitHubBackend : commits encrypted blobs to a repo you own via the Contents API.
 // LocalBackend  : same interface, IndexedDB only (for trying INKSiME before wiring a repo).
+//
+// Token 存储策略（2026-12-16）：
+//   - 默认只放 sessionStorage（+ 内存），关掉标签页即失效；
+//   - 只有用户主动勾选「记住此设备（不推荐公共电脑）」才写 localStorage；
+//   - clearToken() 一键清掉内存 / sessionStorage / localStorage 里的令牌；
+//   - 旧版本把 token 写在 localStorage 的 inksime.backend.v1 里：读取时自动搬到
+//     sessionStorage，并从 localStorage 的配置里删掉，不再长期留存。
 import { idbGet, idbSet } from './idb.js';
 import { sha256Hex } from './crypto.js';
 
 const CFG_KEY = 'inksime.backend.v1';
+const TOKEN_REMEMBER = 'inksime.token.v1';
+const TOKEN_SESSION = 'inksime.token.session.v1';
 const API = 'https://api.github.com';
 const REQ_TIMEOUT = 20000;
 
+/* ---------- token storage ---------- */
+let memToken = '';   // 关掉标签页就没了；sessionStorage 不可用时兜底
+
+function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }
+function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* ignore */ } }
+function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } }
+function ssSet(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch { /* ignore */ } }
+
+export function getToken() { return ssGet(TOKEN_SESSION) || memToken || lsGet(TOKEN_REMEMBER) || ''; }
+export function hasToken() { return !!getToken(); }
+export function tokenSource() {
+  if (lsGet(TOKEN_REMEMBER)) return 'remembered';
+  if (ssGet(TOKEN_SESSION) || memToken) return 'session';
+  return 'none';
+}
+export function setToken(token, { remember = false } = {}) {
+  const t = String(token || '').trim();
+  memToken = t;
+  ssSet(TOKEN_SESSION, t);
+  lsSet(TOKEN_REMEMBER, remember ? t : '');
+}
+/** 登录 / 注册成功后按勾选状态决定是否长期记住令牌；不勾就把已记住的清掉。 */
+export function setRemembered(remember) {
+  const t = getToken();
+  if (remember && t) lsSet(TOKEN_REMEMBER, t);
+  else lsSet(TOKEN_REMEMBER, '');
+}
+export function forgetRememberedToken() { lsSet(TOKEN_REMEMBER, ''); }
+/** 一键清掉所有位置的令牌（锁定 / 断开 / 公共电脑）。 */
+export function clearToken() {
+  memToken = '';
+  ssSet(TOKEN_SESSION, '');
+  lsSet(TOKEN_REMEMBER, '');
+  const cfg = readRawConfig();
+  if (cfg && cfg.token) { delete cfg.token; try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch { /* ignore */ } }
+}
+
 /* ---------- config ---------- */
-export function loadConfig() {
+function readRawConfig() {
   try { return JSON.parse(localStorage.getItem(CFG_KEY)) || null; } catch { return null; }
 }
-export function saveConfig(cfg) { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
-export function clearConfig() { localStorage.removeItem(CFG_KEY); }
-export function cfgId(cfg) { return `${cfg.mode}:${cfg.repo || 'local'}:${cfg.branch || 'main'}`; }
+function migrateLegacyToken(cfg) {
+  if (!cfg || !cfg.token) return;
+  const legacy = String(cfg.token);
+  delete cfg.token;
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch { /* ignore */ }
+  if (!ssGet(TOKEN_SESSION) && !memToken) { memToken = legacy; ssSet(TOKEN_SESSION, legacy); }
+}
+export function loadConfig() {
+  const cfg = readRawConfig();
+  if (!cfg) return null;
+  migrateLegacyToken(cfg);
+  const token = getToken();
+  return token ? { ...cfg, token } : { ...cfg };
+}
+/** 保存连接配置；token 是否长期保留由 remember 决定（默认不长期存）。 */
+export function saveConfig(cfg, { remember = false } = {}) {
+  const next = { ...(cfg || {}) };
+  const token = next.token;
+  delete next.token;
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  if (token !== undefined) setToken(token, { remember });
+  else if (!remember) setRemembered(false);
+  return next;
+}
+export function clearConfig() {
+  try { localStorage.removeItem(CFG_KEY); } catch { /* ignore */ }
+  clearToken();
+}
+export function cfgId(cfg) { return cfg ? `${cfg.mode}:${cfg.repo || 'local'}:${cfg.branch || 'main'}` : ''; }
 
 export function parseRepo(input) {
   let s = String(input || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
@@ -40,17 +112,18 @@ function decodeB64(b64) {
 
 /* ---------- GitHub ---------- */
 export class GitHubBackend {
-  constructor({ repo, branch = 'main', token }) {
+  constructor({ repo, branch = 'main', token = '' }) {
     const p = parseRepo(repo) || { owner: '', repo: '' };
     this.owner = p.owner;
     this.repo = p.repo;
     this.branch = branch || 'main';
-    this.token = token;
+    this.token = token || '';
     this.mode = 'github';
   }
 
   get label() { return `${this.owner}/${this.repo}`; }
   get detail() { return `分支 ${this.branch}`; }
+  get authenticated() { return !!this.token; }
 
   headers() {
     return {
@@ -102,6 +175,7 @@ export class GitHubBackend {
   }
 
   async check() {
+    if (!this.token) throw new Error('需要 GitHub 授权令牌');
     const info = await this.req(`/repos/${this.owner}/${this.repo}`);
     if (!info) throw new Error('仓库不可访问');
     if (info.permissions && info.permissions.push === false) throw new Error('该令牌没有写入权限');
@@ -201,6 +275,6 @@ export function makeBackend(cfg) {
   if (!cfg) throw new Error('缺少存储配置');
   if (cfg.mode === 'local') return new LocalBackend();
   if (cfg.mode === 'guest') return new MemoryBackend();
-  if (!cfg.repo || !cfg.token) throw new Error('缺少仓库地址或令牌');
+  if (!cfg.repo) throw new Error('缺少仓库地址');
   return new GitHubBackend(cfg);
 }
