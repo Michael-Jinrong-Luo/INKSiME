@@ -8,6 +8,9 @@
 <meta name="robots" content="index,follow"/>
 <link rel="canonical" href="https://inksime.jr-l.com/"/>
 <meta name="application-name" content="INKSiME"/>
+<meta name="author" content="Michael J. Luo"/>
+<link rel="author" href="https://github.com/Michael-Jinrong-Luo"/>
+<link rel="me" href="https://github.com/Michael-Jinrong-Luo"/>
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="INKSiME"/>
 <meta property="og:locale" content="en_US"/>
@@ -21,7 +24,7 @@
 <meta name="twitter:description" content="End-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards — encrypted and stored in your own private GitHub repo."/>
 <meta name="twitter:image" content="https://inksime.jr-l.com/icon-512.png"/>
 <meta name="color-scheme" content="light dark"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self' blob:"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6H2AKlEQP7VzULC/X3Z0tvfDx1f3kjZuiFFkTG5OqsA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self' blob:"/>
 <meta name="theme-color" content="#f7f4ed"/>
 <link rel="icon" id="appFavicon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
 <link rel="apple-touch-icon" id="appTouchIcon" href="./icon-180.png"/>
@@ -29,7 +32,65 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet"/>
 <link rel="manifest" href="manifest.webmanifest"/>
-<link rel="stylesheet" href="./assets/css/app.css?v=20261216e"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://inksime.jr-l.com/#website",
+      "url": "https://inksime.jr-l.com/",
+      "name": "INKSiME",
+      "alternateName": "INKSiME · A private journal",
+      "description": "An end-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards. Encrypted on your device and stored in your own private GitHub repo — no server, no tracking.",
+      "inLanguage": [
+        "en",
+        "zh-CN"
+      ],
+      "publisher": {
+        "@id": "https://inksime.jr-l.com/#author"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://inksime.jr-l.com/#app",
+      "name": "INKSiME",
+      "alternateName": "INKSiME · 私人记录馆",
+      "url": "https://inksime.jr-l.com/",
+      "description": "An end-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards. Encrypted on your device and stored in your own private GitHub repo — no server, no tracking.",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "Any (modern web browser)",
+      "browserRequirements": "Requires JavaScript and Web Crypto",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@id": "https://inksime.jr-l.com/#author"
+      },
+      "codeRepository": "https://github.com/Michael-Jinrong-Luo/INKSiME",
+      "sameAs": [
+        "https://github.com/Michael-Jinrong-Luo/INKSiME",
+        "https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins"
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://inksime.jr-l.com/#author",
+      "name": "Michael J. Luo",
+      "url": "https://github.com/Michael-Jinrong-Luo",
+      "sameAs": [
+        "https://github.com/Michael-Jinrong-Luo",
+        "https://github.com/Michael-Jinrong-Luo/INKSiME",
+        "https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins"
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="./assets/css/app.css?v=20261217a"/>
 </head>
 <body>
 
@@ -42,7 +103,7 @@
   </div>
 </div>
 
-<script src="./assets/js/boot.js?v=20261216e"></script>
+<script src="./assets/js/boot.js?v=20261217a"></script>
 
 <div class="gate" id="gate" hidden></div>
 
@@ -68,8 +129,12 @@
 <div class="palette" id="palette" hidden></div>
 <div class="toasts" id="toasts"></div>
 
-<noscript><div class="noscript">INKSiME needs JavaScript enabled to run.</div></noscript>
+<noscript><div class="noscript">
+  <h1>INKSiME · A private journal</h1>
+  <p>INKSiME is an end-to-end encrypted private journal for notes, tasks, journal entries, habits, ledger, reading shelf and boards. Everything is encrypted in your browser and stored in your own private GitHub repository — no server, no tracking. JavaScript is required to run the app.</p>
+  <p>Live app: <a href="https://inksime.jr-l.com/">https://inksime.jr-l.com/</a> · Source on GitHub: <a href="https://github.com/Michael-Jinrong-Luo/INKSiME">Michael-Jinrong-Luo/INKSiME</a> · Browser extension: <a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins">INKSiME-Plugins</a> · Author: <a href="https://github.com/Michael-Jinrong-Luo">Michael J. Luo</a></p>
+</div></noscript>
 
-<script type="module" src="./assets/js/app.js?v=20261216e"></script>
+<script type="module" src="./assets/js/app.js?v=20261217a"></script>
 </body>
 </html>

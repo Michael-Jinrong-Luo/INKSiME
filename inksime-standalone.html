@@ -8,6 +8,9 @@
 <meta name="robots" content="noindex,nofollow"/>
 <link rel="canonical" href="https://inksime.jr-l.com/"/>
 <meta name="application-name" content="INKSiME"/>
+<meta name="author" content="Michael J. Luo"/>
+<link rel="author" href="https://github.com/Michael-Jinrong-Luo"/>
+<link rel="me" href="https://github.com/Michael-Jinrong-Luo"/>
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="INKSiME"/>
 <meta property="og:locale" content="en_US"/>
@@ -29,6 +32,64 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet"/>
 <link rel="manifest" href="manifest.webmanifest"/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://inksime.jr-l.com/#website",
+      "url": "https://inksime.jr-l.com/",
+      "name": "INKSiME",
+      "alternateName": "INKSiME · A private journal",
+      "description": "An end-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards. Encrypted on your device and stored in your own private GitHub repo — no server, no tracking.",
+      "inLanguage": [
+        "en",
+        "zh-CN"
+      ],
+      "publisher": {
+        "@id": "https://inksime.jr-l.com/#author"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://inksime.jr-l.com/#app",
+      "name": "INKSiME",
+      "alternateName": "INKSiME · 私人记录馆",
+      "url": "https://inksime.jr-l.com/",
+      "description": "An end-to-end encrypted private journal: notes, tasks, journal, habits, ledger, shelf and boards. Encrypted on your device and stored in your own private GitHub repo — no server, no tracking.",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "Any (modern web browser)",
+      "browserRequirements": "Requires JavaScript and Web Crypto",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "author": {
+        "@id": "https://inksime.jr-l.com/#author"
+      },
+      "codeRepository": "https://github.com/Michael-Jinrong-Luo/INKSiME",
+      "sameAs": [
+        "https://github.com/Michael-Jinrong-Luo/INKSiME",
+        "https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins"
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://inksime.jr-l.com/#author",
+      "name": "Michael J. Luo",
+      "url": "https://github.com/Michael-Jinrong-Luo",
+      "sameAs": [
+        "https://github.com/Michael-Jinrong-Luo",
+        "https://github.com/Michael-Jinrong-Luo/INKSiME",
+        "https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins"
+      ]
+    }
+  ]
+}
+</script>
 <style>
 /* ==========================================================================
    INKSiME — 私人记录馆
@@ -315,6 +376,10 @@ html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24
 .gate-quote footer{margin-top:22px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.4}
 .gate-notes{position:relative;z-index:1;font-size:11.5px;line-height:1.9;opacity:.62;max-width:34ch}
 .gate-notes b{font-weight:500;opacity:.9}
+.gate-src{margin:14px 0 0}
+.gate-src a{color:#e9e2d3;border-bottom:1px solid rgba(233,226,211,.34);padding-bottom:1px;transition:color .16s var(--ease),border-color .16s var(--ease)}
+.gate-src a:hover{color:#d98a6e;border-color:#d98a6e}
+.gate-foot a.gate-gh{border-bottom-style:dashed}
 .gate-right{display:flex;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
 .gate-card{width:100%;max-width:412px}
 /* 语言切换沿用全局 .seg 的会滑墨块（fluidseg.js）：回弹、按压、焦点都和别处一致 */
@@ -8680,7 +8745,11 @@ html.lang-en .settings .field .lab{letter-spacing:.08em}
 <div class="palette" id="palette" hidden></div>
 <div class="toasts" id="toasts"></div>
 
-<noscript><div class="noscript">INKSiME needs JavaScript enabled to run.</div></noscript>
+<noscript><div class="noscript">
+  <h1>INKSiME · A private journal</h1>
+  <p>INKSiME is an end-to-end encrypted private journal for notes, tasks, journal entries, habits, ledger, reading shelf and boards. Everything is encrypted in your browser and stored in your own private GitHub repository — no server, no tracking. JavaScript is required to run the app.</p>
+  <p>Live app: <a href="https://inksime.jr-l.com/">https://inksime.jr-l.com/</a> · Source on GitHub: <a href="https://github.com/Michael-Jinrong-Luo/INKSiME">Michael-Jinrong-Luo/INKSiME</a> · Browser extension: <a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins">INKSiME-Plugins</a> · Author: <a href="https://github.com/Michael-Jinrong-Luo">Michael J. Luo</a></p>
+</div></noscript>
 
 <script>
 /* Generated single-file build. Edit the modules in assets/js, then rebuild. */
@@ -10477,6 +10546,15 @@ I18N_PATTERNS.unshift(
   [/^升级到新版加密格式失败，旧数据仍保持原样，请重试：(.+)$/, (m) => `Failed to upgrade to the new encrypted format; old data is unchanged — try again: ${m[1]}`],
   [/^更换失败，数据保持原样：(.+)$/, (m) => `Change failed; data left unchanged: ${m[1]}`],
 );
+
+
+/* ---- 第二十九批：源码 / 作者署名 ---- */
+Object.assign(DICT_EN, {
+  '源码与作者': 'Source & author',
+  '作者：': 'Author: ',
+  '源码：': 'Source: ',
+  '· 浏览器扩展：': '· Browser extension: ',
+});
 
 
 /* ==================== journalprompts.js ==================== */
@@ -46367,6 +46445,7 @@ function gateShell(inner) {
       <div class="gate-notes">
         <b>数据存在哪里？</b> 加密之后，存进你自己的 GitHub 私有仓库。<br>
         <b>谁能读到？</b> 只有掌握主密码的你。密钥从不离开这台设备。
+        <p class="gate-src"><a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>INKSiME on GitHub ↗</a></p>
       </div>
     </div>
     <div class="gate-right">
@@ -46562,6 +46641,7 @@ function gateSetup() {
       <a data-act="login">已经有账号，去登录</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
+      <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>`);
 
   let mode = 'github';
@@ -46639,6 +46719,7 @@ function gateRegister() {
       <a data-act="setup">切换存储</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
+      <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
     <div class="gate-error" style="background:var(--paper-3);border-left-color:var(--ink-4);color:var(--ink-2);margin-top:18px">
       <b style="color:var(--ink)">主密码就是密钥</b>，不会被保存在任何地方。忘记主密码，数据将<b>永久无法解密</b>——没有任何人（包括我们）能帮你找回。
@@ -46722,6 +46803,7 @@ function gateLogin() {
       <a data-act="setup">切换存储</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
+      <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
     <p class="hint" style="margin-top:16px;text-align:center">忘记主密码无法恢复：密钥只由主密码派生，仓库里只有密文。</p>`);
 
@@ -47325,6 +47407,12 @@ function openHelp() {
       <section class="help-sec">
         <h4>只是想看看？</h4>
         <p>游客模式会载入一份示例数据，所有功能都能点，但<b>不会保存任何东西</b>，刷新就回到起点。</p>
+      </section>
+
+      <section class="help-sec">
+        <h4>源码与作者</h4>
+        <p>作者：<a href="https://github.com/Michael-Jinrong-Luo" target="_blank" rel="noopener me">Michael J. Luo</a></p>
+        <p>源码：<a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me">GitHub / INKSiME</a> · 浏览器扩展：<a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins" target="_blank" rel="noopener me">INKSiME-Plugins</a></p>
       </section>`,
     footer: `<span class="hint">之后可以在设置里再看</span>${guestBtn}`,
     onMount(sheet) {

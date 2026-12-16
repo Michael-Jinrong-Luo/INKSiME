@@ -1624,3 +1624,12 @@ I18N_PATTERNS.unshift(
   [/^升级到新版加密格式失败，旧数据仍保持原样，请重试：(.+)$/, (m) => `Failed to upgrade to the new encrypted format; old data is unchanged — try again: ${m[1]}`],
   [/^更换失败，数据保持原样：(.+)$/, (m) => `Change failed; data left unchanged: ${m[1]}`],
 );
+
+
+/* ---- 第二十九批：源码 / 作者署名 ---- */
+Object.assign(DICT_EN, {
+  '源码与作者': 'Source & author',
+  '作者：': 'Author: ',
+  '源码：': 'Source: ',
+  '· 浏览器扩展：': '· Browser extension: ',
+});

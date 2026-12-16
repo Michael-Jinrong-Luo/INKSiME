@@ -156,6 +156,7 @@ function gateShell(inner) {
       <div class="gate-notes">
         <b>数据存在哪里？</b> 加密之后，存进你自己的 GitHub 私有仓库。<br>
         <b>谁能读到？</b> 只有掌握主密码的你。密钥从不离开这台设备。
+        <p class="gate-src"><a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>INKSiME on GitHub ↗</a></p>
       </div>
     </div>
     <div class="gate-right">
@@ -351,6 +352,7 @@ function gateSetup() {
       <a data-act="login">已经有账号，去登录</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
+      <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>`);
 
   let mode = 'github';
@@ -428,6 +430,7 @@ function gateRegister() {
       <a data-act="setup">切换存储</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
+      <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
     <div class="gate-error" style="background:var(--paper-3);border-left-color:var(--ink-4);color:var(--ink-2);margin-top:18px">
       <b style="color:var(--ink)">主密码就是密钥</b>，不会被保存在任何地方。忘记主密码，数据将<b>永久无法解密</b>——没有任何人（包括我们）能帮你找回。
@@ -511,6 +514,7 @@ function gateLogin() {
       <a data-act="setup">切换存储</a>
       <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
+      <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
     <p class="hint" style="margin-top:16px;text-align:center">忘记主密码无法恢复：密钥只由主密码派生，仓库里只有密文。</p>`);
 
@@ -1114,6 +1118,12 @@ function openHelp() {
       <section class="help-sec">
         <h4>只是想看看？</h4>
         <p>游客模式会载入一份示例数据，所有功能都能点，但<b>不会保存任何东西</b>，刷新就回到起点。</p>
+      </section>
+
+      <section class="help-sec">
+        <h4>源码与作者</h4>
+        <p>作者：<a href="https://github.com/Michael-Jinrong-Luo" target="_blank" rel="noopener me">Michael J. Luo</a></p>
+        <p>源码：<a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me">GitHub / INKSiME</a> · 浏览器扩展：<a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins" target="_blank" rel="noopener me">INKSiME-Plugins</a></p>
       </section>`,
     footer: `<span class="hint">之后可以在设置里再看</span>${guestBtn}`,
     onMount(sheet) {

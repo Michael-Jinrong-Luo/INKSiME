@@ -1,5 +1,7 @@
 # INKSiME · 私人记录馆
 
+**在线使用：<https://inksime.jr-l.com/>** · 源码：<https://github.com/Michael-Jinrong-Luo/INKSiME> · 浏览器扩展：[INKSiME-Plugins](https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins) · 作者：[Michael J. Luo](https://github.com/Michael-Jinrong-Luo)
+
 一个只用静态文件就能跑起来的私人记录应用：笔记、待办、日记、打卡、账目、收藏、剪贴板七个模块，再加日历与统计两张总览。
 所有内容在**你的浏览器里**加密，密文写进**你自己的 GitHub 私有仓库**；没有后端，没有账号服务器，密钥不上传。
 
@@ -105,7 +107,7 @@ python -m http.server 8765
 | 令牌存放 | 默认只在 `sessionStorage` + 内存，关闭标签页即失效；勾选「记住此设备」才写 localStorage；设置里可一键「锁定并清除令牌」，旧版放在 localStorage 配置里的令牌会在读取时自动搬走 |
 | 传输对象 | 只有密文、nonce、盐、迭代次数、明文头与记录 ID/时间戳等最小元数据 |
 | 服务端 | 没有。GitHub 只看到密文文件，看不到任何明文 |
-| 页面自身 | CSP：`script-src 'self'`（无 `unsafe-inline`，启动脚本已外置为 `boot.js`）、`connect-src 'self' https://api.github.com`、`object-src 'none'`、`base-uri 'none'`、`form-action 'none'`；不加载任何第三方 JS，仅从 Google Fonts 取样式与字体 |
+| 页面自身 | CSP：`script-src 'self'`（无 `unsafe-inline`，启动脚本已外置为 `boot.js`；首页唯一的内联块是 JSON-LD，按内容 SHA-256 哈希单独放行）、`connect-src 'self' https://api.github.com`、`object-src 'none'`、`base-uri 'none'`、`form-action 'none'`；不加载任何第三方 JS，仅从 Google Fonts 取样式与字体 |
 | 自动锁定 | 可设 5/15/30 分钟闲置后自动清掉内存里的密钥 |
 
 **明确的边界，不粉饰：**
@@ -320,3 +322,5 @@ inksime/
 - 主入口 `https://inksime.jr-l.com/`；`robots.txt`、`sitemap.xml`、`404.html`、`CNAME`、`.nojekyll` 与 `index.html` 的 SEO/分享 meta 都已就位。
 - 站点默认英文（Google / Bing 先收录）；连接、登录、注册页右上角和设置里可一键切「中文 / English」，选择存在本机。
 - 详细取舍见 [`SEO.md`](./SEO.md)：hash 路由只有首页可收录、客户端语言切换不改变默认索引语言、加密数据与分享链接不进索引、旧域名需 301 到主域名。
+- 搜索「INKSiME」时希望同时出现本站与 GitHub：首页已加 `author`、`rel="me"`、JSON-LD（`WebSite` / `SoftwareApplication` / `Person`，`sameAs` 指向 GitHub 主页与两个仓库）和可见的 GitHub 链接；GitHub 仓库 About 与个人主页也应填上 `INKSiME` 与线上地址，详见 [`SEO.md` §6](./SEO.md)。
+

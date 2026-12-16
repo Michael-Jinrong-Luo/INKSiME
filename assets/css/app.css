@@ -283,6 +283,10 @@ html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24
 .gate-quote footer{margin-top:22px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.4}
 .gate-notes{position:relative;z-index:1;font-size:11.5px;line-height:1.9;opacity:.62;max-width:34ch}
 .gate-notes b{font-weight:500;opacity:.9}
+.gate-src{margin:14px 0 0}
+.gate-src a{color:#e9e2d3;border-bottom:1px solid rgba(233,226,211,.34);padding-bottom:1px;transition:color .16s var(--ease),border-color .16s var(--ease)}
+.gate-src a:hover{color:#d98a6e;border-color:#d98a6e}
+.gate-foot a.gate-gh{border-bottom-style:dashed}
 .gate-right{display:flex;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
 .gate-card{width:100%;max-width:412px}
 /* 语言切换沿用全局 .seg 的会滑墨块（fluidseg.js）：回弹、按压、焦点都和别处一致 */
