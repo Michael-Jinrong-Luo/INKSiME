@@ -235,7 +235,7 @@ function renderInline(src, ctx, depth = 0) {
 
     // 引用 token（应用自己的语法）
     if (ch === '@' && s[i + 1] === '[') {
-      const tok = /^@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)\s@]+)(?:@(\d{10,}))?\)/.exec(s.slice(i));
+      const tok = /^@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)\s@]+)(?:@(\d{10,}))?\)/.exec(s.slice(i));
       if (tok) {
         flush();
         if (tok[1]) out += blockQuoteHtml(tok[3], tok[4], tok[2], tok[5]);
@@ -627,7 +627,7 @@ function renderBlocks(lines, ctx) {
 
     if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flushP(); out.push('<hr/>'); i++; continue; }
 
-    const bq = /^\s*@!\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\s]+)(?:@(\d{10,}))?\)\s*$/.exec(line);
+    const bq = /^\s*@!\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\s]+)(?:@(\d{10,}))?\)\s*$/.exec(line);
     if (bq) { flushP(); out.push(blockQuoteHtml(bq[2], bq[3], bq[1], bq[4])); i++; continue; }
 
     // 段落：一行接一行，直到空行或另一个块的开始
@@ -678,7 +678,7 @@ export function md(src) {
 export function plainInline(src) {
   return String(src || '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/@!?\[([^\]\n]{0,160})\]\((?:note|journal|shelf|sticker):[^)]*\)/g, '$1')
+    .replace(/@!?\[([^\]\n]{0,160})\]\((?:note|journal|shelf|sticker|web|text):[^)]*\)/g, '$1')
     .replace(/\[\^[^\]]+\]/g, '')
     .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

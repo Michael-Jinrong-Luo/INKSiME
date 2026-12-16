@@ -447,7 +447,7 @@ export function openTutorialPicker(ctx) {
     body: `<div class="tu-pick">
       ${list.map((t) => `<label class="tu-pick-row">
         <input type="checkbox" value="${esc(t.id)}" ${t.checkedByDefault === false ? '' : ''}>
-        <span class="tu-pick-main"><b>${esc(t.title)}</b><i>${esc(t.desc || '')}</i></span>
+        <span class="tu-pick-main">${esc(t.title)}<i>${esc(t.desc || '')}</i></span>
         <em class="mono">${t.steps.length}</em>
       </label>`).join('')}
     </div>`,
@@ -620,7 +620,7 @@ registerTutorial({
       demoIcon: 'settings',
       demoStyle: 'nav',
       title: '就到这儿',
-      text: '忘了也没关系：<b>设置 → 新手引导</b> 随时能重看，详细版还能只挑一个模块。',
+      text: '忘了也没关系：设置 → 新手引导 随时能重看，详细版还能只挑一个模块。',
       nextLabel: '结束',
       extraLabel: '挑模块细看',
       extra: (ctx) => { try { ctx?.openTutorialPicker?.(); } catch { /* ignore */ } },
@@ -640,8 +640,8 @@ registerTutorial({
     { target: '#view [data-act="new"]', demo: 'click', demoLabel: '新建', demoIcon: 'plus', title: '新建时先挑骨架', text: '空白、清单、读书笔记……骨架只是开头，随时能改。', require: { click: '[data-act="new"]' }, hint: '点一下「新建」', scene: sc.notes },
     { target: '.ntpl-grid', pad: 10, demo: 'click', demoLabel: '空白', demoHint: '一张白纸', demoIcon: 'notes', demoStyle: 'card', title: '第一张是空白', text: '想自由写就选它；其余的会先铺好小标题。', require: { click: '.ntpl-grid .ntpl' }, hint: '点一下「空白」', scene: sc.noteNew },
     { target: '#nTitle', pad: 6, demo: 'type', demoLabel: '标题', title: '标题一行就够', text: '标题是列表里唯一显示的一行，写清楚「这是什么」比写得好看重要。', require: { input: '#nTitle' }, hint: '在标题里打几个字', scene: sc.noteEditor },
-    { target: '#nBody', pad: 8, demo: 'type', demoLabel: '正文', title: '正文里能链东西', text: '打 <b>[[</b> 链到另一条笔记，打 <b>@</b> 引用笔记 / 日记 / 收藏；图片直接粘贴。', scene: sc.noteEditor },
-    { target: '#nTagRow', pad: 6, demo: 'look', demoLabel: '标签', demoIcon: 'filter', title: '标签用来连', text: '一条笔记可以挂几个标签；之后在搜索里用 <b>标签:xxx</b> 就能把它们找齐。', scene: sc.noteEditor },
+    { target: '#nBody', pad: 8, demo: 'type', demoLabel: '正文', title: '正文里能链东西', text: '打 [[ 链到另一条笔记，打 @ 引用笔记 / 日记 / 收藏；图片直接粘贴。', scene: sc.noteEditor },
+    { target: '#nTagRow', pad: 6, demo: 'look', demoLabel: '标签', demoIcon: 'filter', title: '标签用来连', text: '一条笔记可以挂几个标签；之后在搜索里用 标签:xxx 就能把它们找齐。', scene: sc.noteEditor },
     { target: '#nDone', demo: 'click', demoLabel: '完成', demoIcon: 'check', title: '写完点完成', text: '编辑时会自动存草稿；「完成」只是收起这张纸。', require: { click: '#nDone' }, hint: '点「完成」', scene: sc.noteEditor },
   ],
 });
@@ -667,7 +667,7 @@ registerTutorial({
   desc: '快记语法、优先级、完成',
   steps: [
     { target: '[data-nav="#/todos"]', demo: 'click', demoLabel: '待办', demoIcon: 'todos', demoStyle: 'nav', title: '一件事一行', text: '一个输入框记一件事，回车就进清单，不用先分类。', scene: sc.todos },
-    { target: '#tInput, #view .input', demo: 'type', demoLabel: '买灯泡', title: '开头两个符号', text: '开头写 <b>!</b> 是重要、<b>!!</b> 是紧急；优先级会体现在左边的竖线上。', require: { input: '#tInput' }, hint: '试着打一件事', scene: sc.todos },
+    { target: '#tInput, #view .input', demo: 'type', demoLabel: '买灯泡', title: '开头两个符号', text: '开头写 ! 是重要、!! 是紧急；优先级会体现在左边的竖线上。', require: { input: '#tInput' }, hint: '试着打一件事', scene: sc.todos },
     { target: '#tInput, #view .input', demo: 'type', demoLabel: '…明天', title: '结尾写日期', text: '结尾写「今天」「明天」「下周三」会自动排上截止日，不用点日历。', scene: sc.todos },
     { target: '#view .todo-row, #view .li', demo: 'click', demoLabel: '打勾', demoIcon: 'check', title: '做完就打勾', text: '勾掉的事会沉到底部；积压太久会进「记录体检」。', scene: sc.todos },
   ],
@@ -719,7 +719,7 @@ registerTutorial({
   desc: '小窗、波纹、找路连线',
   steps: [
     { target: '#gxHub', demo: 'click', demoLabel: '中心', demoIcon: 'target', title: '一张网', text: '中间的纸是当前焦点；单击任何一张先开小窗看一眼。', scene: sc.graph },
-    { target: '.gx-canvas', demo: 'look', demoSource: '#gxHub', demoLabel: '右键', demoIcon: 'cursor', title: '右键换中心', text: '在任意一张纸上点<b>右键</b>，它就到中间，周围的连线跟着重排；双击也行。', scene: sc.graph },
+    { target: '.gx-canvas', demo: 'look', demoSource: '#gxHub', demoLabel: '右键', demoIcon: 'cursor', title: '右键换中心', text: '在任意一张纸上点右键，它就到中间，周围的连线跟着重排；双击也行。', scene: sc.graph },
     { target: '#gxHub', demo: 'click', demoLabel: '右键', demoIcon: 'cursor', title: '右键荡一圈', text: '在中心上右键，朱砂会顺着连线往外荡两跳，看看这一片有多密。', scene: sc.graph },
     { target: '#view .gx-side, #view .gx-card', demo: 'look', demoLabel: '找路', demoIcon: 'filter', title: '找路与连线', text: '选中一张再选另一张，可以「从这里找路」，也能手动拉一条线。', scene: sc.graph },
   ],

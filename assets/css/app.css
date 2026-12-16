@@ -8378,3 +8378,33 @@ html[data-theme="dark"] .mp-src-card:hover{box-shadow:0 8px 18px rgba(0,0,0,.4)}
   .np{max-width:46vw}
   .np-time{display:none}
 }
+
+/* ==========================================================================
+   2026-12-15 · 英文界面（只影响 .lang-en，不动中文版）
+   ========================================================================== */
+.seg2{display:flex;gap:6px}
+.seg2 .btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+html.lang-en .brand-sub{letter-spacing:.14em;font-size:8px;text-transform:uppercase}
+html.lang-en .sidebar{width:232px}
+html.lang-en .app{grid-template-columns:232px minmax(0,1fr)}
+html.lang-en .nav-item{font-size:12px;letter-spacing:.01em;gap:9px}
+html.lang-en .nav-label{letter-spacing:.16em}
+html.lang-en .page-title{letter-spacing:-.015em;font-size:25px}
+html.lang-en .eyebrow{letter-spacing:.14em}
+html.lang-en .page-sub{line-height:1.65;max-width:62ch}
+html.lang-en .btn{letter-spacing:.01em}
+html.lang-en .card-head h3{letter-spacing:.02em}
+html.lang-en .li-title{letter-spacing:.01em}
+html.lang-en .li-sub{line-height:1.55}
+html.lang-en .empty .q{font-size:14px;letter-spacing:0;line-height:1.5}
+html.lang-en .hint{line-height:1.6}
+html.lang-en .sheet-head h2{letter-spacing:-.01em}
+html.lang-en .np-title{letter-spacing:0}
+html.lang-en .np-off span{letter-spacing:.02em}
+html.lang-en .mp-group-main b, html.lang-en .mp-track-main b{letter-spacing:.01em}
+html.lang-en .tu-card h3{letter-spacing:-.01em}
+html.lang-en .tu-card p{line-height:1.65}
+html.lang-en .mp-src-main b{letter-spacing:.01em}
+html.lang-en .ach-card b, html.lang-en .ac-main b{letter-spacing:.01em}
+html.lang-en .settings .field .lab{letter-spacing:.08em}

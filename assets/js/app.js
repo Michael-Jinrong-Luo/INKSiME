@@ -14,9 +14,11 @@ import { seedExample } from './examples.js';
 import { checkAchievements } from './achievements.js';
 import { maybeStartTutorial, startTutorial, openTutorialPicker } from './tutorial.js';
 import { initPlayer } from './player.js';
+import { initI18n, setLang, translateDom, trName } from './i18n.js';
 import { openVoiceRecorder } from './voice.js';
 import { setAssetLookup } from './markdown.js';
 import { initMoment, setMomentInsertHandler } from './moment.js';
+import { initExtBridge, announceExtState } from './ext.js';
 import { initPreview } from './preview.js';
 import { initFluidSegs } from './fluidseg.js';
 import { lookToken, openLook } from './look.js';
@@ -486,7 +488,7 @@ function renderShell() {
       <div class="user-chip" id="userChip">
         <div class="avatar">${isDataImage(S.vault?.profile?.avatar)
           ? `<img src="${S.vault.profile.avatar}" alt="">`
-          : esc(initial(acc.displayName || acc.username))}</div>
+          : esc(initial(trName(acc.displayName) || acc.username))}</div>
         <div class="uc-main">
           <b>${esc(acc.displayName || acc.username || '')}</b>
           <small>@${esc(acc.username || '')}</small>
@@ -552,7 +554,7 @@ function refreshUser() {
   const acc = S.account || {};
   box.innerHTML = isDataImage(S.vault?.profile?.avatar)
     ? `<img src="${S.vault.profile.avatar}" alt="">`
-    : esc(initial(acc.displayName || acc.username));
+    : esc(initial(trName(acc.displayName) || acc.username));
 }
 
 function updateNav(hash) {
@@ -612,6 +614,7 @@ async function relock(forget) {
   closeSheet(true);
   renderShellOnce = false;
   showGate('login');
+  announceExtState();
 }
 
 /* ============================== 自动锁定 ============================== */
@@ -719,6 +722,7 @@ const ctx = {
   search: (q) => { setSearchQuery(q); go('#/search'); },
   closePalette: () => closePalette(),
   closeSheet: () => closeSheet(true),
+  setLang: (l) => { setLang(l); renderShell(); paint(); translateDom(document.body); },
   startTutorial: (id) => startTutorial(id, ctx),
   openTutorialPicker: () => openTutorialPicker(ctx),
   openNote: (id, opts) => openNoteById(id, ctx, opts),
@@ -1059,10 +1063,11 @@ function enterApp() {
   gateEl.hidden = true;
   gateEl.innerHTML = '';
   appEl.hidden = false;
-  if (!renderShellOnce) { renderShell(); renderShellOnce = true; initPlayer($('#npSlot'), ctx); }
+  if (!renderShellOnce) { renderShell(); renderShellOnce = true; initPlayer($('#npSlot'), ctx); initI18n(); }
   paint({ scroll: true, animate: true });
   initPreview(ctx);
   initMoment(ctx);
+  initExtBridge(ctx);
   initFluidSegs();
 }
 
@@ -1229,6 +1234,7 @@ window.addEventListener('beforeunload', (e) => {
   if (S.dirty && S.ready && !S.guest) { e.preventDefault(); e.returnValue = ''; }
 });
 
+initI18n();
 boot().catch((e) => {
   bootFail('启动时出错：' + (e && e.message ? e.message : e));
 });

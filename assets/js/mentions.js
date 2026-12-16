@@ -16,8 +16,50 @@ import { openInstant } from './preview.js';
 import { sanitizeTag, richTagName, cleanRichStyle, fontStyleOf, richAlignOf } from './richtags.js';
 import { resolveAsset } from './markdown.js';
 
-const KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸' };
-const TOKEN_RE = /@\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)/g;
+const KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸', web: '网页', text: '文字' };
+// 后两种（web / text）来自浏览器扩展「此刻」：ref 用 base64url 编成 URL 安全字符，
+// 因为 token 的 id 段不允许出现 ) @ 空白/换行，而网址里恰好可能有这些字符。
+const TOKEN_RE = /@\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\n]+)(?:@(\d{10,}))?\)/g;
+
+/* ---------- 网页 / 纯文字引用的 ref 编码（开放窗口：新 kind 在这里加编解码） ---------- */
+const b64u = {
+  enc(s) {
+    const bytes = new TextEncoder().encode(String(s || ''));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  },
+  dec(t) {
+    try {
+      const bin = atob(String(t || '').replace(/-/g, '+').replace(/_/g, '/'));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    } catch { return ''; }
+  },
+};
+export function webRef(url, title = '') {
+  return `w${b64u.enc(JSON.stringify({ u: String(url || ''), t: String(title || '') }))}`;
+}
+export function decodeWebRef(ref) {
+  const s = String(ref || '');
+  if (!s.startsWith('w')) return null;
+  try {
+    const o = JSON.parse(b64u.dec(s.slice(1)) || 'null');
+    if (!o || typeof o.u !== 'string') return null;
+    return { url: o.u, title: String(o.t || '') };
+  } catch { return null; }
+}
+export function webHost(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+}
+export function textRef(text = '') {
+  return `t${b64u.enc(String(text || '').slice(0, 300))}`;
+}
+export function decodeTextRef(ref) {
+  const s = String(ref || '');
+  if (!s.startsWith('t')) return '';
+  return b64u.dec(s.slice(1));
+}
 
 export function mentionToken(kind, id, display, at) {
   const d = String(display || '').replace(/[\]\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -44,6 +86,14 @@ export function mentionDisplay(kind, id) {
   if (kind === 'sticker') {
     const [bid] = String(id).split('/');
     return (boardList().find((b) => b.id === bid) || {}).name || '一张贴纸';
+  }
+  if (kind === 'web') {
+    const w = decodeWebRef(id);
+    return (w && (w.title || webHost(w.url))) || '网页';
+  }
+  if (kind === 'text') {
+    const s = decodeTextRef(id);
+    return s ? s.slice(0, 24) : '文字';
   }
   return '引用';
 }
@@ -78,7 +128,7 @@ function mentionEl(kind, id, display, at) {
 /** 给贴纸这种一次性渲染 HTML 的地方用：把 token 直接拼成带 chip 的字符串。 */
 export function richHtml(text) {
   const src = String(text || '');
-  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\((data:image\/[^)\s]+)\)/g;
+  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\((data:image\/[^)\s]+)\)/g;
   let out = '';
   let last = 0;
   let m;
@@ -137,7 +187,7 @@ export function fillRich(root, text) {
   if (!root) return;
   root.innerHTML = '';
   const src = String(text || '');
-  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\(((?:data:image|asset:)[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\(((?:data:image|asset:)[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
   const stack = [root];
   const cur = () => stack[stack.length - 1];
   let last = 0;

@@ -30,6 +30,7 @@ const CORE = [
   './assets/js/crypto.js',
   './assets/js/demo.js',
   './assets/js/exportdoc.js',
+  './assets/js/ext.js',
   './assets/js/findbar.js',
   './assets/js/fluidseg.js',
   './assets/js/focus.js',

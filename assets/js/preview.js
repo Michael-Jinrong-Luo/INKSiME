@@ -139,12 +139,12 @@ function pvHue(s) {
 
 /* ============================== 悬停卡片 ============================== */
 
-function tipHtml(info, chipText, at) {
+function tipHtml(info, chipText, at, labelOverride) {
   if (!info) {
     return `<div class="mt-h"><span class="mt-k">引用</span><b>这条不在了</b></div>
       <p class="mt-q">原文可能已经被删除。</p>`;
   }
-  const label = PV_KIND[info.kind] || '引用';
+  const label = labelOverride || PV_KIND[info.kind] || '引用';
   const quote = info.quote || (info.kind === 'sticker' ? pvFlat(chipText) : '');
   const head = `
     <div class="mt-h">
@@ -154,7 +154,7 @@ function tipHtml(info, chipText, at) {
     ${quote ? `<p class="mt-q">${esc(quote)}${quote.length >= 180 ? '…' : ''}</p>` : ''}
     <div class="mt-m">
       ${Number(at) > 0 ? `<span>引用于 ${esc(fmtWhen(Number(at)))}</span>` : ''}
-      ${info.meta.map((m) => `<span>${esc(m)}</span>`).join('')}
+      ${(info.meta || []).map((m) => `<span>${esc(m)}</span>`).join('')}
     </div>
     <div class="mt-f">点击即看 ${icon('chevR', 10)}</div>`;
   if (info.kind === 'shelf') {
@@ -226,12 +226,15 @@ function showTip(chip) {
   hideTip(false);
   const kind = chip.dataset.mk;
   const id = chip.dataset.mid;
-  const info = sourceInfo(kind, id);
+  // 开放窗口：扩展注册的 kind（网页 / 文字……）走 IW_KINDS 的 load，不再只认内置四种
+  const def = IW_KINDS.get(kind);
+  const raw = def ? (def.load ? def.load(id) : null) : sourceInfo(kind, id);
+  const info = raw ? (raw.kind ? raw : { ...raw, kind }) : null;
   const tip = document.createElement('div');
   tip.className = `mt-tip${kind === 'shelf' && info ? ' mt-card3d' : ''}`;
   tip.dataset.k = kind || '';
   tip._chip = chip;
-  tip.innerHTML = tipHtml(info, chip.dataset.display || chip.textContent, chip.dataset.at);
+  tip.innerHTML = tipHtml(info, chip.dataset.display || chip.textContent, chip.dataset.at, def?.label);
   document.body.appendChild(tip);
   placeTip(tip, chip);
   hoverEl = tip;

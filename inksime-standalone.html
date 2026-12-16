@@ -8396,6 +8396,36 @@ html[data-theme="dark"] .mp-src-card:hover{box-shadow:0 8px 18px rgba(0,0,0,.4)}
   .np-time{display:none}
 }
 
+/* ==========================================================================
+   2026-12-15 · 英文界面（只影响 .lang-en，不动中文版）
+   ========================================================================== */
+.seg2{display:flex;gap:6px}
+.seg2 .btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+html.lang-en .brand-sub{letter-spacing:.14em;font-size:8px;text-transform:uppercase}
+html.lang-en .sidebar{width:232px}
+html.lang-en .app{grid-template-columns:232px minmax(0,1fr)}
+html.lang-en .nav-item{font-size:12px;letter-spacing:.01em;gap:9px}
+html.lang-en .nav-label{letter-spacing:.16em}
+html.lang-en .page-title{letter-spacing:-.015em;font-size:25px}
+html.lang-en .eyebrow{letter-spacing:.14em}
+html.lang-en .page-sub{line-height:1.65;max-width:62ch}
+html.lang-en .btn{letter-spacing:.01em}
+html.lang-en .card-head h3{letter-spacing:.02em}
+html.lang-en .li-title{letter-spacing:.01em}
+html.lang-en .li-sub{line-height:1.55}
+html.lang-en .empty .q{font-size:14px;letter-spacing:0;line-height:1.5}
+html.lang-en .hint{line-height:1.6}
+html.lang-en .sheet-head h2{letter-spacing:-.01em}
+html.lang-en .np-title{letter-spacing:0}
+html.lang-en .np-off span{letter-spacing:.02em}
+html.lang-en .mp-group-main b, html.lang-en .mp-track-main b{letter-spacing:.01em}
+html.lang-en .tu-card h3{letter-spacing:-.01em}
+html.lang-en .tu-card p{line-height:1.65}
+html.lang-en .mp-src-main b{letter-spacing:.01em}
+html.lang-en .ach-card b, html.lang-en .ac-main b{letter-spacing:.01em}
+html.lang-en .settings .field .lab{letter-spacing:.08em}
+
 </style>
 </head>
 <body>
@@ -8766,7 +8796,7 @@ function stripMd(s) {
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/<\/?(?:b|strong|i|em|u|s|del|strike|mark|sub|sup|code|blockquote|span|font|div|p|h[1-6]|br)\b[^>]*>/gi, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/@\[([^\]]*)\]\((?:note|journal|shelf|sticker):[^)]*\)/g, '$1')
+    .replace(/@!?\[([^\]]*)\]\((?:note|journal|shelf|sticker|web|text):[^)]*\)/g, '$1')
     .replace(/\[\[([^\]]*)\]\]/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[#>*_~`]/g, '')
@@ -8789,6 +8819,2383 @@ function withTimeout(promise, ms, fallback) {
 
 function safe(fn, fallback = '') {
   try { return fn(); } catch { return fallback; }
+}
+
+
+/* ==================== i18n.js ==================== */
+// i18n.js — 中文 / English 两套界面文案。
+// 做法：界面本身仍用中文写；切到 en 时把 DOM 里的中文按字典替换（脏活在这里），
+// 新功能只要往 DICT_EN 加一条中文 → 英文，不用改页面代码；没加的条目会保持中文（安全降级）。
+// 也提供 t(zh, en) 给「需要按语言拼不同语序」的地方直接用。
+
+const I18N_LS = 'inksime.lang';
+let i18nLang = 'zh';
+const i18nSubs = new Set();
+
+const getLang = () => i18nLang;
+const isEn = () => i18nLang === 'en';
+const onLang = (fn) => { i18nSubs.add(fn); return () => i18nSubs.delete(fn); };
+
+/** 显式翻译：t('中文', 'English')；没给英文就走字典 */
+function t(zh, en) { return i18nLang === 'en' ? (en || DICT_EN[zh] || zh) : zh; }
+
+/* 中 → 英。值可以是字符串，也可以是 (m) => string 的正则模板（见 I18N_PATTERNS）。 */
+const DICT_EN = {
+  /* ---- 导航 / 品牌 ---- */
+  '总览': 'Overview', '记录': 'Record', '追踪': 'Track', '创作': 'Create', '系统': 'System',
+  '今日': 'Today', '日历': 'Calendar', '统计': 'Stats', '关系图': 'Graph',
+  '笔记': 'Notes', '待办': 'Tasks', '日记': 'Journal', '时间胶囊': 'Capsules',
+  '打卡': 'Habits', '账目': 'Ledger', '收藏': 'Shelf', '健康': 'Health', '成就': 'Achievements',
+  '剪贴板': 'Boards', '搜索': 'Search', '设置': 'Settings', '智能清单': 'Smart lists',
+  '记录馆': 'Journal', '主题': 'Theme',
+
+  /* ---- 通用按钮 / 操作 ---- */
+  '新建': 'New', '新建笔记': 'New note', '新建待办': 'New task', '新建剪贴板': 'New board',
+  '编辑': 'Edit', '删除': 'Delete', '保存': 'Save', '取消': 'Cancel', '确定': 'OK', '确认': 'Confirm',
+  '完成': 'Done', '关闭': 'Close', '打开': 'Open', '查看': 'View', '导入': 'Import', '导出': 'Export',
+  '复制': 'Copy', '复制文字': 'Copy text', '粘贴': 'Paste', '撤销': 'Undo', '重做': 'Redo',
+  '清空': 'Clear', '更多': 'More', '更多…': 'More…', '全部': 'All', '返回': 'Back', '好了': 'Done',
+  '写第一则': 'Write the first one', '添加第一条': 'Add the first one', '添加第一项': 'Add the first one',
+  '添加打卡项': 'Add a habit', '刷新': 'Refresh', '锁定': 'Lock', '退出': 'Exit', '重试': 'Retry',
+  '上一步': 'Back', '下一步': 'Next', '结束': 'Finish', '挑模块细看': 'Pick modules',
+  '必看': 'Required', '细看': 'Details', '引导': 'Guide',
+
+  /* ---- 顶栏 / 背景声 / 播放条 ---- */
+  '背景声': 'Ambient', '环境音': 'Ambient', '钢琴': 'Piano', '我的录音': 'My recordings',
+  '试听': 'Preview', '音效试听': 'Sound preview', '音量': 'Volume', '书写音': 'Writing sounds',
+  '书写质感': 'Writing texture', '现在播放': 'Now playing', '导入…': 'Import…',
+  '选择': 'Choose', '关着': 'Off', '停止': 'Stop', '播放': 'Play', '暂停': 'Pause',
+  '上一首': 'Previous', '下一首': 'Next track', '正在数…': 'Counting…',
+
+  /* ---- 页面标题 / 副标题 ---- */
+  'Notes · 思考与碎片': 'Notes · thoughts & fragments',
+  'Tasks · 把事做完': 'Tasks · get it done',
+  'Journal · 一天一页': 'Journal · one page a day',
+  'Habits · 每日打卡': 'Habits · daily check-in',
+  'Ledger · 钱的去向': 'Ledger · where money goes',
+  'Shelf · 书影音与摘录': 'Shelf · books, films & music',
+  'Capsules · 写给以后': 'Capsules · letters to later',
+  'Search · 全部记录': 'Search · everything',
+  'Settings · 设置': 'Settings',
+  'Health · 身体记录': 'Health · body log',
+
+  /* ---- 空态 / 提示 ---- */
+  '还没有笔记。第一句往往最难，也最值得。': 'No notes yet. The first sentence is the hardest — and the most worth it.',
+  '清单是空的。享受这一刻。': 'The list is empty. Enjoy it.',
+  '还没有打卡项。从最小的一件开始：喝水、读书、早睡。': 'No habits yet. Start with the smallest one: water, a few pages, sleep early.',
+  '这个月还没有支出记录。': 'No expenses this month.',
+  '书架还是空的。记下正在读的书、想看的电影。': 'Your shelf is empty. Add what you are reading or meaning to watch.',
+  '还没有内嵌的图片。': 'No embedded images yet.',
+  '还没有快照。下一次同步之后，这里会出现可以回退的版本。': 'No snapshots yet. After the next sync, versions you can roll back to will appear here.',
+  '填入一条示例': 'Insert an example', '已填入一条示例，随时可以删': 'Example inserted — delete it any time',
+  '示例没填进去': 'Could not insert the example',
+
+  /* ---- 设置页 ---- */
+  '导出 / 导入': 'Export / Import', '离线备份包': 'Offline backup', '更换存储位置': 'Change storage',
+  '加密': 'Encryption', '闲置自动锁定': 'Auto-lock when idle', '访问令牌': 'Access token',
+  '现在锁定': 'Lock now', '书写与操作音': 'Writing & action sounds', '深色模式': 'Dark mode',
+  '强调色': 'Accent color', '标签页图标': 'Tab icon', '阅读字号': 'Reading size',
+  '到期提醒': 'Due reminders', '那年今日': 'On this day', '拆封方式': 'Unsealing style',
+  '记录体检': 'Library checkup', '快捷键': 'Shortcuts', '使用说明': 'Guide',
+  '重看一遍': 'Watch again', '图片盘点': 'Image inventory', '退出游客模式': 'Exit guest mode',
+  '断开此设备': 'Disconnect this device', '删除云端数据': 'Delete cloud data',
+  '新手引导': 'Tutorial', '概览': 'Overview', '挑模块': 'Pick modules',
+  '外观与提醒': 'Appearance & reminders', '本机快照': 'Local snapshots', '附件': 'Attachments',
+  '危险操作': 'Danger zone', '语言': 'Language',
+  '跟随你的阅读习惯': 'Follow your reading habit',
+  '全站字号，会一起放大缩小': 'Scales the whole site',
+  '重看一遍，忘记的时候随时回来': 'Watch again whenever you forget',
+  '中文 / English': '中文 / English',
+  '界面语言': 'Interface language', '切换后立刻生效，不用刷新': 'Applies immediately, no reload',
+
+  /* ---- 背景声选择器 ---- */
+  '先选声源，再选作曲家或地点': 'Pick a source, then a composer or place',
+  '先选声源：环境音是现场生成的；钢琴按作曲家分，点进去再挑曲子。': 'Pick a source first — ambience is generated live; piano is grouped by composer.',
+  '点一位作曲家 / 一个地点，再挑具体的曲子。': 'Pick a composer or a place, then choose a piece.',
+  '只在这台机器上播放，不上传；本机曲目可以随时删。': 'Plays on this device only, never uploaded; local tracks can be removed any time.',
+  '雨': 'Rain', '风': 'Wind', '壁炉': 'Fireplace',
+  '自然': 'Nature', '我的环境音': 'My ambience', '我的钢琴': 'My piano', '录音': 'Recordings',
+  '未署名': 'Uncredited', '未分组': 'Ungrouped', '本机': 'local',
+  '收进背景声': 'Add to ambient', '收下并播放': 'Add & play', '名称': 'Name', '声源': 'Source',
+  '作曲家': 'Composer', '分组 / 地点': 'Group / place',
+  '给它起个名字': 'Give it a name', '可选，比如 肖邦': 'Optional, e.g. Chopin',
+  '可选，比如 书房、雨、夜曲': 'Optional, e.g. study, rain, nocturne',
+  '这些信息只用来整理和查找；留空也能收，之后会归到「未分组」。': 'Only used for organizing and search. You can leave these blank.',
+  'MIDI 会按谱子分左右手弹；文件只留在这台机器上': 'MIDI plays both hands from the score; files stay on this device',
+
+  /* ---- 编辑器 / 通用 ---- */
+  '标题': 'Title', '正文': 'Body', '标签': 'Tags', '已完成': 'Done', '未完成': 'Open',
+  '今天': 'Today', '明天': 'Tomorrow', '昨天': 'Yesterday', '全部记录': 'All',
+  '搜索': 'Search', '在输入框里按 ? 会正常打出问号，不会弹这张表': 'Press ? inside inputs to type it normally',
+
+  /* ---- 教程（概览 / 模块标题） ---- */
+  '五分钟认识这里': 'Get to know this place in five minutes',
+  '导航、写一条、搜一次': 'Navigate, write one note, search once',
+  '左边是导航': 'The sidebar is your map',
+  '按「记录 / 追踪 / 回顾」分组，一个模块只做一件事。先点一下「笔记」。': 'Grouped into Record / Track / Overview — one module, one job. Click “Notes” first.',
+  '点一下左边的「笔记」': 'Click “Notes” on the left',
+  '从这里开始写': 'Start writing here',
+  '「新建」会先给你几张骨架：空白、清单、读书笔记。挑一张就行，写完随时能改。': '“New” offers a few skeletons: blank, checklist, reading notes. Pick one — you can always change it.',
+  '点一下「新建」': 'Click “New”',
+  '挑一张纸': 'Pick a sheet',
+  '左边第一张是空白，右边还有清单和读书笔记的骨架。骨架只是起手式，不是格式。': 'The first one is blank; the rest are checklist and reading-note skeletons. They are starting points, not formats.',
+  '点一下第一张「空白」': 'Click the first “Blank” card',
+  '先写一个标题': 'Write a title first',
+  '标题只有一行，随便打几个字。正文、标签、时间地点都在下面，用不上就空着。': 'A title is one line — just type a few words. Body, tags, time and place are below; leave them empty if you do not need them.',
+  '在标题里打几个字': 'Type a few words in the title',
+  '写完点完成': 'Tap Done when finished',
+  '内容加密后写进你自己的仓库。中途关掉也不怕，草稿还在。': 'Everything is encrypted and saved to your own repo. Close it midway — the draft stays.',
+  '点「完成」': 'Click “Done”',
+  '找东西用这里': 'Find things here',
+  '搜索（⌘K / Ctrl+K）能搜笔记、日记、账目、贴纸，也能直接跳到某个页面。先点开看看。': 'Search (⌘K / Ctrl+K) finds notes, journals, ledger entries, stickers — and jumps to pages. Try it.',
+  '点一下搜索': 'Click Search',
+  '就到这儿': 'That is it',
+  '忘了也没关系：设置 → 新手引导 随时能重看，详细版还能只挑一个模块。': 'If you forget, Settings → Tutorial lets you watch again; the detailed guide lets you pick one module.',
+  '笔记': 'Notes', '日记': 'Journal', '待办': 'Tasks', '打卡': 'Habits', '账目': 'Ledger',
+  '收藏': 'Shelf', '关系图': 'Graph', '成就': 'Achievements', '剪贴板': 'Boards', '设置': 'Settings',
+  '列表、骨架、标题、正文、标签': 'List, skeletons, title, body, tags',
+  '一天一页、翻页、日历': 'One page a day, paging, calendar',
+  '快记语法、优先级、完成': 'Quick syntax, priority, done',
+  '格子、连续、豁免、主动打卡': 'Cells, streaks, freezes, ad-hoc check-in',
+  '记一笔、定期账单、未来 12 个月': 'One entry, recurring bills, next 12 months',
+  '书影音、状态、年度片单': 'Books/films/music, status, yearly list',
+  '小窗、波纹、找路连线': 'Preview, wave, path & links',
+  '点数、隐藏线索、豁免': 'Points, hidden hints, freezes',
+  '主题、背景声、快照、重看教程': 'Theme, ambient, snapshots, retake guide',
+  '建一块板、贴纸、连线、返回': 'Create a board, stickers, links, go back',
+
+  /* ---- 关系图 / 剪贴板等常见按钮 ---- */
+  '右键换中心': 'Right-click to re-center',
+  '在任意一张纸上点右键，它就到中间，周围的连线跟着重排；双击也行。': 'Right-click any card to bring it to the center and re-layout the lines; double-click works too.',
+  '先建一块': 'Create a board',
+  '点「新建剪贴板」，给它起个名字（比如灵感墙、旅行）。': 'Click “New board” and give it a name (e.g. Ideas, Travel).',
+  '这是画布': 'This is the canvas',
+  '灰色的这片就是桌面：贴纸可以拖来拖去，滚轮缩放，空白处拖动是平移。': 'This is the desktop: drag stickers around, scroll to zoom, drag empty space to pan.',
+  '加贴纸': 'Add a sticker',
+  '点「贴纸」会打开素材：文字、便签、图片、待办、连线…挑一个放到板上。': '“Sticker” opens the palette: text, notes, images, to-dos, links — pick one to place.',
+  '改个名字': 'Rename it',
+  '顶上的输入框能直接改名；名字会出现在列表和搜索里。': 'Rename it right in the top input; the name shows in lists and search.',
+  '给它改个名字': 'Rename it',
+  '回到列表': 'Back to the list',
+  '左上角返回；每块板会记住自己的缩放和位置。': 'Back via the top-left arrow; each board remembers its zoom and position.',
+
+  /* ---- 确认框 / 提示 ---- */
+  '取消': 'Cancel', '删掉': 'Delete', '删除这首？': 'Remove this track?',
+  '只从这台机器移除，不影响别的。': 'Removed from this device only.',
+  '背景声换了': 'Ambient changed', '背景声停了': 'Ambient stopped',
+  '收好了，正在放': 'Added — playing now', '请先勾一段': 'Pick at least one',
+  '没有拿到通知权限': 'Notification permission not granted',
+  '这个浏览器不支持通知': 'This browser does not support notifications',
+};
+
+/* 带数字 / 变量的句子用模板翻 */
+const I18N_PATTERNS = [
+  [/^(\d+)\s*条笔记$/i, (m) => `${m[1]} notes`],
+  [/^(\d+)\s*条$/i, (m) => `${m[1]} items`],
+  [/^(\d+)\s*项$/i, (m) => `${m[1]} items`],
+  [/^(\d+)\s*张$/i, (m) => `${m[1]} cards`],
+  [/^(\d+)\s*篇$/i, (m) => `${m[1]} entries`],
+  [/^(\d+)\s*天$/i, (m) => `${m[1]} days`],
+  [/^(\d+)\s*个$/i, (m) => `${m[1]}`],
+  [/^连续\s*(\d+)\s*天$/i, (m) => `${m[1]}-day streak`],
+  [/^(\d+)\s*月\s*(\d+)\s*日$/i, (m) => `${Number(m[1])}/${Number(m[2])}`],
+  [/^今天\s*·\s*(.+)$/i, (m) => `Today · ${m[1]}`],
+  [/^昨天\s*·\s*(.+)$/i, (m) => `Yesterday · ${m[1]}`],
+  [/^还有\s*(\d+)\s*条…$/i, (m) => `${m[1]} more…`],
+  [/^等\s*(\d+)\s*处$/i, (m) => `+${m[1]} more`],
+  [/^等\s*(\d+)\s*笔$/i, (m) => `+${m[1]} more`],
+  [/^(\d+)\s*项$/i, (m) => `${m[1]} items`],
+  [/^(\d+)\s*\/\s*(\d+)\s*完成$/i, (m) => `${m[1]}/${m[2]} done`],
+  [/^已开启 · 关闭$/i, () => 'On · Turn off'],
+  [/^开启$/i, () => 'On'],
+];
+
+/** 名字类（如默认访客名）：英文模式下有对应就换掉，没有就原样 */
+function trName(v) {
+  const s = String(v == null ? '' : v).trim();
+  return i18nLang === 'en' && Object.prototype.hasOwnProperty.call(DICT_EN, s) ? DICT_EN[s] : v;
+}
+
+/** 翻一段纯文字；翻不出就返回 null（保持中文） */
+function tr(text) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s || !/[\u4e00-\u9fa5]/.test(s)) return null;
+  if (Object.prototype.hasOwnProperty.call(DICT_EN, s)) return DICT_EN[s];
+  for (const [re, fn] of I18N_PATTERNS) {
+    const m = re.exec(s);
+    if (m) return fn(m);
+  }
+  return null;
+}
+
+const I18N_SKIP = '[contenteditable="true"], textarea, input, script, style, code, pre, .md, .iw-body, .stk-text, .note-title-input, [data-no-i18n]';
+
+let i18nBusy = false;
+
+/** 把 root 里的中文按字典换成英文（只动文本节点与 placeholder/title/aria-label） */
+function translateDom(root = document.body) {
+  if (i18nLang !== 'en' || !root || i18nBusy) return;
+  i18nBusy = true;
+  try {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue || !/[\u4e00-\u9fa5]/.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+        const p = n.parentElement;
+        if (!p || p.closest(I18N_SKIP)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      const raw = n.nodeValue;
+      const lead = (raw.match(/^\s*/) || [''])[0];
+      const tail = (raw.match(/\s*$/) || [''])[0];
+      const core = raw.trim().replace(/\s+/g, ' ');
+      const en = tr(core);
+      if (en && en !== core) n.nodeValue = lead + en + tail;
+    }
+    root.querySelectorAll('[placeholder],[title],[aria-label]').forEach((el) => {
+      if (el.matches('textarea, [contenteditable="true"]') || el.closest('.md, [data-no-i18n]')) return;
+      for (const at of ['placeholder', 'title', 'aria-label']) {
+        const v = el.getAttribute(at);
+        if (!v || !/[\u4e00-\u9fa5]/.test(v)) continue;
+        const en = tr(v.trim());
+        if (en && en !== v.trim()) el.setAttribute(at, en);
+      }
+    });
+  } finally {
+    i18nBusy = false;
+  }
+}
+
+/** 切换语言：写 localStorage、改 html 属性、通知订阅者 */
+function setLang(next) {
+  i18nLang = next === 'en' ? 'en' : 'zh';
+  try { localStorage.setItem(I18N_LS, i18nLang); } catch { /* 私密模式 */ }
+  applyLang();
+  for (const fn of [...i18nSubs]) { try { fn(i18nLang); } catch { /* ignore */ } }
+}
+
+function applyLang() {
+  const el = document.documentElement;
+  el.lang = i18nLang === 'en' ? 'en' : 'zh-CN';
+  el.classList.toggle('lang-en', i18nLang === 'en');
+  if (i18nLang === 'en') translateDom(document.body);
+}
+
+let i18nStarted = false;
+function initI18n() {
+  if (i18nStarted) { applyLang(); return; }
+  i18nStarted = true;
+  try {
+    const v = localStorage.getItem(I18N_LS);
+    if (v === 'en') i18nLang = 'en';
+  } catch { /* ignore */ }
+  applyLang();
+  // 新渲染出来的 DOM 自动补翻（覆盖弹层、toast、列表刷新）
+  const obs = new MutationObserver(() => {
+    if (i18nLang !== 'en' || i18nBusy) return;
+    requestAnimationFrame(() => { if (i18nLang === 'en') translateDom(document.body); });
+  });
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
+/* ---- 第二批：首页 / 账户 / 常用短语（开放式，继续往上加即可） ---- */
+Object.assign(DICT_EN, {
+  '夜深了': 'Late night', '早上好': 'Good morning', '上午好': 'Good morning', '午安': 'Good afternoon',
+  '下午好': 'Good afternoon', '晚上好': 'Good evening',
+  '游客模式 ·': 'Guest mode ·', '不会保存任何东西': 'nothing is saved', '，刷新即清空': ', cleared on reload',
+  '创建我自己的记录馆 →': 'Create my own journal →', '创建我的记录馆': 'Create my journal',
+  '游客': 'Guest', '体验中': 'Trying out', '记录总数': 'Total records', '封存中': 'Sealed',
+  '数据体积': 'Data size', '加密方案': 'Encryption', '账户': 'Account', '更换密码': 'Change password',
+  '随手记一条… 回车保存': 'Jot something… Enter to save', '快速记录': 'Quick capture', '记下': 'Save',
+  '全部记录': 'All records', '近七日新增': 'New in 7 days', '连续记录': 'Writing streak',
+  '本月支出': 'Spent this month', '定期账单': 'Recurring bills', '记一笔': 'Add entry',
+  '今日打卡': 'Today\'s habits', '今日日记': 'Today\'s journal', '最近笔记': 'Recent notes',
+  '空白的一天，也值得一句。': 'An empty day still deserves a line.', '写点什么': 'Write something',
+  '休息日中': 'Rest day', '今天不想记': 'Skip today', '去写': 'Write', '继续': 'Continue',
+  '今天没有待办，很好。': 'No tasks today — nice.', '还没有习惯，去添加一个。': 'No habits yet — add one.',
+  '添加': 'Add', '未命名': 'Untitled', '无标题': 'Untitled', '已逾期': 'overdue', '今天到期': 'due today',
+  '主动做了': 'Also did', '写日记': 'Write journal', '专注': 'Focus', '开始': 'Start',
+  '暂停': 'Pause', '选一件待办，开始': 'Pick a task, then start', '25 分钟': '25 min',
+  '重温': 'Rediscover', '换一条': 'Another', '四行': 'In four lines', '去看看': 'Take a look',
+  '还有': 'in', '账目': 'Ledger', '待办': 'Tasks', '打卡': 'Habits', '日记': 'Journal', '字': 'chars',
+  '全部': 'All', '休息日': 'Rest day', '今天': 'Today',
+});
+
+I18N_PATTERNS.unshift(
+  [/^(夜深了|早上好|上午好|午安|下午好|晚上好)，(.+)$/, (m) => `${DICT_EN[m[1]] || m[1]}, ${DICT_EN[m[2]] || m[2]}`],
+  [/^还有\s*(\d+)\s*天$/, (m) => `in ${m[1]} days`],
+  [/^已过期\s*(\d+)\s*天$/, (m) => `${m[1]} days overdue`],
+  [/^(\d+)\s*天前写的$/, (m) => `written ${m[1]} days ago`],
+  [/^(\d+)\s*天前$/, (m) => `${m[1]} days ago`],
+  [/^(\d+)\s*分钟$/, (m) => `${m[1]} min`],
+  [/^(\d+)\s*字$/, (m) => `${m[1]} chars`],
+);
+
+
+/* ---- 第三批：首页卡片 / 日期 ---- */
+Object.assign(DICT_EN, {
+  '支出': 'Spent', '选一条待办，开始': 'Pick a task, then start', '结束并记时': 'Stop & log',
+  '结束时会把分钟数写进「实际用时」': 'Minutes go to “actual time” when you stop',
+  '天': 'days', '重逢': 'Rediscover', '昨天 ·': 'Yesterday ·', '昨天': 'Yesterday',
+  '已逾期': 'overdue', '逾期': 'overdue', '今天到期': 'due today', '休息日': 'Rest day',
+  '把一天写成四行：做了什么、学到什么、哪里还可以更好。': 'Four lines a day: what you did, what you learned, what could be better.',
+  '此刻': 'Right now', '换个说法': 'Another', '再来一条': 'Another', '写下来': 'Write it down',
+  '全部完成': 'All done', '已完成': 'Done', '重要': 'Important', '紧急': 'Urgent',
+});
+
+const I18N_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const I18N_WD = { '星期一': 'Mon', '星期二': 'Tue', '星期三': 'Wed', '星期四': 'Thu', '星期五': 'Fri', '星期六': 'Sat', '星期日': 'Sun', '星期天': 'Sun' };
+
+I18N_PATTERNS.unshift(
+  [/^(\d{4})年(\d{1,2})月(\d{1,2})日?\s*·\s*(星期.)$/, (m) => `${I18N_WD[m[4]] || m[4]}, ${I18N_MON[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`],
+  [/^(\d{4})年(\d{1,2})月(\d{1,2})日$/, (m) => `${I18N_MON[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`],
+  [/^逾期\s*(\d+)\s*天$/, (m) => `${m[1]} days overdue`],
+  [/^昨天\s*·\s*(.+)$/, (m) => `Yesterday · ${m[1]}`],
+);
+
+/* ---- 第四批：设置页账户 / 存储 ---- */
+Object.assign(DICT_EN, {
+  '你正在': 'You are in ', '游客模式': 'guest mode', '：可以随意体验所有功能，但': ': try everything, but ',
+  '，刷新即清空。': ', cleared on reload.', '存储': 'Storage',
+  '只在这个标签页里，刷新即清空': 'This tab only — cleared on reload',
+  '这份示例数据只存在当前标签页的内存里，关闭或刷新就没了。想真正保存，需要连接一个 GitHub 私有仓库。': 'This sample data lives in this tab’s memory only — closing or reloading clears it. To keep things for real, connect a private GitHub repo.',
+  '游客 · 数据不落盘，也不需要密码': 'Guest · nothing is saved, no password needed',
+  '退出游客模式': 'Exit guest mode', '数据不落盘': 'nothing is saved',
+});
+
+/* ---- 第五批：各模块界面（笔记 / 待办 / 日记 / 打卡 / 账目 / 收藏 / 胶囊 / 剪贴板 / 关系图 / 成就 / 健康） ---- */
+Object.assign(DICT_EN, {
+  /* 笔记 */
+  '搜索标题、正文或标签': 'Search title, body or tags', '搜索笔记': 'Search notes', '退出选择': 'Cancel selection',
+  '先选几篇': 'Select some notes first', '加一个标签': 'Add a tag', '比如 读书 / 工作': 'e.g. reading / work',
+  '至少选两篇才能合并': 'Pick at least two to merge', '合并': 'Merge',
+  '删除后可以从备份里找回来，但这里不保留副本。': 'Deleted items can be restored from a backup, but no copy is kept here.',
+  '已删除': 'Deleted', '加密分享': 'Encrypted share', '对方需要这个口令才能打开': 'They need this passphrase to open it',
+  '生成文件': 'Generate file', '恢复备份': 'Restore backup', '从 .inksime 文件恢复': 'Restore from a .inksime file',
+  '请输入备份口令': 'Enter the backup passphrase', '空笔记': 'Empty notes',
+  '没有标题也没有正文，大概率是误点「新建」留下的': 'No title, no body — probably from an accidental “New”',
+  '清理': 'Clean', '它们没有任何内容，删除不影响别的记录。': 'They have no content; deleting does not affect anything else.',
+  '半年没动过的笔记': 'Notes untouched for 6 months', '既没改过也没看过，可以考虑删掉或归档': 'Never edited or opened — consider deleting or archiving',
+  '空剪贴板': 'Empty boards', '建了但一张贴纸都没放过': 'Created but no sticker placed',
+  '贴纸过多的剪贴板': 'Boards with too many stickers', '超过 60 张，打开和保存都会变慢': 'Over 60 stickers slows opening and saving',
+  '没有截止日期的待办': 'Tasks without a due date', '它们会一直留在「随时」里，容易被忘掉': 'They stay in “Anytime” and are easy to forget',
+  '没有时刻的记录': 'Records without a time', '补上时间，它们才会出现在「记录时段」和当天的顺序里': 'Add a time so they appear in time slots and daily order',
+  '积压的待办': 'Backlogged tasks', '逾期超过两周，大概已经不想做了': 'Overdue by two weeks — probably not going to happen',
+  '指向已删内容的引用': 'References to deleted items', '体积过大的图片 / 正文': 'Oversized images / bodies',
+  '单条超过约 1MB，同步和打开都会变慢；可以换一张小一点的图': 'Over ~1MB each slows sync and opening; try a smaller image',
+  '重复的标签': 'Duplicate tags', '记录体检': 'Library checkup', '没发现问题': 'No issues found',
+  '干净得很，没什么要收拾的。': 'All clean — nothing to tidy.', '收拾好了': 'Tidied up',
+  '这条笔记不在了': 'This note is gone', '这条还封存着': 'This note is still sealed',
+  '画一条白线': 'Draw a white line', '一封没有标题的信': 'A letter with no title', '这封信里一个字也没写。': 'This letter has not a single word.',
+  '展开笔记': 'Expand note', '从侧边冒出来': 'Slides in from the side', '知道了': 'Got it', '关系': 'Links', '大纲': 'Outline',
+  '已保存': 'Saved', '尚未保存': 'Unsaved', '点一下设置写作目标': 'Click to set a writing goal',
+  '置顶': 'Pin', '在正文里查找 / 替换（⌘F）': 'Find / replace in body (⌘F)', '版本时光机': 'Version history',
+  '插入图片': 'Insert image', 'Markdown 源码（⌘/Ctrl+↩ 看效果）': 'Markdown source (⌘/Ctrl+↩ preview)',
+  '导出 / 打印': 'Export / print', '阅读模式': 'Reading mode', '编辑笔记': 'Edit note', '新建笔记': 'New note',
+  '写成稿': 'Finished draft', '添加标签，回车': 'Add tag, Enter', '一则笔记': 'A note', '已保存 ·': 'Saved ·',
+  '0 字': '0 words', '自动': 'Auto', '刚引用的东西没了': 'The cited item is gone', '已置顶': 'Pinned',
+  '已取消置顶': 'Unpinned', '预览': 'Preview', '富文本（右键排版）': 'Rich text (right-click to format)',
+
+  /* 待办 / 日记 */
+  '要做的事… 回车添加': 'Something to do… Enter to add', '新待办': 'New task', '重要 · 紧急': 'Important · Urgent',
+  '现在做': 'Do now', '拖到这里：优先级变紧急，截止今天': 'Drop here: urgent, due today',
+  '接下来': 'Next', '随时': 'Anytime', '紧急': 'Urgent', '重要': 'Important', '编辑待办': 'Edit task',
+  '要做的事': 'What to do', '加一条子任务，回车（比如：查资料）': 'Add a subtask, Enter (e.g. look it up)',
+  '子任务': 'Subtasks', '删掉': 'Remove', '内容不能为空': 'Content cannot be empty', '删除这项待办？': 'Delete this task?',
+  '全部完成子任务': 'Complete all subtasks', '每天': 'Daily', '每周': 'Weekly', '每月': 'Monthly',
+  '上个月': 'Last month', '下个月': 'Next month', '在哪': 'Where', '和谁': 'With whom',
+  '从这里往下写… 输入 /n 引用笔记': 'Write here… type /n to cite a note', '已引用到这一天': 'Cited to this day',
+  '日记提示语': 'Journal prompt', '留空就每天自动换一句': 'Leave blank to rotate daily', '富文本': 'Rich text',
+
+  /* 打卡 */
+  '习惯打卡': 'Habits', '今天全勤，漂亮。': 'All done today — nice.', '坚持的本质是不要连续断两次。': 'The point is never to miss twice.',
+  '今天没有到期的打卡，休息也是习惯的一部分。': 'Nothing due today — rest is part of the habit.',
+  '先加一件最想坚持的小事。': 'Add one small thing you want to keep up.', '查看打卡日历': 'Open check-in calendar',
+  '少一次': 'One fewer', '删掉这条': 'Remove this', '新的打卡项… 回车添加': 'New habit… Enter to add', '新打卡项': 'New habit',
+  '昨天已经记成休息日了': 'Yesterday is already a rest day', '已经没有豁免次数了': 'No freezes left',
+  '昨天记成休息日，连续没断': 'Yesterday marked as a rest day — streak intact',
+  '删掉这条主动打卡？': 'Remove this ad-hoc check-in?', '主动打卡': 'Ad-hoc check-in',
+  '今天刚好做了，不在计划里': 'Did it today, not on the plan', '比如：跑了 3 公里 / 修好了台灯': 'e.g. ran 3 km / fixed the lamp',
+  '一句话，比如：绕湖一圈': 'One line, e.g. a loop around the lake', '写一句做了什么': 'One line about what you did',
+  '记下了 · 今天这件事': 'Logged — today’s thing', '打卡日历': 'Check-in calendar', '生病': 'Sick', '出差 / 出门': 'Travel / away',
+  '就是忘了': 'Simply forgot', '已记下': 'Logged', '清掉这个说明': 'Clear this note', '已清掉': 'Cleared',
+  '打卡项设置': 'Habit settings', '每天一次': 'Once a day', '一天要计数（比如喝水 8 杯）': 'Count per day (e.g. 8 glasses of water)',
+  '每隔几天一次（比如理发）': 'Every few days (e.g. haircut)', '一句话，断更的时候用得上': 'One line to explain a break',
+  '名字不能为空': 'Name cannot be empty', '删除这个打卡项？': 'Delete this habit?', '全部打卡记录会一起删除。': 'All check-in history will be deleted.',
+
+  /* 账目 */
+  '付款方式 / 时间 / 地点 / 和谁': 'Payment / time / place / with whom', '金额': 'Amount', '备注（可选）': 'Note (optional)',
+  '这笔金额是 0，先改一下': 'This amount is 0 — change it first', '细节 −': 'Details −', '细节 +': 'Details +',
+  '请输入金额': 'Enter an amount', '已记账': 'Entry saved', '删除这笔记账？': 'Delete this entry?', '改这一笔': 'Edit entry',
+  '支出': 'Spent', '收入': 'Income', '账户间转账': 'Transfer between accounts', '金额不对': 'Invalid amount',
+  '转出和转入不能是同一个账户': 'Source and destination cannot be the same account', '转账': 'Transfer',
+  '月度预算': 'Monthly budget', '留空表示不限制': 'Leave blank for no limit', '预算已保存': 'Budget saved',
+  '现金': 'Cash', '微信': 'WeChat', '支付宝': 'Alipay', '银行卡': 'Bank card', '信用卡': 'Credit card',
+  '账户': 'Accounts', '余额 = 起始余额 + 之后记的收支': 'Balance = opening balance + later entries',
+  '完成': 'Done', '改账户': 'Edit account', '新建账户': 'New account',
+  '起始余额改大改小都不会动历史流水': 'Changing the opening balance never touches history',
+  '先填一个现在的余额': 'Enter the current balance first', '现金 / 微信 / 工资卡': 'Cash / WeChat / salary card',
+  '取消归档': 'Unarchive', '归档': 'Archive', '给账户起个名字': 'Name the account', '对账': 'Reconcile',
+  '至少要有两个账户才能转账': 'Need at least two accounts to transfer', '不算收入也不算支出': 'Neither income nor expense',
+  '比如：取现 / 还信用卡': 'e.g. cash withdrawal / card payment', '已转账': 'Transfer saved', '改定期账单': 'Edit recurring bill',
+  '新的定期账单': 'New recurring bill', '到期前 3 天会在今日页提醒': 'Reminds you on Today 3 days before due',
+  '房租 / 视频会员 / 还信用卡': 'Rent / streaming / card payment', '居住': 'Home', '每年': 'Yearly',
+  '给它起个名字': 'Give it a name', '删掉这条定期？': 'Delete this recurring bill?', '已经记下的账不会删。': 'Existing entries stay.',
+  '定期账单': 'Recurring bills', '餐饮': 'Food', '交通': 'Transport', '购物': 'Shopping', '娱乐': 'Fun', '医疗': 'Health',
+  '学习': 'Learning', '人情': 'Gifts', '宠物': 'Pets', '旅行': 'Travel', '订阅': 'Subscriptions', '其他': 'Other',
+  '工资': 'Salary', '奖金': 'Bonus', '投资': 'Investment', '红包': 'Red packet', '报销': 'Reimburse', '副业': 'Side income',
+
+  /* 收藏 / 胶囊 */
+  '今年还没有完成的收藏': 'Nothing finished this year yet', '这一年的片单': 'This year’s shelf',
+  '已复制': 'Copied', '复制失败': 'Copy failed', '已生成分享文件': 'Share file generated',
+  '编辑收藏': 'Edit item', '添加收藏': 'Add item', '一条收藏': 'An item', '空格分隔': 'Space-separated',
+  '先写一句，再贴到剪贴板': 'Write a line, then copy to clipboard', '写一句，或者填个进度': 'A line, or a progress note',
+  '标题不能为空': 'Title cannot be empty', '从收藏中移除？': 'Remove from shelf?',
+  '到期': 'Due', '开启': 'On', '拆封': 'Unseal', '还有一封信在等你': 'A letter is waiting for you',
+  '有信到了': 'A letter has arrived', '现在没有封存中的胶囊': 'No sealed capsules right now',
+  '到期的那几封已经在下面了，拆开就不会再合上。': 'Due letters are below — once opened, they never close again.',
+  '写下此刻的想法，定一个未来的时刻。到期之前，连你自己也看不到。': 'Write now, seal until a future moment. Even you cannot see it before then.',
+  '写第一封': 'Write the first one', '可以拆了': 'Ready to open', '1 小时后': 'In 1 hour', '明天此刻': 'This time tomorrow',
+  '一周后': 'In a week', '一个月后': 'In a month', '一年后': 'In a year', '给未来的自己一句话': 'A line to your future self',
+  '在哪写的': 'Written where', '改这封胶囊': 'Edit capsule', '封一封新的': 'Seal a new one', '精确到秒': 'Exact to the second',
+  '这个时间已经过去了': 'That time has passed', '选一个未来的时刻': 'Pick a future moment', '请选一个封存时间': 'Choose a seal time',
+  '封存时间要在未来': 'Seal time must be in the future', '至少写一句': 'Write at least one line', '类型': 'Type',
+  '早于': 'Before', '晚于': 'After', '未排期': 'Unscheduled', '贴纸': 'Sticker',
+  '剪贴板 · 点开定位到这张纸': 'Board · click to locate this card',
+
+  /* 剪贴板 / 关系图 */
+  '找一块板子（名字 / 里面写的字）…': 'Find a board (name / text inside)…', '清掉': 'Clear', '卡片': 'Cards',
+  '目录': 'Outline', '块板子': 'boards', '未命名剪贴板': 'Untitled board', '重命名': 'Rename', '删除「': 'Delete “',
+  '这块板子上的贴纸会一起删除，无法恢复。': 'All stickers on this board will be deleted permanently.',
+  '例如：灵感墙、旅行、读书笔记': 'e.g. Ideas, Travel, Reading', '取消勾选': 'Uncheck', '勾选': 'Check',
+  '代码已复制': 'Code copied', '浏览器不允许写剪贴板': 'Browser blocks clipboard writes',
+  '先把它改成 http(s) 开头的地址': 'Change it to an http(s) URL first', '清单': 'Checklist', '写一句说明': 'Add a note',
+  '已读': 'Read', '加急': 'Urgent', '已归档': 'Archived', '这周': 'This week',
+  '回到上一个中心（Esc）': 'Back to previous center (Esc)', '随便走到一张相连的纸': 'Jump to a connected card',
+  '自动漫游：每 4 秒沿最强的一根线走一步': 'Auto-walk: follow the strongest link every 4s',
+  '导出这张图（SVG / PNG / 海报）': 'Export this graph (SVG / PNG / poster)', '和另一张纸比一比': 'Compare with another card',
+  '换一个中心：搜标题或正文…': 'New center: search title or body…', '打开这条记录': 'Open this record',
+  '拖拽旋转 · 滚轮缩放 · 右键换中心': 'Drag to rotate · scroll to zoom · right-click to re-center',
+  '右键或双击任意卡片，把它换到中心': 'Right-click or double-click any card to center it',
+  '视图控制': 'View controls', '网已织好': 'Graph ready', '每次重算': 'Recalculate each time',
+  '上一张': 'Previous', '下一张': 'Next', '这张纸': 'This card', '关系档案': 'Relationship file',
+  '两点之间的路': 'Path between two', '相连的记录': 'Connected records', '时间切片': 'Time slice', '标签': 'Tags',
+  '关系权重': 'Link weight', '分团': 'Clusters', '体检': 'Checkup', '关系强弱': 'Link strength', '走过的路': 'Trail',
+  '视角书签': 'View bookmarks', '只有它自己': 'Only itself', '算一遍（约一秒）': 'Compute (about 1s)',
+  '搭桥推荐': 'Bridge suggestions', '连上了': 'Connected', '按住拖动 · 滚轮缩放 · 右键换中心': 'Drag · scroll to zoom · right-click to re-center',
+  '这条记录找不到了': 'This record is gone', '全部卡片': 'All cards', '现在这张': 'This card',
+  '拖到某一天，只看那几天长出来的网': 'Drag to a day to see the graph grown that day',
+  '拖到某个月，只看那段时间形成的网': 'Drag to a month to see that period’s graph',
+  '常一起出现': 'Often together', '点一个进去看看': 'Click one to look inside',
+  '网状连线': 'Mesh links', '路径已复制': 'Path copied', '球面': 'Sphere', '平面': 'Flat',
+  '删掉这个书签': 'Delete this bookmark', '选中的这张': 'Selected card', '现在的中心': 'Current center',
+  '关系图': 'Graph', '已存成一篇笔记': 'Saved as a note', '最近也在记': 'Also writing lately',
+  '海报预览': 'Poster preview', '这一圈走完了': 'Loop complete', '动效恢复': 'Motion restored',
+  '同标签': 'Same tag', '互相引用': 'Mutual links', '同一地点': 'Same place', '已复制': 'Copied',
+
+  /* 成就 / 健康 */
+  '隐藏成就': 'Hidden achievements', '再给一点线索': 'Another hint', '第一条线索': 'First hint',
+  '可用点数': 'Points available', '已解锁': 'Unlocked', '豁免次数': 'Freezes',
+  '还没有记录。上面填一次，这里就会长出来。': 'No records yet. Fill in above and they will show up here.',
+  '保存今天': 'Save today', '记下今天': 'Log today', '记今天': 'Log today',
+  '今天已经记过了，改完记得保存。': 'Already logged today — save after editing.',
+  '任意一项都可以留空。': 'Any field can be left blank.', '今天记下了': 'Logged for today', '今天的记录清空了': 'Today’s log cleared',
+});
+
+I18N_PATTERNS.unshift(
+  [/^(\d+)\s*块板子$/, (m) => `${m[1]} boards`],
+  [/^(\d+)\s*张图$/, (m) => `${m[1]} images`],
+  [/^(\d+)\s*处引用$/, (m) => `${m[1]} references`],
+  [/^(\d+)\s*个音$/, (m) => `${m[1]} notes`],
+  [/^(\d+)\s*张\s*·\s*(.+)$/, (m) => `${m[1]} cards · ${m[2]}`],
+  [/^(\d+)\s*张$/, (m) => `${m[1]} stickers`],
+  [/^(\d+)\s*字$/, (m) => `${m[1]} words`],
+  [/^(\d+)\s*分钟后$/, (m) => `in ${m[1]} min`],
+);
+
+/* ---- 第六批：各页标题 / 卡片 / 统计 ---- */
+Object.assign(DICT_EN, {
+  '列表': 'List', '四象限': 'Matrix', '普通': 'Normal', '装订': 'Binding', '回到今天': 'Back to today',
+  '昨日': 'Yesterday', '＋ 记一件': '＋ Log one', '往后 12 个月': 'Next 12 months', '＋ 新建': '＋ New',
+  '＋ 添加': '＋ Add', '结余': 'Balance', '本月笔数': 'Entries this month', '有记账的日子日均': 'Daily avg on spent days',
+  '这一年': 'This year', '所有状态': 'All statuses', '在读/看': 'In progress', '封一封': 'Seal one',
+  'Boards · 随便贴': 'Boards · pin anything', '最近改动': 'Recently edited', '按名字': 'By name', '按张数': 'By count',
+  '示例剪贴板': 'Sample board', 'Relations · 一张纸的周围': 'Relations · around one card', '条相连': 'links',
+  'Stats · 回头看看': 'Stats · looking back', '有记录的天数': 'Days with records', '当前连续': 'Current streak',
+  '最长连续': 'Longest streak', '少': 'Less', '多': 'More', '每月记录': 'Monthly records',
+  '体重': 'Weight', '睡眠': 'Sleep', '运动': 'Exercise', '体重 · 30 天': 'Weight · 30 days', '睡眠 · 30 天': 'Sleep · 30 days',
+  '运动 · 30 天': 'Exercise · 30 days', '本月均重 kg': 'Avg weight (kg)', '本月均睡 小时': 'Avg sleep (h)',
+  '本月日均 分钟': 'Avg exercise (min)', '还没两条，画不出线': 'Need two points to draw a line',
+  '最近 14 天': 'Last 14 days', 'Calendar · 一天里发生的所有事': 'Calendar · everything in a day',
+  '月': 'Month', '周': 'Week', '日': 'Day', '声音': 'Sound', '轻点': 'Tap', '落键': 'Key', '翻页': 'Page',
+  '抽屉': 'Drawer', '合上': 'Close', '铺纸': 'Spread', '撕纸': 'Tear', '拆封': 'Unseal', '搭扣': 'Latch', '放下': 'Drop',
+  '成就': 'Achievements', '多模态': 'Multimodal', '今天全勤，漂亮。': 'All done today — nice.',
+});
+
+I18N_PATTERNS.unshift(
+  [/^(\d+)\s*项未完成\s*·\s*(\d+)\s*项已归档$/, (m) => `${m[1]} open · ${m[2]} archived`],
+  [/^共\s*(\d+)\s*天\s*·\s*连续\s*(\d+)\s*天$/, (m) => `${m[1]} days · ${m[2]}-day streak`],
+  [/^(\d{4})\s*年\s*(\d{1,2})\s*月$/, (m) => `${I18N_MON[Number(m[2]) - 1]} ${m[1]}`],
+  [/^本月\s*(\d+)\s*次$/, (m) => `${m[1]} this month`],
+  [/^连续\s*(\d+)\s*天\s*·\s*累计\s*(\d+)\s*天$/, (m) => `${m[1]}-day streak · ${m[2]} total`],
+  [/^最大一笔\s*·\s*(.+)$/, (m) => `Largest · ${m[1]}`],
+  [/^书\s*(\d+)$/, (m) => `Books ${m[1]}`],
+  [/^影\s*(\d+)$/, (m) => `Films ${m[1]}`],
+  [/^音\s*(\d+)$/, (m) => `Music ${m[1]}`],
+  [/^(\d+)\s*封在等\s*·\s*(\d+)\s*封可以拆$/, (m) => `${m[1]} waiting · ${m[2]} ready`],
+  [/^最后改动\s*(.+)$/, (m) => `Last edited ${m[1] === '刚刚' ? 'just now' : m[1]}`],
+  [/^(\d+)\s*张纸$/, (m) => `${m[1]} cards`],
+  [/^(\d+)\s*条相连$/, (m) => `${m[1]} links`],
+  [/^(\d{4})\s*年记录$/, (m) => `${m[1]} in records`],
+  [/^(\d+)\s*天前$/, (m) => `${m[1]} days ago`],
+  [/^还没有封存中的胶囊.*$/, () => 'No sealed capsules yet. Seal one — until due, even you cannot see it.'],
+  [/^一块可以无限延伸的板子.*$/, () => 'An endless board. Stickers can be dragged, rotated and linked.'],
+  [/^做成一件事就留一个印.*$/, () => 'Every achievement leaves a mark. Hints for hidden ones cost points.'],
+  [/^体重、睡眠、运动，一天一行.*$/, () => 'Weight, sleep, exercise — one line a day. Just trends, no calorie counting.'],
+);
+
+/* ---- 第七批：账目 / 图表细节 ---- */
+Object.assign(DICT_EN, {
+  '近六个月支出': 'Spending, last 6 months', '支出构成': 'Where it went', '有记账的天数': 'Days with entries',
+  '设预算': 'Set budget', '细节 +': 'Details +', '细节 −': 'Details −', '笔': 'entries',
+});
+I18N_PATTERNS.unshift(
+  [/^(\d{1,2})\s*月$/, (m) => I18N_MON[Number(m[1]) - 1]],
+  [/^(\d+)\s*类$/, (m) => `${m[1]} types`],
+  [/^(\d+)\s*笔$/, (m) => `${m[1]} entries`],
+  [/^把现金、微信、银行卡分开记.*$/, () => 'Track cash, WeChat and bank cards separately — balances update themselves; transfers between accounts work too.'],
+  [/^房租、会员、还款可以设成定期.*$/, () => 'Rent, memberships and repayments can be recurring — reminded on Today 3 days ahead, logged with one click.'],
+);
+
+/* ---- 第八批：成就 49 条的标题 / 描述 / 线索 / 分组 ---- */
+Object.assign(DICT_EN, {
+  '记录': 'Record', '连接': 'Connect', '坚持': 'Keep', '生活': 'Life', '整理': 'Tidy', '隐藏': 'Hidden',
+  '第一笔': 'First stroke', '十页': 'Ten pages', '半本': 'Half a notebook', '一摞': 'A stack', '落笔': 'First entry',
+  '三十天': 'Thirty days', '一百天': 'A hundred days', '一万字': 'Ten thousand words', '十万字': 'A hundred thousand words',
+  '第一个标签': 'First tag', '分类者': 'Classifier', '一张网': 'A web', '连起来': 'Linked up', '经纬': 'Warp and weft',
+  '七天': 'Seven days', '一个月': 'One month', '一百次': 'A hundred times', '二十笔': 'Twenty entries', '一百笔': 'A hundred entries',
+  '读完一本': 'Finished one', '十本': 'Ten finished', '七天身体': 'Seven days of body', '一个月身体': 'A month of body',
+  '一件事': 'One task', '五十件': 'Fifty tasks', '五个标签': 'Five tags', '第一次双链': 'First wiki-link',
+  '三十天有字': 'Thirty days of words', '一百天有字': 'A hundred days of words', '一个月账': 'A month of ledger',
+  '打过分了': 'Rated', '第一天身体': 'First body log', '封存': 'Sealed', '一块板子': 'One board', '三块板子': 'Three boards',
+  '递出去': 'Passed on', '年鉴': 'Yearbook', '整理者': 'Tidier', '夜半': 'Small hours', '天快亮了': 'Almost dawn',
+  '零点': 'Midnight', '标签控': 'Tag hoarder', '只有标题': 'Title only', '长文': 'Long read', '寄给一年后': 'A year from now',
+  '雨': 'Rain', '一个字': 'One character', '深夜记账': 'Late-night ledger',
+
+  '写下第一条笔记': 'Write your first note', '笔记满 10 条': 'Reach 10 notes', '笔记满 50 条': 'Reach 50 notes',
+  '笔记满 200 条': 'Reach 200 notes', '写第一篇日记': 'Write your first journal entry', '日记满 30 篇': 'Reach 30 journal entries',
+  '日记满 100 篇': 'Reach 100 journal entries', '日记累计写满一万字': 'Write 10,000 words in journals',
+  '日记累计写满十万字': 'Write 100,000 words in journals', '给笔记加一个标签': 'Add a tag to a note',
+  '用过 10 个标签': 'Use 10 different tags', '用过 30 个标签': 'Use 30 different tags',
+  '笔记里出现过 10 次双链': 'Add 10 wiki-links across notes', '双链累计 50 次': 'Reach 50 wiki-links',
+  '某个打卡连续 7 天': 'Keep a habit 7 days in a row', '某个打卡连续 30 天': 'Keep a habit 30 days in a row',
+  '某个打卡连续 100 天': 'Keep a habit 100 days in a row', '累计打卡 100 次': 'Reach 100 check-ins in total',
+  '记满 20 笔账': 'Log 20 ledger entries', '记满 100 笔账': 'Log 100 ledger entries',
+  '收藏里有一件标记为「完成」': 'Mark one shelf item as done', '完成 10 条书影音': 'Finish 10 shelf items',
+  '健康记录满 7 天': 'Log health 7 days', '健康记录满 30 天': 'Log health 30 days',
+  '完成第一件待办': 'Complete your first task', '完成 50 件待办': 'Complete 50 tasks', '用过 5 个标签': 'Use 5 different tags',
+  '笔记里写出第一处双链': 'Write your first wiki-link', '30 个不同的日子留下过记录': 'Leave records on 30 different days',
+  '100 个不同的日子留下过记录': 'Leave records on 100 different days', '同一个月份记满 20 笔': 'Log 20 entries in one month',
+  '给一条收藏打了 5 分': 'Rate a shelf item 5 stars', '记下第一天的体重/睡眠/运动': 'Log your first weight/sleep/exercise',
+  '封一封时间胶囊': 'Seal a time capsule', '建一块剪贴板': 'Create a board', '建三块剪贴板': 'Create three boards',
+  '生成过一次加密分享': 'Generate an encrypted share once', '印出过第一本年鉴': 'Print your first yearbook',
+  '合并过一次重复附件': 'Merge duplicate attachments once', '在凌晨一至四点写过日记': 'Write a journal entry between 1 and 4 am',
+  '在四至六点写过日记': 'Write a journal entry between 4 and 6 am', '在零点到一点之间写过日记': 'Write a journal entry between midnight and 1 am',
+  '给一条笔记加了至少 6 个标签': 'Give one note at least 6 tags', '一条笔记只写了标题': 'A note with only a title',
+  '单篇笔记超过 5000 字': 'A single note over 5,000 characters', '封一封一年以后才拆的胶囊': 'Seal a capsule for at least a year',
+  '日记里写过三次「雨」': 'Write “rain” three times in journals', '一条笔记的标题只有一个字': 'A note whose title is one character',
+  '在零点后记过一笔账': 'Log an entry after midnight',
+
+  '有人只在夜里写字。': 'Someone only writes at night.', '不是傍晚，也不是清晨。': 'Not evening, and not early morning.',
+  '凌晨一点到四点之间，写过日记。': 'Between 1 and 4 am, write a journal entry.', '比夜半更晚一点。': 'A little later than the small hours.',
+  '那时候天将亮未亮。': 'When dawn is about to break.', '四点到六点之间，写过日记。': 'Between 4 and 6 am, write a journal entry.',
+  '一天的最后一小时。': 'The last hour of the day.', '日期刚刚翻页。': 'The date just turned over.',
+  '零点到一点之间，写过日记。': 'Between midnight and 1 am, write a journal entry.', '一条笔记能挂多少标签？': 'How many tags can one note hold?',
+  '比三个多得多。': 'Far more than three.', '给一条笔记挂上 6 个标签。': 'Give one note 6 tags.', '有时候一句标题就够了。': 'Sometimes a title is enough.',
+  '正文是空的。': 'The body is empty.', '写一条只有标题、没有正文的笔记。': 'Write a note with a title and no body.',
+  '写得停不下来的一次。': 'One of those days you couldn’t stop writing.', '比一屏长得多。': 'Much longer than a screen.',
+  '单篇正文超过 5000 字。': 'A body over 5,000 characters.', '把话留得久一点。': 'Keep the words a little longer.',
+  '不是几周，是更久。': 'Not weeks — longer.', '封一封一年以后才拆的胶囊。': 'Seal a capsule a year ahead.',
+  '天气也是一种心情。': 'Weather is a mood too.', '不是晴天。': 'Not a sunny day.',
+  '日记里累计出现三次「雨」这个字。': 'The character “rain” appears three times in journals.', '短到不能再短。': 'As short as it gets.',
+  '标题长度是一。': 'Title length is one.', '写一条标题只有一个字的笔记。': 'Write a note with a one-character title.',
+  '钱的事也能等到很晚。': 'Money matters can wait until late too.', '不是白天记的。': 'Not logged during the day.',
+  '零点之后记过一笔账。': 'Log an entry after midnight.',
+  '最后一条线索也拿到了': 'Final hint unlocked', '又揭开一点': 'A little more revealed',
+});
+
+/* ---- 第九批：登录 gate 页 / 快捷键表 ---- */
+Object.assign(DICT_EN, {
+  '连接你的存储': 'Connect your storage', 'GitHub 私有仓库': 'Private GitHub repo',
+  '推荐。换设备也能读，仓库里只有密文。': 'Recommended. Readable on other devices; only ciphertext lives in the repo.',
+  '先在本机试用': 'Try locally first', '数据只存在这台浏览器，之后可随时切换到 GitHub。': 'Data stays in this browser; switch to GitHub any time.',
+  '仓库': 'Repository', '分支': 'Branch', '访问令牌': 'Access token', '连接并继续': 'Connect and continue',
+  '已经有账号，去登录': 'Already have an account? Sign in', '游客模式 · 随便看看': 'Guest · just looking', '使用说明': 'Guide',
+  '创建你的记录馆': 'Create your journal', '存储位置：': 'Storage: ', '用户名': 'Username', '字母、数字、下划线': 'letters, digits, underscore',
+  '显示名称（可选）': 'Display name (optional)', '别人怎么称呼你': 'What should people call you?', '主密码': 'Master password',
+  '至少 8 位，越随意越长越好': 'At least 8 characters — longer and more random is better', '再输入一次': 'Repeat password',
+  '在此设备上记住': 'Remember on this device', '创建并进入': 'Create and enter', '切换存储': 'Change storage',
+  '主密码就是密钥': 'Your master password is the key', '，不会被保存在任何地方。忘记它，数据将永久无法解密。': ', stored nowhere. Forget it and your data can never be decrypted.',
+  '欢迎回来': 'Welcome back', '登录': 'Sign in', '进入记录馆': 'Enter journal', '记住这台设备': 'Remember this device',
+  '忘记密码就无法解密': 'Forget the password and nothing can be decrypted', '用户名或密码不对': 'Wrong username or password',
+  '仓库格式应为 owner/repo': 'Repo must be owner/repo', '请填写访问令牌': 'Enter an access token', '正在连接…': 'Connecting…',
+  '已启用本机模式': 'Local mode enabled', '连接失败': 'Connection failed', '太短': 'Too short', '尚可': 'Okay', '够用': 'Good', '很好': 'Great',
+  '用户名需为 2–32 位的字母、数字、下划线或连字符': 'Username: 2–32 letters, digits, underscore or hyphen',
+  '主密码至少 8 位': 'Master password needs at least 8 characters', '两次输入的密码不一致': 'Passwords do not match',
+  '正在生成密钥…': 'Generating key…', '记录馆已创建': 'Journal created', '创建失败': 'Creation failed',
+  '请填写用户名和密码': 'Enter username and password', '正在解密…': 'Decrypting…',
+  '快捷键': 'Shortcuts', '按 ? 随时打开': 'Press ? to open anytime', '封一封时间胶囊': 'Seal a capsule',
+  '记一笔账': 'Log an entry', '写今天的日记': 'Write today’s journal', '新建笔记': 'New note', '看这一周': 'View this week',
+  '打开关系图': 'Open graph', '跳到那一天': 'Jump to that day', '在搜索里看这一标签': 'See this tag in search',
+  '前往': 'Go to', '动作': 'Actions',
+});
+
+I18N_PATTERNS.unshift(
+  [/^连接你的存储$/, () => 'Connect your storage'],
+  [/^新建一个\s*$/, () => 'Create a '],
+  [/^生成\s*$/, () => 'Generate a '],
+  [/^把仓库名和令牌填在下面$/, () => 'Fill in the repo name and token below'],
+  [/^令牌只保存在这台设备的 localStorage.*/, () => 'The token is stored only in this device’s localStorage, scoped to this one repo. You can revoke it any time.'],
+  [/^搬家时，把这台设备上的缓存和密钥一并带走.*/, () => 'To move, copy this device’s cached config and key; nothing is kept on a server.'],
+  [/^豁免只能由成就发放.*/, () => 'Freezes are granted only by achievements (e.g. streaks); use one to mark a day as a rest day without breaking the streak.'],
+  [/^隐藏成就的线索是一级一级买的.*/, () => 'Hints for hidden achievements are bought one level at a time: 15, then 30, then 45 points.'],
+);
+
+/* ---- 第十批：gate 说明 / 快捷键分组 / 成就提示按钮 ---- */
+Object.assign(DICT_EN, {
+  '记录，是对抗遗忘': 'Keeping a record is', '最温柔的方式。': 'the gentlest way against forgetting.',
+  '数据存在哪里？': 'Where is data stored?', '加密之后，存进你自己的 GitHub 私有仓库。': 'Encrypted, then saved to your own private GitHub repo.',
+  '谁能读到？': 'Who can read it?', '只有掌握主密码的你。密钥从不离开这台设备。': 'Only you, with the master password. The key never leaves this device.',
+  '离开游客模式？': 'Leave guest mode?', '离开': 'Leave',
+  '游客模式：随便点，什么都不会被保存': 'Guest mode: click around — nothing is saved',
+  '回到刚才的游客模式（刷新会清空，记得先导出）': 'Back to guest mode (reload clears it — export first)',
+  '通用': 'General', '命令面板：全库搜索与跳转': 'Command palette: search & jump anywhere',
+  '安静模式：随手记一句，不离开当前页': 'Quiet mode: jot a line without leaving the page', '面板里保存': 'Save in palette',
+  '关闭面板 / 收起侧栏': 'Close panel / sidebar', '这张表': 'This sheet', '写作': 'Writing',
+  '笔记内查找替换': 'Find & replace in note', '保存当前编辑': 'Save current edit',
+  '输入双链，自动补全标题': 'Type a wiki-link, autocomplete titles', '插入一条记录引用': 'Insert a record reference',
+  '撤销 / 重做': 'Undo / redo', '全选贴纸': 'Select all stickers', '板内搜索': 'Search in board',
+  '画笔 / 橡皮': 'Pen / eraser', '缩放': 'Zoom', '方向键': 'Arrow keys', '在邻居之间移动焦点': 'Move focus between neighbours',
+  '把选中的纸换到中心': 'Center the selected card', '回到上一个中心': 'Back to previous center',
+  '依次取消路径 / 选中 / 返回': 'Cancel path / selection / back', '滚轮': 'Scroll',
+  '悬停在卡片堆上：翻卡': 'Hover a card stack: flip', '牌堆聚焦时翻卡': 'Flip stack when focused',
+});
+
+I18N_PATTERNS.unshift(
+  [/^第一条线索\s*·\s*(\d+)\s*点$/, (m) => `First hint · ${m[1]} pts`],
+  [/^再给一点线索\s*·\s*(\d+)\s*点$/, (m) => `Another hint · ${m[1]} pts`],
+  [/^解锁提示\s*·\s*(\d+)\s*点$/, (m) => `Unlock hint · ${m[1]} pts`],
+  [/^(\d+)\s*点$/, (m) => `${m[1]} pts`],
+  [/^第一条线索$/, () => 'First hint'],
+  [/^点$/, () => 'pts'],
+);
+
+/* ---- 第十一批：gate 说明句（整句 + 拆句兜底） ---- */
+Object.assign(DICT_EN, {
+  'INKSiME 没有服务器。所有内容在浏览器里加密，再写进你自己的 GitHub 私有仓库；这个网页只是那把钥匙。': 'INKSiME has no server. Everything is encrypted in your browser and written to your own private GitHub repo; this page is just the key.',
+  '私有仓库': 'private repo', '这个网页只是那把钥匙。': 'this page is just the key.',
+  '没有服务器。所有内容在浏览器里加密，再写进你自己的': 'has no server. Everything is encrypted in your browser and saved to your own',
+});
+I18N_PATTERNS.unshift(
+  [/^.*没有服务器。所有内容在浏览器里加密.*$/, () => 'INKSiME has no server. Everything is encrypted in your browser and written to your own private GitHub repo; this page is just the key.'],
+);
+
+Object.assign(DICT_EN, { '细粒度令牌': 'fine-grained token', '，仅授权该仓库，权限选': ', scoped to this repo, permission' });
+I18N_PATTERNS.unshift(
+  [/^（勾选 Add a README，随便叫，例如\s*$/, () => ' (check Add a README, any name, e.g. '],
+  [/^）$/, () => ')'],
+);
+
+/* ---- 第十二批：周视图 / 统计 / 日历 / 关系图提示 / 剪贴板工具栏 / 安静模式 / 设置细节 ---- */
+Object.assign(DICT_EN, {
+  'Week · 一周一页': 'Week · one page a week', '回到这周': 'Back to this week', '打印': 'Print',
+  '有记录的天': 'Days with records', '完成的事': 'Things done', '日记字数': 'Journal words',
+  '常用标签': 'Frequent tags', '心情分布': 'Mood distribution', '胶囊': 'Capsules',
+  '本月写日记': 'Journals this month', '本月完成待办': 'Tasks done this month', '本月打卡': 'Check-ins this month',
+  '这条记录旁边暂时没有能连起来的东西。': 'Nothing to connect to this record yet.',
+  '看板': 'Kanban', '演示': 'Present', '工具栏': 'Tools', '笔与墨': 'Pen & ink', '批注': 'Annotations',
+  '橡皮': 'Eraser', '盖章': 'Stamp', '墨色': 'Ink', '藏笔': 'Hide tools', '纸张': 'Paper',
+  '模板': 'Templates', '底纹': 'Pattern', '吸附': 'Snap', '结构': 'Structure',
+  '关闭中 · 开启': 'Off · On', '轻': 'Light', '标准': 'Standard', '清脆': 'Crisp', '拿起': 'Pick up',
+  '贴一张': 'Stick one', '撕掉': 'Tear', '入桶': 'Bin', '环境音 / 钢琴 / 我的': 'Ambient / Piano / Mine',
+  '切换到深色': 'Switch to dark', '切换到浅色': 'Switch to light',
+  '想到什么，先扔进来': 'What’s on your mind — drop it here', '说一段': 'Speak a bit',
+  '收进收件箱 ·': 'to Inbox ·', '换行 ·': 'new line ·', '算了': 'never mind',
+  '点击插入 · 右键固定 · 插入后自动移出': 'Click to insert · right-click to pin · auto-fills after insert',
+  '周一': 'Mon', '周二': 'Tue', '周三': 'Wed', '周四': 'Thu', '周五': 'Fri', '周六': 'Sat', '周日': 'Sun',
+});
+
+I18N_PATTERNS.unshift(
+  [/^(\d{1,2})月(\d{1,2})日\s*–\s*(\d{1,2})月(\d{1,2})日$/, (m) => `${I18N_MON[Number(m[1]) - 1]} ${m[2]} – ${I18N_MON[Number(m[3]) - 1]} ${m[4]}`],
+  [/^(\d{4})\s*年第\s*(\d+)\s*周\s*·\s*就是这周$/, (m) => `Week ${m[2]}, ${m[1]} · this week`],
+  [/^(\d+)\s*天有心情$/, (m) => `${m[1]} days with mood`],
+  [/^(.+)\s*收\s*·\s*(.+)\s*支$/, (m) => `${m[1]} in · ${m[2]} out`],
+  [/^网点\s*(\d+)\s*·\s*网线\s*(\d+)\s*·\s*直接相连\s*(\d+)$/, (m) => `${m[1]} nodes · ${m[2]} links · ${m[3]} direct`],
+  [/^没有找到「(.+)」$/, (m) => `Nothing found for “${m[1]}”`],
+  [/^写下同一天的事、给笔记加个标签.*$/, () => 'Write something on the same day, tag a note, or link it with [[title]] — links will grow here.'],
+  [/^书写与贴纸用的是 CC0.*$/, () => 'Writing and sticker sounds use CC0 / public-domain recordings (see assets/audio/CREDITS.md); tearing and binning are synthesized live. Played locally, never uploaded.'],
+  [/^钢琴曲是真 MIDI 文件.*$/, () => 'Piano tracks are real MIDI files (midicn-lib, public-domain works), played by score with both hands.'],
+);
+
+/* ---- 第十三批：周/统计/关系图控件/设置细节/剪贴板空态 ---- */
+Object.assign(DICT_EN, {
+  '这一天没有留下字。': 'No words on this day.', '这周做完的': 'Done this week', '下周已排上的': 'Scheduled next week',
+  '去待办': 'Go to tasks', '下周还是空的。': 'Next week is empty.', '记录时段': 'Recorded hours',
+  '实时': 'Live', '预计算': 'Precomputed', '上限': 'Limit', '网状': 'Mesh', '低动效': 'Low motion',
+  '小': 'Small', '大': 'Large', '划蜡': 'Draw wax', '直接打开': 'Open directly',
+  '游客模式没有云端副本。': 'Guest mode has no cloud copy.',
+  '游客模式不会写入任何存储。': 'Guest mode writes nothing to storage.',
+  '每次同步之后，这一版密文会在本机留一份（最多 5 份）。合并出错、误删一片，可以回到之前某一版。': 'After each sync, this encrypted version is kept locally (up to 5). Roll back if a merge goes wrong or something is deleted by mistake.',
+  '顺序': 'Order', '收件': 'Inbox', '视角': 'View', '版本': 'Versions', '归类': 'Group', '回放': 'Replay',
+  '时间轴': 'Timeline', '回声': 'Echo', '关联': 'Links', '显示': 'Show', '分享': 'Share', '适合': 'Fit',
+  '这块板子还是空的': 'This board is still empty', '贴第一张': 'Place the first one', '粘贴点什么': 'Paste something',
+  '粘贴点什么…': 'Paste something…', '双击空白处、或者从「贴纸」里挑一张。拖动时会自动对齐，按住 ': 'Double-click empty space, or pick one from “Sticker”. Drag to snap; hold ',
+  '一': 'M', '二': 'T', '三': 'W', '四': 'T', '五': 'F', '六': 'S',
+});
+
+/* ---- 第十四批：使用说明（help sheet） ---- */
+Object.assign(DICT_EN, {
+  '三分钟看完': 'Three-minute read', '之后可以在设置里再看': 'You can read this again in Settings',
+  '游客模式试试 →': 'Try guest mode →', '知道了': 'Got it',
+  '这是什么': 'What is this', '数据存在哪': 'Where is data stored',
+  '一个私人记录馆。笔记、待办、日记、打卡、账目、收藏、剪贴板七个模块，外加日历与统计两张总览，共用一套加密存储；没有服务器，这个网页本身就是全部程序。': 'A private journal. Seven modules — notes, tasks, journal, habits, ledger, shelf, boards — plus calendar and stats, sharing one encrypted store. No server: this page is the whole app.',
+  '在你自己的 GitHub ': 'In your own GitHub ', '里——但存的是密文。主密码经 PBKDF2（31 万次）派生出 AES-256 密钥，所有内容加密后才写入；密钥不上传，所以别人拿到仓库也读不出内容。': ' — but only ciphertext is stored. Your master password derives an AES-256 key via PBKDF2 (310k rounds); everything is encrypted before writing. The key never leaves this device, so even someone with your repo cannot read it.',
+  '代价是：忘记主密码，数据就再也打不开了。请务必记在可靠的地方。': 'The trade-off: forget the master password and the data can never be opened. Keep it somewhere safe.',
+  '第一次用的三步': 'First-time setup in three steps', '建一个私有仓库当保险箱（勾选 Add a README）': 'Create a private repo as the vault (check Add a README)',
+  '生成细粒度令牌，只授权这个仓库，权限选 Contents: Read and write': 'Generate a fine-grained token scoped to this repo, permission Contents: Read and write',
+  '把仓库名与令牌填进来，设置用户名和主密码': 'Fill in repo and token, then set username and master password',
+  '换设备时，输入同样的用户名 + 主密码，数据会从仓库读回来。': 'On a new device, enter the same username + master password and your data is read back from the repo.',
+  '七个模块 + 两张总览': 'Seven modules + two overviews',
+  '卡片式，支持 Markdown、标签、时间地点与 [[双链]]': 'Card-like; Markdown, tags, time/place, and [[wiki-links]]',
+  '按逾期 / 今天 / 接下来分组，可设优先级与「每天/每周/每月」重复': 'Grouped by overdue / today / next; priority and daily/weekly/monthly repeat',
+  '一天一页，配月历、心情与一句提问': 'One page a day, with a calendar, mood and a prompt',
+  '每个习惯一张月度日历，可以补记过去的日子': 'A monthly grid per habit; past days can be backfilled',
+  '收支、分类占比、六个月趋势': 'Income & spending, category share, six-month trend',
+  '书 / 影 / 音 / 链接 / 摘录': 'Books / films / music / links / excerpts',
+  '无限画布；贴纸可拖动旋转缩放、可拉线相连，清单能勾选划行': 'Endless canvas; stickers drag, rotate, scale and link; checklists tick off',
+  '把日记、待办、账目、打卡、笔记的时间汇到一张月历': 'Brings journal, tasks, ledger, habits and notes onto one month view',
+  '一年热力图、连续天数、每月记录与常用标签': 'A year heatmap, streaks, monthly records and frequent tags',
+  '全局搜索与跳转': 'Global search & jump', '保存并关闭编辑面板': 'Save and close editor', '关闭面板': 'Close panel',
+  '只是想看看？': 'Just looking?',
+  '游客模式会载入一份示例数据，所有功能都能点，但': 'Guest mode loads sample data; every feature works, but ',
+  '不会保存任何东西': 'nothing is saved', '刷新就回到起点。': ' — reload resets to the start.',
+});
+
+I18N_PATTERNS.unshift(
+  [/^完成\s*(\d+)$/, (m) => `${m[1]} done`],
+  [/^打卡\s*(\d+)$/, (m) => `${m[1]} check-ins`],
+  [/^笔记\s*(\d+)$/, (m) => `${m[1]} notes`],
+  [/^游客模式试试\s*→$/, () => 'Try guest mode →'],
+);
+
+Object.assign(DICT_EN, {
+  '在你自己的 GitHub': 'In your own GitHub',
+  '里——但存的是密文。主密码经 PBKDF2（31 万次）派生出 AES-256 密钥，所有内容加密后才写入；密钥不上传，所以别人拿到仓库也读不出内容。': ' — but only ciphertext is stored. Your master password derives an AES-256 key via PBKDF2 (310k rounds); everything is encrypted before writing. The key never leaves this device, so even someone with your repo cannot read it.',
+  '游客模式会载入一份示例数据，所有功能都能点，但': 'Guest mode loads sample data; every feature works, but',
+  '，刷新就回到起点。': ', and a reload resets to the start.',
+  '带印章': 'With stamp', '今天动过': 'Touched today', '有备注': 'Has note', '有清单': 'Has checklist',
+  '有到期': 'Has due date', '换成': 'Replace with', '只换这张': 'Only this', '全部换': 'Replace all',
+});
+I18N_PATTERNS.unshift(
+  [/^双击空白处、或者从「贴纸」里挑一张.*$/, () => 'Double-click empty space, or pick one from “Sticker”. Drag to snap, and lines connect them.'],
+);
+
+/* ---- 第十五批：全盘审计后补的各模块残留 ---- */
+Object.assign(DICT_EN, {
+  /* 通用 */
+  '时间': 'Time', '地点': 'Place', '加标签': 'Add tag', '明 细': 'Details', '明细': 'Details',
+  '付款方式': 'Payment', '未记': 'Not logged', '换一题': 'Another', '定一句': 'Set a line',
+  '天气': 'Weather', '完': 'Done', '记一笔': 'Add entry',
+  /* 统计 */
+  '常去的地方': 'Frequent places', '经常一起的人': 'Often with', '预估 vs 实际': 'Estimate vs actual',
+  '还没有同时记下预计和实际': 'No task has both an estimate and an actual yet',
+  '给待办填一个「预计用时」，完成时记下实际用了多久，这里就会出现偏差。': 'Add an “estimated time” to a task and log the actual time when you finish — the gap will show up here.',
+  '这一年里': 'Across this year', '打卡次数': 'Check-ins', '这一年支出': 'Spent this year',
+  '收藏完成': 'Shelf finished', '累计': 'Total', '待办完成': 'Tasks done', '打卡项': 'Habits',
+  /* 关系图 */
+  '复位视角': 'Reset view', '先点左边一张': 'Pick a card on the left first',
+  '选中一张纸，这里会出现它的动作：打开、设为中心、写成笔记、从这里连线、从这里找路。': 'Select a card and its actions appear here: open, set as center, save as note, link from here, find a path.',
+  '条关系': 'relations', '处引用': 'references', '所属团': 'Cluster',
+  '复制成一段话': 'Copy as text', '存成笔记': 'Save as note', '两张纸之间的路': 'Path between two cards',
+  '还没找': 'Not found yet', '先点一张纸 →「从这里找路」→ 再点另一张。': 'Pick one card → “Find a path” → then pick another.',
+  '会算出「最弱那一跳最强」的一条路。': 'Computes the path whose weakest hop is as strong as possible.',
+  '全部时间': 'All time', '起': 'From', '止': 'To', '均分': 'Average', '同一天': 'Same day',
+  '四项加起来固定 100% —— 拉高一项，其余按比例让位。': 'The four always add up to 100% — raising one scales the rest down proportionally.',
+  '打开后，把「彼此也有关系」的几张纸归成一伙，每伙一种颜色。': 'Groups cards that also relate to each other into clusters, each with a color.',
+  '点一下算一遍': 'Click to compute', '墨越浓越近': 'Darker ink = closer',
+  '手动连线': 'Manual links', '中心连线': 'Center links',
+  '线的粗细和浓淡都按强度走，中心线比网线更重。': 'Line width and darkness follow strength; center links weigh more than mesh links.',
+  '按 ⌫ 一级级回': 'Press ⌫ to step back', '还只有这一张。右键或双击任意卡片换中心，走过的每一步都会记在这里。': 'Only this card so far. Right-click or double-click any card to re-center; every step is recorded here.',
+  '存下这一屏': 'Bookmark this view', '还没有书签。转到想看的一屏，点「存下这一屏」。': 'No bookmarks yet. Go to a view you like and hit “Bookmark this view”.',
+  '滚轮切换卡片 · 点露出的卡角 · 「目录」看全部': 'Scroll to flip cards · click a peeking corner · “Outline” shows all',
+  /* 笔记编辑器 */
+  '封存至': 'Seal until', '这篇正文里有 Markdown 语法': 'This body contains Markdown',
+  '写成稿 →': 'Finished draft →', '链出': 'Links out',
+  '输入 @ 选一篇笔记，或写 [[标题]]': 'Type @ to pick a note, or [[title]]',
+  /* 日记 / 打卡 / 收藏 / 搜索 */
+  '有记录的日子会留下一个点': 'Days with records leave a dot',
+  '右键可改字号颜色；Markdown 左边写、右边实时成稿': 'Right-click to change size/color; Markdown writes on the left, renders live on the right',
+  '← → 换一天': '← → change day', '不是计划里的习惯，只是今天刚好做了。不计连续、不用每天做。': 'Not a planned habit — just something done today. Doesn’t count toward streaks or need doing daily.',
+  '书 · 读完': 'Book · finished', '影 · 看完': 'Film · watched', '音 · 在听': 'Music · listening',
+  '搜点什么。标题、正文、地点、标签、账目备注都能找。': 'Search anything: titles, bodies, places, tags, ledger notes.',
+  /* 板子 / 设置 */
+  '张纸': 'cards',
+  '书写与贴纸用的是 CC0 / 公有领域的真实录音（出处见 assets/audio/CREDITS.md），撕纸和入桶是实时合成的。声音在本地播放，不联网、不上传；不想听就整个关掉。': 'Writing and sticker sounds use CC0 / public-domain recordings (credits in assets/audio/CREDITS.md); tearing and binning are synthesized live. Played locally, never uploaded; turn it all off any time.',
+});
+
+I18N_PATTERNS.unshift(
+  [/^<div class="noscript">INKSiME 需要启用 JavaScript 才能运行。<\/div>$/, () => '<div class="noscript">INKSiME needs JavaScript to run.</div>'],
+  [/^最常在\s*(\d+)\s*点\s*·\s*(\d+)\s*条$/, (m) => `Mostly at ${m[1]}:00 · ${m[2]} entries`],
+  [/^还没有带时间的记录$/, () => 'No timed records yet'],
+  [/^待办完成\s*·\s*(\d+)%$/, (m) => `Tasks done · ${m[1]}%`],
+  [/^最长的一篇：(.+)\s*·\s*(\d+)\s*字$/, (m) => `Longest: ${m[1]} · ${m[2]} words`],
+  [/^(\d+)\s*条关系$/, (m) => `${m[1]} relations`],
+  [/^(\d+)\s*处引用$/, (m) => `${m[1]} references`],
+  [/^最近变化\s*·\s*(.+)$/, (m) => `Recent changes · ${m[1]}`],
+  [/^(\d+)\s*小时前$/, (m) => `${m[1]} hours ago`],
+  [/^(\d+)\s*字\s*·\s*约\s*(\d+)\s*分钟$/, (m) => `${m[1]} words · ~${m[2]} min`],
+  [/^星期([一二三四五六日])$/, (m) => ({ '一': 'Monday', '二': 'Tuesday', '三': 'Wednesday', '四': 'Thursday', '五': 'Friday', '六': 'Saturday', '日': 'Sunday' }[m[1]])],
+  [/^昨日\s*(\d+)\/(\d+)$/, (m) => `Yesterday ${m[1]}/${m[2]}`],
+  [/^全部\s*(\d+)$/, (m) => `All ${m[1]}`],
+  [/^在读\/看\s*(\d+)$/, (m) => `In progress ${m[1]}`],
+  [/^已完成\s*(\d+)$/, (m) => `Done ${m[1]}`],
+  [/^发现\s*(\d+)\s*类可以收拾一下的地方$/, (m) => `${m[1]} kinds of things to tidy`],
+  [/^主库\s*(.+?)\s*·\s*(\d+)\s*块剪贴板\s*·\s*(\d+)\s*项未完成$/, (m) => `Main store ${m[1]} · ${m[2]} boards · ${m[3]} open tasks`],
+  [/^(\d+)\s*cards\s*·\s*刚刚$/, (m) => `${m[1]} cards · just now`],
+  [/^(\d+)\s*张纸$/, (m) => `${m[1]} cards`],
+  [/^(.+?)\s*·\s*月相\s*(\d+)%$/, (m) => `Moon ${m[2]}%`],
+);
+
+/* ---- 第十六批：教程详细版 10 段全部步骤文案 ---- */
+Object.assign(DICT_EN, {
+  '选择器': 'selector', '要你做什么': 'what to do', '先做一下这一步，再继续': 'Do this step first, then continue',
+  '找不到？跳过这一步': 'Can’t find it? Skip this step', '看完这几步就好，很快': 'Just finish these few steps — it’s quick',
+  '详细教程还没准备好': 'Detailed tutorials are not ready yet', '挑几段看': 'Pick a few sections',
+  '只看你想学的部分，随时能停': 'Only the parts you want — pause or stop any time', '先勾一段吧': 'Pick at least one section first',
+  '我的剪贴板': 'My board', '空白': 'Blank', '一张白纸': 'A blank sheet',
+  '忘了也没关系：设置 → 新手引导 随时能重看，详细版还能只挑一个模块。': 'If you forget, Settings → Tutorial replays it any time; the detailed guide lets you pick one module.',
+  '笔记在左边': 'Notes on the left',
+  '「记录 → 笔记」。列表按最后改动排序，置顶的会一直在最上面。': 'Record → Notes. Sorted by last edit; pinned ones stay on top.',
+  '新建时先挑骨架': 'Pick a skeleton first',
+  '空白、清单、读书笔记……骨架只是开头，随时能改。': 'Blank, checklist, reading notes… skeletons are just a start — change them any time.',
+  '第一张是空白': 'The first one is blank',
+  '想自由写就选它；其余的会先铺好小标题。': 'Pick it to write freely; the rest come with headings laid out.',
+  '点一下「空白」': 'Click “Blank”',
+  '标题一行就够': 'One title line is enough',
+  '标题是列表里唯一显示的一行，写清楚「这是什么」比写得好看重要。': 'The title is the only line shown in lists — saying what it is matters more than sounding pretty.',
+  '正文里能链东西': 'Link things in the body',
+  '打 [[ 链到另一条笔记，打 @ 引用笔记 / 日记 / 收藏；图片直接粘贴。': 'Type [[ to link another note, @ to cite a note / journal / shelf item; paste images directly.',
+  '标签用来连': 'Tags connect things',
+  '一条笔记可以挂几个标签；之后在搜索里用 标签:xxx 就能把它们找齐。': 'A note can carry several tags; later search 标签:xxx to gather them.',
+  '编辑时会自动存草稿；「完成」只是收起这张纸。': 'Drafts save while editing; “Done” just puts the page away.',
+  '一天一页': 'One page a day', '日记按日期存，不会混在一起。': 'Journal entries are stored by date — they never mix.',
+  '写两句': 'Write two lines', '不用写满': 'No need to fill the page',
+  '一两句也算。停手一会儿会自动存，不用找保存键。': 'A line or two counts. Pausing saves it — there is no save button to hunt for.',
+  '左右翻前后一天': 'Arrow left/right for the previous or next day',
+  '键盘的左右方向键也能翻；想跳远一点就用日历。': 'The arrow keys page through days; jump further with the calendar.',
+  '每日一问': 'Daily prompt', '不知道写什么': 'Nothing to write?',
+  '日记页里有「每日一问」，不想空着就答一句，答完就是当天的一页。': 'The journal page has a “Daily prompt” — answer one line and today has its page.',
+  '日历上看密度': 'See density on the calendar',
+  '有字的那天会留一个印，一眼能看出哪段时间写得勤。': 'Days with words leave a mark, so you can see at a glance when you wrote most.',
+  '一件事一行': 'One thing per line',
+  '一个输入框记一件事，回车就进清单，不用先分类。': 'One box for one task — hit Enter and it joins the list, no filing first.',
+  '买灯泡': 'Buy a bulb', '开头两个符号': 'Two symbols at the start',
+  '开头写 ! 是重要、!! 是紧急；优先级会体现在左边的竖线上。': 'Start with ! for important, !! for urgent; priority shows as the line on the left.',
+  '试着打一件事': 'Try typing a task', '…明天': '…tomorrow', '结尾写日期': 'Dates at the end',
+  '结尾写「今天」「明天」「下周三」会自动排上截止日，不用点日历。': 'End with “today”, “tomorrow”, “next Wednesday” and the due date is set for you.',
+  '打勾': 'Tick it', '做完就打勾': 'Tick when done',
+  '勾掉的事会沉到底部；积压太久会进「记录体检」。': 'Ticked items sink to the bottom; long-backlogged ones show up in Library checkup.',
+  '每天一格': 'One cell a day', '点格子就是打卡；长按可以改成休息日。': 'Tap a cell to check in; long-press to mark it a rest day.',
+  '连续': 'Streak', '连续会自己算': 'Streaks count themselves',
+  '断一天连续归零 —— 除非那天是休息日。': 'Miss a day and the streak resets — unless that day is a rest day.',
+  '豁免': 'Freeze', '豁免只能由成就发': 'Freezes come only from achievements',
+  '连续 7 天 / 30 天各发一次；点它把昨天补成休息日，不破连续。': '7-day and 30-day streaks each grant one; tap it to mark yesterday a rest day without breaking the streak.',
+  '也可以补一次': 'Or log one ad hoc',
+  '临时做了一件计划外的好事，用「主动打卡」记下来。': 'Did a good thing off-plan? Record it with “Ad-hoc check-in”.',
+  '一笔一行': 'One entry per line',
+  '金额 + 分类就够；地点、和谁、付款方式都是可选的。': 'Amount + category is enough; place, who and payment method are optional.',
+  '先写金额': 'Amount first', '写数字，分类可以从常用的里挑，也能自己打。': 'Type a number; pick a common category or type your own.',
+  '12 个月': '12 months', '把定期摊到一年': 'Spread recurring bills across a year',
+  '「往后 12 个月」会按定期账单推算，标出哪个月最贵；只推算，不写账。': '“Next 12 months” projects recurring bills and marks the priciest month; it never writes entries.',
+  '月度': 'Monthly', '按月看': 'See by month',
+  '左右切月份；左边的条是当月每天花多少。': 'Switch months; the bars show daily spending that month.',
+  '书架': 'Shelf', '书、电影、音乐都记在这里，状态分想看 / 在读 / 完成。': 'Books, films and music live here; status is want / doing / done.',
+  '封面': 'Cover', '没封面也好看': 'Looks good without covers',
+  '不传图就用标题首字生成一张色块封面，不会出现一排空框。': 'No image? The first character plus a color block makes a cover — no row of empty frames.',
+  '状态': 'Status', '状态与评分': 'Status and rating',
+  '想看 / 在读 / 完成三档；完成的条目会按年份进「这一年」。': 'Want / doing / done; finished items go into “This year” by date.',
+  '按完成日期归年，长成一面海报墙；可以左右换年份。': 'Grouped by finish date into a poster wall; switch years left and right.',
+  '中心': 'Center', '中间的纸是当前焦点；单击任何一张先开小窗看一眼。': 'The middle card is the focus; click any card for a quick preview.',
+  '右键': 'Right-click',
+  '在任意一张纸上点右键，它就到中间，周围的连线跟着重排；双击也行。': 'Right-click any card to bring it to the center and re-layout links; double-click works too.',
+  '右键荡一圈': 'Right-click to ripple',
+  '在中心上右键，朱砂会顺着连线往外荡两跳，看看这一片有多密。': 'Right-click the center and vermilion ripples two hops outward to show how dense this area is.',
+  '找路': 'Find a path', '找路与连线': 'Paths and links',
+  '选中一张再选另一张，可以「从这里找路」，也能手动拉一条线。': 'Select one card then another to “find a path”, or draw a link by hand.',
+  '做成就留一个印': 'Achievements leave a mark',
+  '做成一件事，右下角会弹一张卡，带日期和时间。': 'Finish something and a card pops in the bottom-right, with date and time.',
+  '点数': 'Points', '三个数字': 'Three numbers',
+  '可用点数、已解锁、豁免次数。点数不单独存，由已解锁的成就实时算。': 'Available points, unlocked, freezes. Points are not stored — they are summed from unlocked achievements.',
+  '没解锁时是「？？？」，线索要一级一级买：15 / 30 / 45 点，越往后越具体。': 'Locked ones show “???”; hints are bought level by level: 15 / 30 / 45 points, each more specific.',
+  '豁免拿去打卡页用': 'Spend freezes on the Habits page',
+  '成就发的豁免，只能在打卡页花，把某天补成休息日。': 'Freezes from achievements can only be spent on Habits, turning a day into a rest day.',
+  '剪贴板是什么': 'What are boards?',
+  '一块能随便贴的板子：文字、图片、便签都能放，还能拉线把它们连起来。': 'A board to pin anything: text, images, notes — and draw links between them.',
+  '画布': 'Canvas', '都在这儿': 'Everything is here',
+  '主题、字号、声音、背景声、自动锁定、导出备份、本机快照。': 'Theme, text size, sounds, ambient, auto-lock, backup export, local snapshots.',
+  '深色': 'Dark', '主题与字号': 'Theme and text size',
+  '深色模式只是换纸色，排版不动；字号会跟着整站缩放。': 'Dark mode only changes the paper color, not layout; text size scales the whole app.',
+  '雨、风、壁炉，或者按作曲家挑钢琴曲；也能导入自己的 mp3 / MIDI。': 'Rain, wind, fireplace, or piano by composer; import your own mp3 / MIDI too.',
+  '重看': 'Replay', '忘了就回来': 'Come back when you forget',
+  '这里随时能重看概览，或者再挑一个模块细看。': 'Replay the overview here any time, or pick another module to study.',
+  '关闭教程': 'Close tutorial',
+});
+
+/* ---- 第十七批：模板 / 待办编辑 / 收藏编辑 / 胶囊编辑 / 剪贴板模板库 ---- */
+Object.assign(DICT_EN, {
+  '先选个骨架，或者从空白开始': 'Pick a skeleton, or start blank',
+  '会议记录': 'Meeting notes', '议题 · 结论 · 待办': 'Topics · decisions · actions', '周报': 'Weekly report',
+  '完成 · 问题 · 下周': 'Done · issues · next week', '读书笔记': 'Reading notes', '摘录 · 想法': 'Quotes · thoughts',
+  '复盘': 'Retrospective', '发生了什么 · 下次怎么做': 'What happened · what next', '点子': 'Ideas',
+  '问题 · 想法 · 下一步': 'Questions · thoughts · next',
+  '内容': 'Content', '截止日期': 'Due date', '重复': 'Repeat', '不重复': 'No repeat', '优先级': 'Priority',
+  '预计用时（分钟）': 'Estimate (min)', '等谁做完': 'Waiting on', '不等，随时能做': 'Not waiting — can do any time',
+  '还没有子任务。拆小一点，完成率会高很多。': 'No subtasks yet. Break it down — completion rates go way up.', '备注': 'Note',
+  '每天写日记时问自己': 'A question to ask yourself daily', '固定一句能帮你想起来要写什么': 'Pin one line to remind yourself what to write',
+  '还没有封面': 'No cover yet', '选一张封面': 'Choose a cover', '移除': 'Remove',
+  '2:3，压到 400×600 存在本机，不上传。': '2:3 ratio, resized to 400×600 and kept on this device — never uploaded.',
+  '书': 'Book', '读完': 'Finished', '书名': 'Title', '作者': 'Author', '评分': 'Rating',
+  '读到哪了 %': 'Progress %', '开始读': 'Started', '笔记 / 摘录': 'Notes / excerpts', '日志': 'Log',
+  '还没有日志。每读一次记一句，日后能看见这本书陪你走了多久。': 'No log yet. One line per session — later you will see how long this book stayed with you.',
+  '点「记一笔」先攒着，保存时一起写进这条记录。': 'Hit “Add entry” to collect notes; they are saved with this record.', '链接': 'Link',
+  '影': 'Film', '音': 'Music',
+  '封存之后，到期之前它不会出现在笔记、搜索、日历或统计里。': 'Once sealed, until due it will not appear in notes, search, calendar or stats.',
+  '模板库': 'Template library', '33 种版式 · 常用的排在最前面': '33 layouts · most used first', '基本': 'Basic',
+  '空白便签': 'Blank note', '一张干净的纸': 'A clean sheet', '待办清单': 'To-do list', '可勾选、可加行': 'Ticks and extra rows',
+  '今日三件事': 'Three things today', '只做三件': 'Just three', '一句话': 'One line', '摘录 / 座右铭': 'Quote / motto',
+  '购物清单': 'Shopping list', '· 一项一行': '· one item per line', '灵感': 'Spark', '随手记下': 'Jot it down',
+  '周计划': 'Week plan', '一到五': 'Mon–Fri', '夜间便条': 'Night note', '深色纸': 'Dark paper',
+  '拍立得': 'Polaroid', '放一张照片': 'Put a photo', '撕下来的纸': 'Torn page', '手撕毛边': 'Hand-torn edge',
+  '索引卡': 'Index card', '带红线的卡': 'Card with red rule', '标签条': 'Label strip', '写日期 / 分类': 'Date / category',
+  '打卡卡': 'Habit card', '一周七格': 'Seven cells a week', '大数字': 'Big number', '步骤 / 排名': 'Steps / ranking',
+  '剪报': 'Clipping', '旧报纸质感': 'Old newsprint feel', '代码卡': 'Code card', '带行号，可复制': 'Line numbers, copyable',
+  '链接卡': 'Link card', '贴一个网址': 'Paste a URL', '引文卡': 'Quote card', '摘一段话': 'Excerpt a passage',
+  '迷你表格': 'Mini table', '3×3 记数据': '3×3 data', '检查表': 'Checklist', '一行一项，能勾': 'One per line, tickable',
+  '康奈尔笔记': 'Cornell notes', '线索 / 笔记 / 总结': 'Cues / notes / summary', '好在哪 / 差在哪 / 下次': 'What worked / what didn’t / next',
+  '读书摘录': 'Book excerpt', '书名 + 一段话': 'Title + a passage', '一天': 'A day', '上午 / 下午 / 晚上': 'Morning / afternoon / evening',
+  '做一个决定': 'Make a decision', '选项 / 代价 / 选哪个': 'Options / cost / choice', '二维码': 'QR code',
+  '网址 / 一句话变成码': 'URL / line of text to QR', '任务进度': 'Task progress', '做完一项，环就长一格': 'Each done item grows the ring',
+  '色板': 'Palette', '存一组颜色，点一下复制': 'Store colors, click to copy', '本板目录': 'Board outline',
+  '自动列出这块板子的纸': 'Lists this board’s cards automatically', '倒计时': 'Countdown', '还有几天 / 已经几天': 'Days left / days since',
+  '纪念日': 'Anniversary', '每年自动重算的"第几年"': 'Auto-recomputed “year N” each year', '迷你甘特': 'Mini Gantt',
+  '几段工期，拖一拖就改': 'Phases you can drag to adjust',
+  '拖动卡片换分组 · 点一下回画布定位': 'Drag cards to regroup · click to locate on canvas', '回画布': 'Back to canvas',
+});
+
+/* ---- 第十八批：关系/天气/心情 / 笔记弹层 / 分享文本 / 节气 ---- */
+Object.assign(DICT_EN, {
+  '独自': 'Alone', '家人': 'Family', '朋友': 'Friends', '同事': 'Colleagues', '伴侣': 'Partner',
+  '晴': 'Sunny', '多云': 'Cloudy', '阴': 'Overcast', '雪': 'Snow', '雾': 'Fog',
+  '低落': 'Low', '平淡': 'Neutral', '还行': 'Okay', '不错': 'Good', '雀跃': 'Elated',
+  '今天没有到期的打卡。': 'No check-ins due today.', '还没有笔记。': 'No notes yet.',
+  '已加入待办': 'Added to tasks', '已写入今天的日记': 'Written into today’s journal',
+  '这笔金额是 0，先去账目改一下': 'This amount is 0 — fix it in Ledger first', '改': 'Edit',
+  '今天的四行': 'Today’s four lines', '一行一句，最多四行': 'One sentence per line, up to four',
+  '保留最早那篇的标题，其余正文按时间接在后面；指向旧标题的双链会改成新标题，原始记录不另存。': 'Keeps the earliest title, appends the rest of the bodies by time; links to old titles are rewritten to the new title, and no extra copy is kept.',
+  '导出的文件里只有密文，没有口令谁也读不出来。口令请通过另一个渠道发给对方。': 'The exported file contains only ciphertext; without the passphrase nobody can open it. Send the passphrase through another channel.',
+  '上一则笔记': 'Previous note', '回到富文本（右键排版）': 'Back to rich text (right-click to format)', '已清除写作目标': 'Writing goal cleared',
+  '恢复前': 'Before restore', '已恢复': 'Restored', '已恢复这一份': 'Restored this version', '手动': 'Manual',
+  '已存一份快照': 'Snapshot saved', '内容没变化，不用重复存': 'Nothing changed — no need to save again',
+  '清空这篇的历史？': 'Clear this note’s history?', '只删快照，不动当前正文。': 'Deletes snapshots only; the current body stays.', '历史已清空': 'History cleared',
+  '已导出 Markdown': 'Exported Markdown', '已导出自包含 HTML': 'Exported self-contained HTML', '正在准备打印': 'Preparing to print',
+  'Markdown 文件': 'Markdown file', '纯文本，带着引用 token': 'Plain text with citation tokens',
+  '自包含 HTML': 'Self-contained HTML', '图片和样式一起打包，双击就能看': 'Images and styles bundled — double-click to view',
+  '打印 / 存为 PDF': 'Print / save as PDF', '只打这一篇，不打整个应用': 'Prints just this note, not the app',
+  '删除这则笔记？': 'Delete this note?', '删除会立即同步到云端，无法撤销。': 'Deletion syncs to the cloud immediately and cannot be undone.',
+  '（空）': '(empty)', '已连接': 'Linked', '被引': 'Cited by', '提到这篇': 'Mentions this note',
+  '未链接提及': 'Unlinked mentions', '正文出现标题，但没加双链': 'The title appears in the body without a link',
+  '先给这篇加个标签': 'Add a tag to this note first',
+  '图片已插入（已压缩到约 1100px 宽）': 'Image inserted (compressed to ~1100px wide)',
+  '一条记录': 'A record', '已生成分享文件，口令请另外发给对方': 'Share file generated — send the passphrase separately',
+  '关闭时': 'On close', '一个人也行': 'Alone is fine', '先把子任务做完': 'Finish subtasks first',
+  'Markdown 源码 + 成稿': 'Markdown & preview', '（引用已失效）': '(citation is gone)', '这篇笔记不在了': 'This note is gone',
+  '摘录': 'Excerpt', '议题 / 结论 / 待办': 'Topics / decisions / actions',
+  /* 二十四节气 */
+  '立春': 'Start of Spring', '雨水': 'Rain Water', '惊蛰': 'Awakening of Insects', '春分': 'Spring Equinox', '清明': 'Pure Brightness', '谷雨': 'Grain Rain',
+  '立夏': 'Start of Summer', '小满': 'Grain Buds', '芒种': 'Grain in Ear', '夏至': 'Summer Solstice', '小暑': 'Minor Heat', '大暑': 'Major Heat',
+  '立秋': 'Start of Autumn', '处暑': 'End of Heat', '白露': 'White Dew', '秋分': 'Autumn Equinox', '寒露': 'Cold Dew', '霜降': 'Frost’s Descent',
+  '立冬': 'Start of Winter', '小雪': 'Minor Snow', '大雪': 'Major Snow', '冬至': 'Winter Solstice', '小寒': 'Minor Cold', '大寒': 'Major Cold',
+});
+
+I18N_PATTERNS.unshift(
+  [/^(.+?)\s*(\d{1,2}\/\d{1,2})\s*·\s*(.+?)\s*(\d{1,2}\/\d{1,2})$/, (m) => `${DICT_EN[m[1]] || m[1]} ${m[2]} · ${DICT_EN[m[3]] || m[3]} ${m[4]}`],
+  [/^(\d{4})\s*·\s*([春夏秋冬])$/, (m) => `${m[1]} · ${{ '春': 'Spring', '夏': 'Summer', '秋': 'Autumn', '冬': 'Winter' }[m[2]]}`],
+  [/^还没有关联。在正文里写 \[\[另一篇的标题\]\]，或者给它加个标签。$/, () => 'No links yet. Write [[another note’s title]] in the body, or add a tag.'],
+  [/^(.+) · 一个人也行$/, (m) => `${m[1]} · alone is fine`],
+);
+
+/* ---- 第十九批：账目表单 / 板子右键菜单 ---- */
+Object.assign(DICT_EN, {
+  '方向': 'Direction', '分类': 'Category', '不指定': 'Unspecified', '日期': 'Date', '从': 'From', '到': 'To',
+  '在这里新建贴纸': 'New sticker here', '粘贴到这里': 'Paste here', '整理贴纸': 'Tidy stickers',
+  '批注笔': 'Annotation pen', '开一个收件箱': 'Open an inbox', '阅读顺序…': 'Reading order…', '到期…': 'Due dates…',
+  '引用另一块板子的纸…': 'Cite a card from another board…', '适合窗口': 'Fit to window', '全选': 'Select all',
+  '在这块板子里找…': 'Find in this board…', '改动记录': 'Change log', '橡皮擦': 'Eraser',
+  '导出 PNG': 'Export PNG', '导出只读分享页': 'Export read-only share page', '生成加密分享链接…': 'Create encrypted share link…',
+  '导出 Markdown': 'Export Markdown', '导出论证提纲': 'Export argument outline', '回收站': 'Trash',
+});
+
+/* ---- 第二十批：访客默认名 / 语言名 / 统计与关系图里拼出来的标签 ---- */
+const I18N_KIND_EN = { '笔记': 'Note', '待办': 'Task', '日记': 'Journal', '账目': 'Ledger', '收藏': 'Shelf', '标签': 'Tag' };
+Object.assign(DICT_EN, {
+  '访客': 'Guest', '中文': 'Chinese', '一篇日记': 'A journal entry', '一笔': 'Entry',
+});
+
+I18N_PATTERNS.unshift(
+  [/^最长的一篇：(.+?)\s*·\s*(\d+)\s*字$/, (m) => `Longest: ${DICT_EN[m[1]] || m[1]} · ${m[2]} words`],
+  [/^(\d{4}-\d{1,2}-\d{1,2}) 的日记$/, (m) => `Journal · ${m[1]}`],
+  [/^(\d{1,2})\/(\d{1,2}) 的日记$/, (m) => `Journal · ${m[1]}/${m[2]}`],
+  [/^(笔记|待办|日记|账目|收藏|标签) · (.+)$/, (m) => `${I18N_KIND_EN[m[1]]} · ${m[2]}`],
+  [/^一笔 ([+-]\d[\d.]*)$/, (m) => `Entry ${m[1]}`],
+);
+
+/* ---- 第二十一批：gate / 顶栏 / 命令面板 / 设置说明 / 日历格子 ---- */
+Object.assign(DICT_EN, {
+  /* gate */
+  '私人记录馆': 'A private journal', '解锁': 'Unlock', '注册新账号': 'Create an account',
+  '已有账号，去登录': 'Already have an account? Sign in', '录一段': 'Record a clip',
+  '游客模式里的东西本来就不会保存，离开后这些内容就没了。': 'Things in guest mode were never saved, so they disappear when you leave.',
+  '想留下的话，先在板子里': 'To keep them, first ', '导出分享页 / Markdown': 'export a share page / Markdown',
+  '游客模式试试 →': 'Try guest mode →', '知道了': 'Got it', '登录失败': 'Sign-in failed',
+  '进不去游客模式：': 'Can’t enter guest mode: ', '未知错误': 'Unknown error',
+  '这个浏览器没有提供 Web Crypto，无法加密。请通过 https 或 localhost 打开。': 'This browser does not provide Web Crypto, so encryption is unavailable. Open it over https or localhost.',
+  /* 顶栏 / 侧栏 / 命令面板 */
+  '菜单': 'Menu', '切换主题': 'Toggle theme', 'Now：随手记一句（Alt+Q）': 'Now: jot a line (Alt+Q)',
+  '此刻 · 暂存箱': 'Now · scratch box', '游客模式不会写入任何存储': 'Guest mode writes nothing to storage',
+  '搜索或跳转…': 'Search or jump to…', '在哪里写': 'Where to write', '没有找到': 'Nothing found',
+  '收件箱': 'Inbox', '一段录音': 'A voice clip', '已收进 Now · 一段录音': 'Saved to Now · voice clip',
+  '已收进 Now · 收件箱': 'Saved to Now · inbox',
+  '游客 · 刷新即清空': 'Guest · cleared on reload', '创建记录馆 →': 'Create journal →',
+  '已同步': 'Synced', '上次同步': 'Last sync', '同步中': 'Syncing', '未同步': 'Not synced',
+  '待保存': 'Unsaved', '闲置': 'Idle', '分钟，已自动锁定': ' min — auto-locked', '前天': 'Day before yesterday',
+  '习惯': 'Habits', '读取云端超时，请重新登录': 'Timed out reading the cloud — please sign in again',
+  '已经回到那一版，正在重新加载': 'Restored that version — reloading', '启动时出错：': 'Startup error: ',
+  '连续性': 'Continuity', '明明从游客进来，点两下又回到登录': 'Entered as guest, yet two clicks led back to sign-in',
+  /* 设置里的说明文字 */
+  '贴纸、撕纸、入桶这些"动手"的声音': 'Sticker, tear and drop sounds — the hands-on ones',
+  '都是本地合成的，没有音频文件；点一下听听': 'All synthesized locally, no audio files — click to listen',
+  '写字、打字时出不出声。默认关闭，只留动手的声音': 'Sound while writing or typing. Off by default, keeping only hands-on sounds',
+  '只在书写音开启时生效': 'Only applies when writing sounds are on',
+  '点一下听听看，都是真实录音': 'Click to preview — all real recordings',
+  'mp3 / MIDI；先写好名称、声源、作曲家再收进来，之后好找': 'mp3 / MIDI; fill in name, source and composer first so it’s easy to find later',
+  '背景声音量': 'Ambient volume', '按钮、日期、统计里的那一点颜色': 'The accent on buttons, dates and stats',
+  '默认是先生这版；选「女士」换成另一枚（只在这台设备上）': 'Default is the gentleman; pick “Lady” for the other one (this device only)',
+  '影响笔记正文、日记与贴纸里的字': 'Affects text in notes, journal and stickers',
+  '有待办到期时发一条浏览器通知（仅在页面开着时）': 'Send a browser notification when a task is due (only while the page is open)',
+  '每天一次，把 1 / 3 / 5 年前的今天推给你（仅在页面开着时）': 'Once a day, bring back this day from 1 / 3 / 5 years ago (only while the page is open)',
+  '到期之后，怎么打开一封胶囊': 'How a capsule opens once it’s due',
+  '给未来的自己写一封，到期才能拆': 'Write to your future self; it can only be opened when due',
+  '空笔记、半年没动的、积压的待办、重复标签': 'Empty notes, untouched for six months, piled-up tasks, duplicate tags',
+  '按 ? 也能随时打开这张表': 'Press ? to open this table anytime',
+  '它是怎么工作的、数据存在哪、各模块能做什么': 'How it works, where data lives, what each module does',
+  '概览带你走一遍导航、写一条、搜一次；详细版可以只挑想看的模块': 'Overview walks you through nav, writing and search; the detailed version lets you pick modules',
+  '每张图被几篇笔记用、有没有同一张存了好几份': 'How many notes use each image, and whether one image is stored several times',
+  '示例数据会被丢弃，回到连接 / 登录页': 'Sample data will be discarded; back to the connect / sign-in page',
+  /* 设置小件 */
+  '点这里换头像（PNG / JPG / GIF）': 'Click to change avatar (PNG / JPG / GIF)',
+  '朱砂': 'Vermilion', '墨蓝': 'Ink blue', '松绿': 'Pine green', '赭石': 'Ochre', '墨灰': 'Ink grey',
+  '默认（先生）': 'Default (gentleman)', '女士': 'Lady',
+  /* 账目 / 健康 / 日历 / 时间选择 */
+  '最大一笔': 'Largest', '这个月还是一张白纸。': 'This month is still a blank page.',
+  '这个月还没有支出记录。': 'No spending recorded this month yet.',
+  '小时': 'Hours', '分钟': 'Minutes', '完成时记的': 'Note on completion',
+  '实际用时': 'Actual time', '实际分钟': 'Actual minutes', '十六进制颜色': 'Hex colour',
+  '空白': 'Empty', '今天': 'Today', '休息日': 'Rest day', '有胶囊在这天开启': 'A capsule opens this day',
+  '打开这天的日记': 'Open this day’s journal',
+  /* 常用提示 */
+  '删了但还能反悔': 'Deleted, but still undoable', '先暂停': 'Pause first',
+});
+
+I18N_PATTERNS.unshift(
+  [/^(\d{4}-\d{2}-\d{2}) · 空白$/, (m) => `${m[1]} · Empty`],
+  [/^(\d{4}-\d{2}-\d{2}) · (\d+) 条记录$/, (m) => `${m[1]} · ${m[2]} entries`],
+  [/^(\d{4}-\d{2}-\d{2}) · (\d+) 条记录 · 支出 (¥[\d.,]+)$/, (m) => `${m[1]} · ${m[2]} entries · spent ${m[3]}`],
+  [/^(\d+) 条记录$/, (m) => `${m[1]} entries`],
+  [/^(.+) · 今天$/, (m) => `${m[1]} · Today`],
+  [/^现在是“?(.+)”?$/, (m) => `Now: ${m[1]}`],
+);
+
+/* ---- 第二十二批：views.js 全模块（笔记/待办/日记/打卡/账目/收藏/胶囊/设置/恢复/版本） ---- */
+Object.assign(DICT_EN, {
+  '今天还没什么可总结的。': 'Nothing to summarize today yet.',
+  '默认是按当天日记、待办、账目、打卡自动拼的，改过就按你写的来。': 'Default is assembled from the day’s journal, tasks, ledger and habits; once edited, yours is kept.',
+  '恢复自动': 'Restore auto', '加到这些笔记': 'Add to these notes', '口令': 'Passphrase', '备份口令': 'Backup passphrase',
+  '先清空现有内容（覆盖，不留旧记录）': 'Clear existing content first (overwrite, keep no old records)',
+  '不勾选时会与现在的记录合并，重复的按时间取较新的。': 'When unchecked, merges with current records; duplicates keep the newer one.',
+  '开始恢复': 'Start restoring', '按住左键，沿蜡缝划开': 'Hold the left button and trace along the wax seam',
+  '从一边划到另一边，松手会合回去 · Esc 退出': 'Drag from one side to the other; releasing closes it · Esc exits',
+  '点击展开': 'Click to open', '跳过': 'Skip', '写满': 'At', '清除': 'Clear', '时光机': 'Time machine',
+  '自动保存': 'Auto-save', '每': 'Every', '或每': 'or every', '最多': 'Up to', '份': 'copies',
+  '清空历史': 'Clear history', '立即存一份': 'Save a snapshot now',
+  '恢复前会先替当前内容存一份': 'The current content is saved first before restoring',
+  '恢复这一份': 'Restore this version',
+  '还没有快照。点「完成」时会存一份，写满设定字数也会自动存。': 'No snapshots yet. One is saved when you click “Done”, and automatically at the character goal.',
+  '左边选一份，这里看成稿。': 'Pick a version on the left to preview here.', '（这一份是空的）': '(This version is empty)',
+  '还没有这篇 · 点一下创建': 'Not written yet · click to create', '还没有关联。': 'No links yet.',
+  '在正文里写 [[另一篇的标题]]，或者给它加个标签。': 'Write [[another note’s title]] in the body, or add a tag to this note.',
+  '在正文里写': 'Write in the body', '## 小标题': '## Subheading', '（或': '(or',
+  '），这里就会自动列出来。也可以在右键菜单里把一行改成"标题"。': '), and an outline appears here. You can also turn a line into a “heading” from the right-click menu.',
+  '窄': 'Narrow', '宽': 'Wide', '实际用时（分钟）': 'Actual time (minutes)', '往年今日': 'On this day',
+  '读': 'Read', '引用': 'Quote', '本周达标': 'This week’s goal', '做了什么': 'What you did',
+  '这也是习惯「': 'Also a habit “', '」，顺便记到习惯上': '”, also log it to the habit',
+  '主动打卡只记这一次，不进入连续天数，也不要求明天再做。': 'An extra check-in counts only this once: it doesn’t extend the streak or ask for tomorrow.',
+  '本月达标': 'This month’s goal', '累计记录': 'Total records', '每天目标次数': 'Daily target',
+  '每隔几天': 'Every N days', '每周目标': 'Weekly target', '每周': 'Every week', '为什么想坚持': 'Why keep it up',
+  '管理': 'Manage', '合计': 'Total', '本月预算': 'This month’s budget', '已用': 'Used',
+  '按自然月统计，超支会标红': 'Counted by calendar month; overspending turns red',
+  '还没有账户。先建一个「现金」或「微信」，以后记账就能看见余额。': 'No accounts yet. Create “Cash” or “Wallet” first — balances will show as you log.',
+  '＋ 新建账户': '+ New account', '起始余额': 'Starting balance', '从哪天开始算': 'Count from',
+  '当前余额': 'Current balance',
+  '起始日之前的流水不算进这个账户，避免把旧账重复算一遍。': 'Transactions before the start date are excluded so old entries aren’t counted twice.',
+  '账上算出来': 'Calculated',
+  '。填实际有多少，差额会记成一笔「对账」，原来的流水一条都不改。': '. Enter the actual amount; the difference is booked as “Reconcile” without touching existing entries.',
+  '实际余额': 'Actual balance', '记差额': 'Book difference', '周期': 'Cycle', '几号': 'Day of month',
+  '几月': 'Month', '下次': 'Next', '还没有定期账单。': 'No recurring bills yet.', '＋ 新的定期账单': '+ New recurring bill',
+  '本书': 'books', '部电影': 'films', '张专辑': 'albums', '平均分': 'Avg rating', '最高分的几条': 'Top-rated',
+  '今年的标签': 'This year’s tags', '距离拆封': 'Until unsealing', '可以拆封了': 'Ready to open',
+  '已经拆开的': 'Opened', '重读': 'Read again', '最近': 'Recent', '＋ 存为清单': '+ Save as list',
+  '叫什么': 'Name', '存下来': 'Save it', '正在翻剪贴板里的字…': 'Scanning clipboard text…',
+  '取消封存': 'Unseal', '还没有封存的记录。': 'No sealed records yet.',
+  '在笔记里填「封存至」就会藏起来。': 'Fill in “Seal until” on a note to hide it.', '立即同步': 'Sync now',
+  '导出为明文 JSON 备份，请妥善保管': 'Export a plaintext JSON backup; keep it safe',
+  '整库打成一个加密文件（独立口令），可放 U 盘或网盘': 'Pack the whole vault into one encrypted file (separate passphrase) for a USB drive or cloud storage',
+  '恢复': 'Restore', '换仓库、换令牌或切回本机模式': 'Change repo or token, or switch back to local mode',
+  '配置': 'Configuration', '安全': 'Security', '先看这一段': 'Read this first',
+  'AES-256-GCM · PBKDF2 310k 次 · 密钥不可导出': 'AES-256-GCM · PBKDF2 310k rounds · non-extractable key',
+  '端到端': 'End-to-end', '离开电脑时自动清掉内存里的密钥': 'Clear the key from memory when you leave',
+  '只存在这台设备的 localStorage，随时可在 GitHub 吊销': 'Stored only in this device’s localStorage; revoke on GitHub anytime',
+  '清空内存中的密钥，需要重新输入主密码': 'Clear the key from memory; the master password is required again',
+  '读取中…': 'Loading…', '同时清除本机保存的令牌与密钥': 'Also clears the token and key saved on this device',
+  '断开': 'Disconnect', '从仓库中移除账号与加密数据，不可恢复': 'Removes the account and encrypted data from the repo; irreversible',
+  '最新': 'Latest', '回到这一版': 'Restore this version', '当前密码': 'Current password', '新密码': 'New password',
+  '确认新密码': 'Confirm new password',
+  '密码不会被存储。换密码后，其他设备需要用新密码重新登录。': 'Passwords are never stored. After changing it, other devices must sign in with the new one.',
+  '确认更换': 'Change it', '无法恢复': 'Irreversible',
+  '开始写。输入 @ 引用一篇笔记，/ 引用日记、收藏或贴纸；右键改字号颜色，或点工具栏的 </> 写 Markdown。': 'Start writing. Type @ to cite a note, / to cite the journal, shelf or a sticker; right-click to change size and colour, or use </> in the toolbar for Markdown.',
+  '比如 30': 'e.g. 30', '多一次': 'One more', '不限': 'Unlimited', '贴到剪贴板': 'Paste to board',
+  '按住左键，划过蜡封': 'Hold the left button and swipe across the wax seal',
+  '现在就写。到期之前，它不会出现在任何地方。': 'Write it now. Until it’s due, it won’t appear anywhere.',
+  '搜点什么；也可以用 类型:待办 标签:工作 早于:2026-01': 'Search anything; also try type:task tag:work before:2026-01',
+  '比如：这个月没做完的': 'e.g. unfinished this month', '至少 8 位': 'At least 8 characters',
+  '今天到期': 'Due today', '还没有笔记。第一句往往最难，也最值得。': 'No notes yet. The first line is the hardest — and the most worth it.',
+  '书架还是空的。记下正在读的书、想看的电影。': 'The shelf is empty. Note what you’re reading and the films you want to watch.',
+});
+
+/* ---- 第二十三批：board.js 贴纸板（上半：列表 / 版本 / 分享 / 工具条 / 归档 / 收件箱 / 引用 / 背景） ---- */
+Object.assign(DICT_EN, {
+  'INKSiME · 剪贴板': 'INKSiME · Boards', '只读': 'Read-only', '跳到哪一张': 'Jump to a card',
+  '由剪贴板生成的只读快照 · 这一页不会随板子改动': 'Read-only snapshot from this board · won’t change with it',
+  '还没有剪贴板。建一块，随手贴点什么。': 'No boards yet. Make one and pin anything.',
+  '新建第一块': 'New board',
+  '只找名字。想找板子里写的字，进去之后按 ⌘F。': 'Names only. To find text inside a board, open it and press ⌘F.',
+  '删除这块剪贴板': 'Delete this board', '贴纸会一起删除，无法恢复': 'Its cards are deleted too; cannot be undone',
+  '＋ 一项': '+ Item', '点这里选一张图': 'Click to choose an image', '背面': 'Back', '翻回正面': 'Turn to front',
+  '+ 行': '+ Line', '＋ 一件事': '+ One thing', '从照片取色': 'Pick from photo',
+  '这块板子上还没有别的纸。': 'No other cards on this board yet.', '点一行就飞过去': 'Click a line to fly there',
+  '倒数': 'Countdown', '正数': 'Count up', '＋ 一段': '+ One segment',
+  '这块剪贴板不存在，可能已被删除。': 'This board doesn’t exist; it may have been deleted.',
+  '正在解密这块板子…': 'Decrypting this board…', '拖一张过来': 'Drag one over', '← → 翻页 · Esc 退出': '← → to flip · Esc to exit',
+  '还没有存过视角。挪到你想记住的位置，点下面那一行。': 'No saved views yet. Move to the spot you want to remember and click the line below.',
+  '＋ 把当前视野存下来': '+ Save this view', '写上去': 'Write on it', '回到这个版本': 'Go back to this version',
+  '还没有存过版本。': 'No saved versions yet.',
+  '在板子空白处右键 →「存一个版本」，之后可以整块回来。': 'Right-click empty space → “Save a version” to bring the whole board back later.',
+  '手动存的版本不会自动消失，最多留 8 个。回滚是一步操作，随时能撤销。': 'Manual versions never expire; up to 8 are kept. Rolling back is one step and can be undone.',
+  '存下当前这一版': 'Save this version', '这一页会用 AES-GCM 加密后塞进链接的': 'This page is AES-GCM encrypted and packed into the link',
+  '复制链接': 'Copy link', '复制口令': 'Copy passphrase', '口令不放进链接': 'Passphrase is not in the link',
+  '分享这块板子': 'Share this board', '导出 HTML 文件': 'Export HTML file',
+  '一个自包含的网页，双击就能看，带目录 / 搜索 / 缩放': 'A self-contained page: double-click to open, with outline / search / zoom',
+  '生成加密链接': 'Create encrypted link', '密文放进链接，口令另给；不用服务器': 'Ciphertext goes in the link, passphrase sent separately; no server',
+  '文件适合存档和打印；链接适合发给人，但不要把口令和链接放在同一条消息里。': 'Files suit archiving and printing; links suit sharing, but never send passphrase and link in the same message.',
+  '没有明显变化': 'No visible changes',
+  '这块板子上的每一步都记下来了：谁在什么时候动了什么，都能回到那一步之前。': 'Every step on this board is recorded: who moved what and when, and you can go back to before any step.',
+  '回到这里': 'Return here', '这块板子还没有改动记录。': 'No changes recorded on this board yet.',
+  '贴一张纸、挪一下位置，这里就会有第一条。': 'Pin a card or move something and the first entry appears.',
+  '复制成一段': 'Copy as text', '回放不会改动任何东西': 'Playback changes nothing', '时间线回放': 'Timeline playback',
+  '张已选': 'selected', '字体': 'Font', '换一个': 'Change', '字号': 'Size', '行距': 'Line spacing', '对齐': 'Align',
+  '左': 'Left', '中': 'Center', '右': 'Right', '字色': 'Text colour', '深墨': 'Dark ink', '浅色': 'Light',
+  '纸张形态': 'Paper style', '边框': 'Border', '阴影': 'Shadow', '折角': 'Dog-ear', '平': 'Flat', '翻开': 'Open',
+  '固定方式': 'Pin style', '贴在哪边': 'Where to pin', '正中': 'Center', '左上': 'Top left', '右上': 'Top right',
+  '印章': 'Stamp', '印泥': 'Ink pad', '拿在手里': 'In hand', '取回': 'Take back', '清空回收站': 'Empty trash',
+  '看看': 'Take a look', '到期那天': 'Due date',
+  '到期那天这张纸会泛红，顶上也会留一条提示。': 'On the due date this card turns red and a reminder appears at the top.',
+  '就这天': 'This day', '选一个近的日子，或者自己挑一天。到期那天它们会一起泛红。': 'Pick a nearby day, or choose one. They all turn red on that day.',
+  '自己挑一天': 'Pick a day', '用这一天': 'Use this day',
+  '到日子的那张会在板上泛红、顶上也会留一条提示。点一行就跳到那张纸。': 'Due cards turn red on the board and a reminder appears at the top. Click a line to jump to that card.',
+  '归档不会删东西，只是从板上挪开。放回来还回原来的位置。': 'Archiving deletes nothing; it just moves the card off the board. Restoring puts it back where it was.',
+  '放回来': 'Restore', '归档区是空的。': 'Archive is empty.',
+  '右键选「归档」，或者选中几张后用工具条收起来。': 'Right-click → “Archive”, or select several cards and tuck them away with the toolbar.',
+  '全部放回来': 'Restore all', '归档的东西不参与搜索和整理': 'Archived cards are skipped by search and tidy',
+  '按位置编号': 'Number by position', '其余的不动': 'Leave the rest', '编号还在，只是不画线': 'Numbers stay, just no lines drawn',
+  '清空顺序': 'Clear order', '线会一起消失': 'Lines disappear too',
+  '新贴的纸先落在这里，拖出去就算归位；不想一张张拖，就一次铺开。': 'New cards land here; drag one out to place it, or spread them all at once.',
+  '全部铺开': 'Spread all', '在收件箱右边排成格子': 'Lay them out in a grid to the right of the inbox',
+  '把收件箱挪到视野里': 'Bring the inbox into view', '现在可能滚出去了': 'It may be out of view now',
+  '关掉收件箱': 'Close inbox', '里面的纸留在原处': 'Its cards stay where they are', '粗细': 'Width',
+  '画在某张纸上，笔迹就归那张纸：跟着它一起挪、一起转、一起翻面。': 'Drawn on a card, strokes belong to it: move, rotate and flip together.',
+  '只回退这一张：位置、别的纸都不动。': 'Only this card: position and other cards stay untouched.',
+  '（空的）': '(empty)', '当前': 'Current', '回到这版': 'Back to this version',
+  '只有这一块板子，没得引用。': 'Only this board exists — nothing to cite.',
+  '再建一块，或者先在别的板子上贴点东西。': 'Make another, or pin something on another board first.',
+  '这块板子上还没有能引用的纸。': 'No cards on this board to cite yet.', '← 换一块板子': '← Another board',
+  '引用不是复制：你在这里改字，原来那张也会跟着改。位置、纸色、印章还是各管各的。': 'A citation isn’t a copy: edit here and the original changes too. Position, paper and stamp stay separate.',
+  '跳到原件': 'Jump to original', '打开那块板子，并选中它': 'Open that board with it selected',
+  '从原件再拉一次': 'Pull from the original again', '别处改过、这边还没更新时用': 'Use when edited elsewhere before this side updated',
+  '断开引用，变成独立一张': 'Detach citation to a standalone card', '以后各改各的': 'Edit independently from now on',
+  '板子背景': 'Board background', '自动归档': 'Auto-archive',
+  '打开板子的时候，超过这个天数没动过的纸会自动收进归档。收起来不是删，随时能放回来。': 'When opening a board, cards untouched longer than this are archived. Nothing is deleted; restore anytime.',
+  '现在就按这个收一遍': 'Archive by this rule now', '环境声': 'Ambient',
+  '只在有动作时响一点，停手就退回去；默认关。': 'Only a soft sound on actions, fades when idle; off by default.',
+  '这些只影响你自己怎么看，不会写进板子，也不影响导出。': 'These only affect how you see it; not saved to the board, export unaffected.',
+  '回到目录': 'Back to index', '去哪张目录': 'Which index card', '只在': 'Only', '这块板子里': 'in this board',
+  '比对词，不联网、不调用任何服务。 点一张就把它连过来——像听见自己写过的话。': 'Compares words — no network, no services. Click one to link it over, like hearing what you once wrote.',
+  '这块板子里还没有和它写得像的纸。': 'Nothing on this board reads like it yet.',
+  '再贴几张、写长一点，回声就会出现。': 'Add a few more cards and write more; echoes will appear.',
+  '没有选中哪一张。下面是关系最多的几张——点一张就能跳过去。': 'Nothing selected. Below are the most connected cards — click one to jump.',
+  '这块板子上还没有连线。选中一张纸再点这里，或者右键一张纸 →「连到另一张」。': 'No lines on this board yet. Select a card and click here, or right-click a card → “Link to another”.',
+  '这张还没有连接。右键它 →「连到另一张…」，或者先选中它再点这里的「连」。': 'Not linked yet. Right-click it → “Link to another…”, or select it and click “Link” here.',
+  '做什么': 'What for', '删掉这段': 'Delete this segment', '好': 'Good', '挂在哪一行': 'Which line',
+  '这条旁批': 'This side note', '拆掉这条': 'Remove this', '在这里写你的名字 / 缩写': 'Write your name / initials here',
+  '就用这个': 'Use this', '折角里那句': 'The line in the dog-ear', '折角大小': 'Dog-ear size', '按字算': 'By text length',
+  '默认跟着字数长：字越多折角越大；想再大 / 小一点就拖这里。': 'Grows with text length by default: more text, bigger dog-ear; drag here to adjust.',
+  '连折角一起展开': 'Unfold with the dog-ear',
+  '给冲动按下暂停：锁住期间双击不进编辑、勾选也不响应； 真改了主意只能': 'Pause impulsiveness: while locked, double-click and ticking don’t respond; to change your mind you must',
+  '撕掉重写': 'Tear it up and rewrite',
+  '——撕掉会留在改动记录里，看得见你反悔过。': '— tearing is recorded in the change log so your change of heart stays visible.',
+  '提前解锁': 'Unlock early', '算了，我要现在改': 'Let me change it now',
+  '标签可以跨纸复用：输入过的会自动出现在下一次的候选里，搜索里也能按标签筛。': 'Tags are reused across cards: ones you typed appear as suggestions next time, and search filters by tag.',
+  '这块板子上还没有别的标签。': 'No other tags on this board yet.', '新标签': 'New tag', '就这些': 'That’s all',
+  '还没有规则。写一条，之后贴进来的纸就会自动归位。': 'No rules yet. Add one and new cards are filed automatically.',
+  '规则只影响之后贴进来的纸，不会挪动已经在板上的东西。分组的框会自动长到刚好装下。': 'Rules only affect cards added later, never existing ones. Group frames grow to fit.',
+  '加一条': 'Add one', '网格': 'Grid', '按现在的阅读顺序排成格子': 'Lay out in a grid by current reading order',
+  '时间线': 'Timeline', '按创建时间横着排开': 'Spread horizontally by creation time', '按颜色': 'By colour',
+  '同一种纸放成一排': 'One row per paper colour', '常用': 'Common', '按你插过的次数': 'By how often you inserted them',
+  '全部模板': 'All templates', '换个说法试试，或者直接从空白开始。': 'Try different words, or start from a blank card.',
+  '找纸上写的字…': 'Find text on cards…', '缩小': 'Zoom out', '放大': 'Zoom in',
+  '写点只有自己看的…': 'Write something for your eyes only…', '双击换语言': 'Double-click to switch language',
+  '复制这段代码': 'Copy this code', '贴一段代码…': 'Paste a snippet…', '在新窗口打开': 'Open in new window',
+  '摘一段话…': 'Take a passage…', '—— 出处': '— Source', '加一行': 'Add a line', '贴一个网址或一句话': 'Paste a URL or a line',
+  '在做什么': 'What you’re doing', '加一个颜色': 'Add a colour', '在等什么': 'Waiting for', '排一段日子': 'Plan some dates',
+  '掀开折角看里面的话': 'Lift the dog-ear to read the hidden line', '点一下掀开折角': 'Click to lift the dog-ear',
+  '点一下收起来': 'Click to fold back', '落款': 'Signature', '位置已锁定': 'Position locked',
+  '时间锁：到期前改不了': 'Time lock: can’t edit before due', '旋转': 'Rotate', '剪贴板名称': 'Board name',
+  '撤销 ⌘Z': 'Undo ⌘Z', '重做 ⇧⌘Z': 'Redo ⇧⌘Z', '按分组排成几列': 'Arrange in columns by group',
+  '一张张讲（← → 翻，Esc 退出）': 'Present card by card (← → to flip, Esc to exit)',
+  '收起 / 展开工具栏': 'Collapse / expand toolbar', '飞到目录卡（没有就建一张）': 'Fly to the index card (create one if missing)',
+  '到日子的纸会泛红': 'Cards that are due turn red', '放大 ⌘+': 'Zoom in ⌘+', '缩小 ⌘−': 'Zoom out ⌘−',
+  '点击回到 100%': 'Click to reset to 100%', '适合窗口 ⌘0': 'Fit to window ⌘0', '替换文字': 'Replace text',
+  '新的字…': 'New text…', '点击或拖动这里移动视野': 'Click or drag here to pan',
+  '钉在一起 · 点一下拆开': 'Pinned together · click to detach', '比如：这一章的资料': 'e.g. notes for this chapter',
+  '删掉这个视角': 'Delete this view', '比如：第一页': 'e.g. First page', '（留空就是没有标签）': '(leave empty for no tag)',
+  '翻到背面看备注 F': 'Flip to back for notes F', '在这张贴纸上盖章': 'Stamp this card',
+  '连到另一张贴纸': 'Link to another card', '固定位置 L': 'Pin position L', '复制一张 ⌘D': 'Duplicate ⌘D',
+  '置底 [': 'Send to back [', '上移一层': 'Bring forward', '下移一层': 'Send backward', '置顶 ]': 'Bring to front ]',
+  '撕掉 Del': 'Tear off Del', '左对齐': 'Align left', '水平居中': 'Center horizontally', '顶端对齐': 'Align top',
+  '垂直居中': 'Center vertically', '水平等距': 'Distribute horizontally', '垂直等距': 'Distribute vertically',
+  '圈成一组（拖框整组挪）': 'Group (drag frame to move together)', '收成一摞（点一下摊开）': 'Stack (click to fan out)',
+  '合并成一张长卡': 'Merge into one long card', '复制这些': 'Copy these', '把它们串起来': 'Chain them together',
+  '给这些设到期': 'Set due date for these', '锁住位置': 'Lock position', '把这几张导出成一张图': 'Export these as one image',
+  '归档这些（不删，随时放回来）': 'Archive these (keep, restore anytime)', '撕掉这些 Del': 'Tear these off Del',
+  '比如：已复盘': 'e.g. Reviewed', '永久删除': 'Delete permanently', '回到目录卡': 'Back to index card', '一段事': 'A span',
+  '写在页边的那句话…': 'The line in the margin…', '只有自己知道的那句…': 'The line only you know…',
+  '旅行 / 待办 / 引用…': 'Travel / tasks / citations…', '关键词，比如 会议': 'Keyword, e.g. meeting',
+  '分组名，比如 工作': 'Group name, e.g. work', '找模板：会议、清单、摘录…': 'Find a template: meeting, checklist, excerpt…',
+  /* 纸色 / 字体 / 边框 */
+  '米白': 'Rice white', '牛皮': 'Kraft', '便签黄': 'Sticky yellow', '便签粉': 'Sticky pink', '便签蓝': 'Sticky blue',
+  '薄荷': 'Mint', '淡紫': 'Lilac', '格纹': 'Grid', '点阵': 'Dots', '横线': 'Ruled', '水彩': 'Watercolour',
+  '报纸': 'Newsprint', '透明': 'Clear', '图钉': 'Pushpin', '胶带': 'Tape', '夹子': 'Clip', '不固定': 'Unfixed',
+  '宋体': 'Serif', '黑体': 'Sans', '等宽': 'Mono', '楷体': 'Kaiti', '仿宋': 'Fangsong', '圆体': 'Rounded',
+  '隶书': 'Clerical', '打字机': 'Typewriter', '手写': 'Handwritten', '直角': 'Square', '圆角': 'Rounded', '撕边': 'Torn edge',
+  '平贴': 'Flat', '翘起': 'Curled', '无框': 'Borderless', '细线': 'Thin', '双线': 'Double', '虚线': 'Dashed',
+  '紧凑': 'Tight', '正常': 'Normal', '舒展': 'Loose',
+});
+
+/* ---- 第二十四批：board.js 贴纸板（下半：纸色 / 工具 / 印章 / 折角 / 时间锁 / 批注 / 复习 / 归档 / 导出） ---- */
+Object.assign(DICT_EN, {
+  '朱红': 'Vermilion', '墨黑': 'Ink black', '靛蓝': 'Indigo', '竹绿': 'Bamboo green', '白': 'White',
+  '另一块板子': 'Another board', '就是今天': 'Today', '距离': 'Left', '没挑日子': 'No date', '工期': 'Duration',
+  '一段': 'a span', '自动归类': 'Auto-file', '原件已不存在': 'Original no longer exists', '原件已删除': 'Original deleted',
+  '一块已经删掉的板子': 'A deleted board', '方': 'Square', '圆': 'Circle', '椭圆': 'Ellipse', '双框': 'Double frame',
+  '纯文本': 'Plain text', '还没有链接': 'No links yet', '挑个日子': 'Pick a day', '6 小时': '6 hours',
+  '一时冲动，睡一觉再说': 'Sleep on it', '明天再看还这么想吗': 'Still want it tomorrow?',
+  '放三天，还想改就改': 'Leave it 3 days — change it if you still want', '该复习了': 'Time to review',
+  '还没怎么动过': 'Barely touched', '已经很旧了': 'Quite old', '有细褶了': 'Fine creases', '边角起毛了': 'Fuzzy corners',
+  '还新': 'Still new', '注': 'Note', '支持': 'Supports', '反驳': 'Rebuts', '延伸': 'Extends', '例证': 'Example',
+  '这块板子已经有点大（超过 700 KB），GitHub 单文件上限约 1 MB，建议少放几张图': 'This board is getting big (over 700 KB); GitHub’s single-file limit is about 1 MB — consider fewer images',
+  '读取失败': 'Failed to read', '在纸上画，笔迹跟着纸走 · B': 'Draw on a card; strokes follow it · B',
+  '按住左键擦印章，擦不干净 · E': 'Hold the left button to erase stamps, leaves smudges · E',
+  '先选中一张纸，再盖 · 正反面都行': 'Select a card first, then stamp · either side',
+  '笔的颜色和粗细': 'Pen colour and width', '暂时藏起所有批注': 'Hide all annotations for now',
+  '待办 / 会议 / 摘录… 插进来就排好版': 'Tasks / meetings / excerpts… inserted already laid out',
+  '换板子的背景': 'Change board background', '拖动时吸到 20px 网格': 'Snap to 20px grid while dragging',
+  '网格 / 时间线 / 按颜色': 'Grid / timeline / by colour', '给纸编号，导出按这个先后': 'Number cards; exports follow this order',
+  '新贴的纸先落进去，拖出来算归位': 'New cards land here; dragging out places them',
+  '从板上挪开，还能放回来': 'Moves off the board; can be restored', '把这处的取景存下来': 'Save this view',
+  '存一份 / 回到某一版': 'Save a version / go back to one', '多久没动就自动收起来': 'Archive after this many idle days',
+  '含某个词的新纸，自动走进分组': 'New cards containing a word file into a group',
+  '在这块板子里找 / 替换 · ⌘F': 'Find / replace in this board · ⌘F', '每一步都能回到之前': 'Every step can be undone',
+  '把这段时间线放一遍': 'Play this timeline', '按创建时间排成一条河': 'A river ordered by creation time',
+  '和这张纸写得像的几张': 'Cards that read like this one', '和这张纸相连的都在这里': 'Everything linked to this card is here',
+  '语义缩放 / 磁吸 / 流光 / 纸纹': 'Semantic zoom / snap / glow / paper grain', '导出这张图': 'Export this image',
+  '导出 Markdown，按阅读顺序': 'Export Markdown in reading order', '一个只读的 HTML，别人直接打开': 'A read-only HTML others can open directly',
+  '打印或另存为 PDF': 'Print or save as PDF', '锁到': 'Lock until', '还剩': 'Left', '一张贴纸': 'A sticker',
+  '已重命名': 'Renamed', '看板：拖动卡片换分组': 'Kanban: drag cards to change group', '方格': 'Grid', '宣纸': 'Xuan paper',
+  '亚麻': 'Linen', '橡木': 'Oak', '雾绿': 'Mist green', '暮灰': 'Dusk grey', '月白': 'Moon white', '砂砾': 'Gravel',
+  '藕荷': 'Lotus pink', '竹青': 'Bamboo green', '石墨': 'Graphite', '素白': 'Plain white', '换背景': 'Change background',
+  '网格吸附': 'Snap to grid', '已吸到 20px 网格': 'Snapped to 20px grid', '网格吸附关掉了': 'Grid snap off',
+  '先点一张纸，再盖章': 'Click a card first, then stamp', '这张锁住了，先解锁': 'This card is locked — unlock first',
+  '批注都露出来了': 'Annotations shown', '批注暂时藏起来了': 'Annotations hidden for now', '关': 'Off', '半年': '6 months',
+  '自动归档关掉了': 'Auto-archive off', '先选一个天数': 'Pick a number of days first', '没有到年纪的纸': 'No cards old enough',
+  '至少两张纸才排得成时间轴': 'Need at least two cards for a timeline',
+  '时间轴视图：按创建时间排的河 · 点纸或 Esc 退出': 'Timeline view: a river by creation time · click a card or Esc to exit',
+  '语义缩放': 'Semantic zoom', '缩得很远时只留纸色和标题，放大才写字': 'Zoomed far out shows only paper colour and title; text appears when zoomed in',
+  '磁吸成行': 'Snap to rows', '拖到另一张纸旁边，"啪"地贴成一排': 'Drag beside another card and snap into a row',
+  '连线流光': 'Link glow', '线上有一颗光点在慢慢走': 'A light dot slowly travels along the line',
+  '纸张纹理': 'Paper grain', '纸面多一层很轻的纤维': 'A light layer of fibres on the paper', '板子的年轮': 'Board rings',
+  '越久没动的纸越泛黄，一眼看出哪几张凉着': 'Cards untouched longer yellow more — spot the neglected ones at a glance',
+  '影随日移': 'Sun-moving shadows', '纸影按当前时刻投：早上偏西、正午最短、傍晚偏东': 'Shadows follow the time of day: west in the morning, shortest at noon, east at dusk',
+  '提灯夜读': 'Lantern reading', '板子暗下来，只有灯圈里那张清楚；灯跟着指针走': 'The board dims; only the card in the lantern is clear, and the lantern follows the pointer',
+  '纸': 'Paper', '钟': 'Clock', '太长了，放不下': 'Too long to fit', '取消一项': 'Undo one', '完成一项': 'Complete one',
+  '加了一项': 'Added one', '删掉一个颜色': 'Remove a colour', '取这张照片的平均色': 'Pick this photo’s average colour',
+  '最多 12 个颜色': 'Up to 12 colours', '板上还没有别的纸': 'No other cards on the board', '贴一张目录': 'Pin an index card',
+  '目录卡贴好了：它会自己列出板上的每一张纸': 'Index card pinned: it lists every card on the board by itself',
+  '先选一张纸，再听它的回声': 'Select a card, then listen for echoes', '顺着回声连一张': 'Follow an echo to link one',
+  '连上了 · 两张说得上是同一件事': 'Linked · these two are about the same thing', '它指向': 'Points to', '有连线': 'Has links',
+  '指向它': 'Points here', '再隔一层': 'One more hop', '隔一层': 'One hop', '这块板子的关系网': 'This board’s link map',
+  '切换倒数 / 正数': 'Switch countdown / count up', '每年重复': 'Repeats yearly', '改了个日子': 'Changed the date',
+  '这一段': 'This segment', '拖条能整体挪；拖右端改结束。想改细一点就在这里填。': 'Drag the bar to move it; drag the right end to change the end. Fill in here for precision.',
+  '改一段工期': 'Edit a duration', '删掉一段工期': 'Delete a duration', '改结束': 'Change end', '挪一段工期': 'Move a duration',
+  '加一段工期': 'Add a duration', '锁住这张纸': 'Lock this card', '提前解锁了': 'Unlocked early',
+  '这张纸上还没写字': 'Nothing written on this card yet', '改这条旁批': 'Edit this side note',
+  '右边挂一条旁批': 'Hang a side note on the right', '像真纸页边上的那行小字，跟着正文某一行走': 'Like small print in a real margin, follows a line of the body',
+  '（空行）': '(empty line)', '改掉': 'Change it', '挂上': 'Hang it', '还没写东西': 'Nothing written yet',
+  '改旁批': 'Edit side note', '挂一条旁批': 'Hang a side note', '挂在右边了 · 点那条小注展开': 'Hung on the right · click the note to expand',
+  '拆掉旁批': 'Remove side note', '这条旁批拆掉了': 'Side note removed', '签上了': 'Signed', '擦掉落款': 'Erase signature',
+  '落款擦掉了': 'Signature erased', '写个落款': 'Write a signature',
+  '写一次，之后每张纸都能按上；写得随意一点更像手写': 'Write once and stamp it on any card; a loose hand looks more handwritten',
+  '还没写呢': 'Not written yet', '改折角里那句': 'Edit the line in the dog-ear', '折一角，藏一句话': 'Fold a corner to hide a line',
+  '把这一角折起来，那句话就压在下面了': 'Fold this corner and the line stays underneath', '折起来': 'Fold it',
+  '折角藏话': 'Dog-ear with a secret', '折好了 · 折过来那一角上写着，点它才看得见': 'Folded · the line is on the folded corner, click to see it',
+  '展开折角': 'Unfold', '展开成一张平纸了': 'Unfolded to a flat sheet', '时间锁': 'Time lock',
+  '锁住之后，到期之前改不了': 'Once locked, can’t edit until due', '复习了一次': 'Reviewed once', '取消复习': 'Cancel review',
+  '标记为要复习': 'Mark for review', '不再提醒复习': 'Stop reminding to review',
+  '挂上了：到期那天纸角会亮一下，点一下算复习': 'Set: the corner lights up on the due day; click it to count as reviewed',
+  '恢复重量': 'Restore weight', '压上镇纸': 'Put a paperweight', '压上镇纸：这张更稳、更压得住': 'Paperweight on: this card sits steadier',
+  '拿掉镇纸，轻了': 'Weight removed — lighter', '这张是空的，撕开也没内容': 'This card is empty — nothing inside to tear',
+  '撕成两半': 'Tear in half', '撕成两半 · 靠在一起会自己拼回去': 'Torn in half · bring them together to mend',
+  '拼回原样': 'Mend it back', '拼回原样了': 'Mended back together',
+  '还没有带语气的连线：右键一条线 →「这条线表示」': 'No toned lines yet: right-click a line → “This line means”',
+  '# 论证提纲': '# Argument outline', '提纲已复制到剪贴板': 'Outline copied to clipboard', '贴标签': 'Add tag',
+  '标签清空了': 'Tags cleared', '删掉归类规则': 'Delete filing rule',
+  '新贴的纸按关键词自己走进分组': 'New cards file into a group by keyword', '先写一个关键词': 'Write a keyword first',
+  '加归类规则': 'Add filing rule', '没找到': 'Not found', '先在上面写要找的字': 'Type what to find above first',
+  '新旧一样，没什么可换的': 'Nothing to replace — same text', '没有匹配的纸': 'No matching cards',
+  '这几张里没有要找的字': 'None of these cards contain it',
+  '这个浏览器分不出画布，可以改用「分享页」': 'This browser can’t render the canvas; try “Share page”', '一二三四五六日': 'Mon Tue Wed Thu Fri Sat Sun',
+  '导出失败': 'Export failed', '已导出 PNG': 'PNG exported', '导出失败：': 'Export failed: ', '微调位置': 'Fine-tune position',
+  '会保留一点手贴的歪斜': 'Keeps a touch of hand-placed tilt', '排好了': 'Arranged', '贴一张贴纸': 'Pin a sticker',
+  '落进收件箱了': 'Landed in the inbox', '贴纸已添加': 'Sticker added',
+});
+
+/* ---- 第二十五批：insights / relgraph / musicpicker / health / focus / markdown 等 ---- */
+Object.assign(DICT_EN, {
+  /* insights */
+  '上一周': 'Previous week', '下一周': 'Next week', '那一项': 'That item', '取消完成': 'Unmark done', '标记完成': 'Mark done',
+  '这天没有待办。想加一条？用下面的「加待办」。': 'No tasks for this day. Want one? Use “Add task” below.',
+  '还没有打卡项。': 'No habits yet.', '一封还没到期的信': 'A letter not yet due', '已可拆封': 'Ready to open',
+  '封存中 · 到期才能看': 'Sealed · visible when due', '还没有标签。': 'No tags yet.', '还没有标记过心情。': 'No moods recorded yet.',
+  '还没有记过地点。': 'No places recorded yet.', '还没有记过和谁。': 'No people recorded yet.', '多花': 'Spent more', '省下': 'Saved',
+  '给待办填一个「预计用时」，完成时记下实际用了多久，这里就会出现偏差。': 'Give a task an “estimated time” and log the actual duration when done to see the variance here.',
+  'Booklet · 装订成册': 'Booklet · bound edition', '这个月还没有日记。': 'No journal entries this month yet.',
+  '一月': 'January', '二月': 'February', '三月': 'March', '四月': 'April', '五月': 'May', '六月': 'June',
+  '七月': 'July', '八月': 'August', '九月': 'September', '十月': 'October', '冬月': 'November', '腊月': 'December',
+  '加密分享这一年': 'Encrypt and share this year', '口令至少 4 位': 'Passphrase must be at least 4 characters',
+  '来自 INKSiME': 'From INKSiME', '这一天没有留下字。': 'Nothing written on this day.',
+  '这周还没勾掉什么事。': 'Nothing ticked off this week yet.', '下周还是空的。': 'Next week is still empty.',
+  '已导出这一周': 'Week exported', '这个月没有留下字。': 'Nothing written this month.',
+  '已复制这一年的文字': 'This year’s text copied', '打开了打印面板，选「另存为 PDF」就是年鉴': 'Print panel opened — choose “Save as PDF” for the yearbook',
+  '已生成加密文件': 'Encrypted file created', '哪一天开启': 'Opening day', '拖到别的日子改期': 'Drag to another day to reschedule',
+  '至少 4 位': 'At least 4 characters', '· 休息日': ' · Rest day', '· 今天': ' · Today', '· 就是这周': ' · this week',
+  /* relgraph */
+  '开着': 'On', '没有符合筛选的相连记录。': 'No linked records match the filter.',
+  '打开后，把「彼此也有关系」的几张纸归成一伙，每伙一种颜色。': 'When on, cards related to each other are grouped, one colour per group.',
+  '这张网还太散，谁和谁都不同伙。多写点同一天、同标签的东西试试。': 'This net is too loose — no two cards are related. Try more entries on the same day or with the same tag.',
+  '算一遍（约一秒）': 'Calculate (about a second)', '没找到线索。给它加个标签，或者记上地点、日期。': 'No clues found. Add a tag, or record a place or date.',
+  '还没有标签。给笔记加两个标签，这里就长出来了。': 'No tags yet. Add two tags to a note and they grow here.',
+  '这两张纸在眼前没有连起来，试着调大连接上限': 'These two cards aren’t connected in view — try raising the link limit',
+  '复制失败，手动选一下吧': 'Copy failed — select it manually', '（已删除）': '(deleted)',
+  '还只有这一张。右键或双击任意卡片换中心，走过的每一步都会记在这里。': 'Only this one. Right-click or double-click any card to change the centre; every step is recorded here.',
+  '还没有书签。转到想看的一屏，点「存下这一屏」。': 'No bookmarks yet. Go to the view you want and click “Save this screen”.',
+  '暂时一条关系都没有。': 'No links at all for now.', '还没有关系。': 'No links yet.',
+  '低动效：惯性、连线生长都关掉了': 'Low motion: inertia and line growth are off',
+  '再点一张纸，看它俩是怎么连上的 · Esc 取消': 'Click another card to see how they connect · Esc cancels',
+  '再点一张纸，找它们之间的路': 'Click another card to find the path between them',
+  '再点一张纸，把它们连起来 · Esc 取消': 'Click another card to link them · Esc cancels',
+  '再点一张纸，把它们连起来': 'Click another card to link them', '至少留一类': 'Keep at least one kind', '已连上': 'Linked',
+  '本次先隐藏': 'Hide for now', '这条线先不画（刷新就回来）': 'Don’t draw this line (returns on reload)',
+  '先隐藏了，刷新会回来': 'Hidden for now; returns on reload', '以后都不连': 'Never link',
+  '记在本机，以后重算也不再出现': 'Saved on this device; won’t reappear after recalculation',
+  '以后都不连了（设置里可以恢复）': 'No longer linked (restore in settings)', '剪断这条手动连线': 'Cut this manual link',
+  '手动连线已剪断': 'Manual link cut', '四项各 25%': 'All four at 25%', '按关系分团：同团一种颜色': 'Group by relation: one colour per group',
+  '不再分团': 'Stop grouping', '已导出 SVG': 'SVG exported', '已导出 PNG': 'PNG exported', '导出失败了': 'Export failed',
+  '这张图导不出来，试试 SVG': 'Couldn’t export this image — try SVG', '导出这张图': 'Export this image', 'PNG 图片': 'PNG image',
+  '2 倍图，纸色底，适合贴进周报': '2× image on paper background, good for reports', 'SVG 矢量': 'SVG vector',
+  '可以再放大改字，透明度也留着': 'Scales up cleanly and text stays editable', 'A3 海报': 'A3 poster',
+  '带标题、图例和二维码，直接打印或存成 PDF': 'With title, legend and QR code; print or save as PDF',
+  '这张纸旁边还没有东西': 'Nothing near this card yet', '已生成一篇，正在打开': 'Created a note — opening',
+  '没有共同邻居。': 'No common neighbours.', '没有找到': 'Not found', '跟': 'With',
+  '预计算：换中心时骨架不动': 'Precomputed: skeleton stays when changing centre',
+  '实时：每次换中心重新算': 'Live: recalculated on every centre change', '平面模式下不需要复位': 'No reset needed in flat mode',
+  '视角复位': 'Reset view', '这里没有能走的下一步': 'No next step from here', '没有上一个中心了': 'No previous centre',
+  '连接上限': 'Link limit', '关掉惯性、连线生长与呼吸，只求快和稳': 'Turns off inertia, line growth and breathing for speed and stability',
+  '功能卡片（← → 翻卡）': 'Feature cards (← → to flip)', '上一张（Shift + 滚轮上）': 'Previous (Shift + wheel up)',
+  '下一张（滚轮下）': 'Next (wheel down)', '时间切片起点': 'Slice start', '时间切片终点': 'Slice end', '书签名字': 'Bookmark name',
+  '为什么？例如：同一个梦 / 同一趟旅行': 'Why? e.g. the same dream / the same trip',
+  '左边是现在的中心，右边挑一张来比': 'The current centre is on the left; pick a card on the right to compare', '常一起出现': 'Often appear together',
+  /* musicpicker / player / health / focus / markdown */
+  '雨、风、壁炉，现场生成': 'Rain, wind, fireplace — generated live', '公版曲目，按作曲家分': 'Public-domain pieces by composer',
+  '导入的 mp3 / 自己的录音': 'Imported mp3s / your recordings', '· 本机': ' · this device', '删掉这首？': 'Remove this track?',
+  'MIDI 会按谱子分左右手弹': 'MIDI is played with left and right hands from the score',
+  '文件只留在这台机器上': 'The file stays on this device only',
+  '环境音是现场生成的；钢琴按作曲家分，点进去再挑曲子。': 'Ambient is generated live; piano is grouped by composer — open one to pick a piece.',
+  '点一位作曲家 / 一个地点，再挑具体的曲子。': 'Pick a composer / place, then a piece.',
+  '只在这台机器上播放，不上传；本机曲目可以随时删。': 'Plays only on this device; never uploaded. Local tracks can be removed anytime.',
+  '打开背景声选择': 'Open ambient picker', '还没两条，画不出线': 'Not enough entries to draw a line',
+  '（这篇还没有标题）': '(No headings in this note)', '专注中': 'Focusing', '还不到一分钟，先不记了': 'Under a minute — not logging',
+  '先暂停这一轮，再换待办': 'Pause this round before switching tasks', '先暂停这一轮，再改时长': 'Pause this round before changing duration',
+  '长': 'Long', '当天': 'Same day', '你自己关的': 'You turned it off',
+});
+
+/* ---- 第二十六批：年度回顾 / 装订册 / 周 / 中文日期格式 ---- */
+Object.assign(DICT_EN, {
+  '年度回顾': 'Year in review', '印成年鉴': 'Print yearbook', '篇日记': 'journal entries',
+  '读完的书影': 'Books & films finished', '这一年想得最多的是': 'Your most frequent theme this year',
+  '日记字数': 'Journal characters', '待办完成': 'Tasks done', '这一年支出': 'Spent this year',
+  '装订': 'Bind', '打印 / 存为 PDF': 'Print / save as PDF',
+  '周一': 'Monday', '周二': 'Tuesday', '周三': 'Wednesday', '周四': 'Thursday', '周五': 'Friday',
+  '周六': 'Saturday', '周日': 'Sunday',
+});
+
+I18N_PATTERNS.unshift(
+  [/^这一年，你在 (\d+) 天里留下过字。$/, (m) => `You wrote on ${m[1]} days this year.`],
+  [/^共 (\d+) 篇日记、(\d+) 则笔记、(\d+) 件做完的事。$/, (m) => `${m[1]} journal entries, ${m[2]} notes, ${m[3]} finished tasks.`],
+  [/^(\d+) 篇 · (\d+) 件 · (¥[\d.,]+)$/, (m) => `${m[1]} entries · ${m[2]} done · ${m[3]}`],
+  [/^(\d{4}) · 私人记录馆$/, (m) => `${m[1]} · A private journal`],
+  [/^(\d+) 篇日记 · (\d{4}-\d{2}-\d{2}) 起$/, (m) => `${m[1]} journal entries · from ${m[2]}`],
+  [/^周([一二三四五六日]) ·$/, (m) => `${DICT_EN['周' + m[1]] || m[1]} ·`],
+  [/^心情 ([一二三四五])$/, (m) => `Mood ${{ '一': '1', '二': '2', '三': '3', '四': '4', '五': '5' }[m[1]]}`],
+  [/^(\d{4}) 年第 (\d+) 周( · 就是这周)?$/, (m) => `Week ${m[2]}, ${m[1]}${m[3] ? ' · this week' : ''}`],
+  [/^(\d{4})年(\d{1,2})月(\d{1,2})日$/, (m) => `${m[1]}/${Number(m[2])}/${Number(m[3])}`],
+  [/^(\d{1,2})月(\d{1,2})日 (\d{2}:\d{2})$/, (m) => `${Number(m[1])}/${Number(m[2])} ${m[3]}`],
+  [/^(\d{1,2})月(\d{1,2})日$/, (m) => `${Number(m[1])}/${Number(m[2])}`],
+  [/^每年 (\d{1,2}) 月 (\d{1,2}) 日$/, (m) => `Yearly on ${Number(m[1])}/${Number(m[2])}`],
+  [/^每月 (\d{1,2}) 日$/, (m) => `Monthly on day ${m[1]}`],
+  [/^(\d{4}) 年 (\d{1,2}) 月$/, (m) => `${m[1]}/${Number(m[2])}`],
+  [/^(\d{1,2}) 月 (\d{1,2}) 日$/, (m) => `${Number(m[1])}/${Number(m[2])}`],
+);
+
+/* ---- 第二十七批：剩余模块（周/统计/关系图/订阅/此刻/附件/分享/音乐/错误页） ---- */
+Object.assign(DICT_EN, {
+  '这个页面出了点问题': 'Something went wrong on this page', '本周': 'This week',
+  '慢慢来，都还没到': 'Slow down — none are due yet', '空的': 'Empty',
+  '把一条待办拖到另一天，截止日期就跟着改；点日期头上的数字看那天的全部记录。': 'Drag a task to another day and its due date follows; click the number on a date to see all records of that day.',
+  '这天还是空白，去写一句': 'This day is blank — write a line',
+  '点一下就能给这天打卡或取消，改完立即保存。': 'Click to check in or undo for this day; saved immediately.',
+  '给记录填上时间，就能看到自己一天里什么时候最常动笔。': 'Add times to records to see when in the day you write most.',
+  '预计': 'Est.', '实际': 'Actual', '估得准': 'Accurate', '最容易估错的': 'Most misjudged',
+  '导出的文件里只有密文。口令请通过另一个渠道发给对方。': 'The exported file contains only ciphertext. Send the passphrase through another channel.',
+  'INKSıME · 记录馆': 'INKSıME · Journal',
+  /* relgraph */
+  '还没有可以当中心的东西。': 'Nothing to centre on yet.', '先写一条笔记、待办或收藏，再回来看。': 'Write a note, task or shelf item first, then come back.',
+  '搭桥': 'Bridge', '孤岛': 'Island', '一条关系都没有': 'No links at all', '叶子': 'Leaf', '只连着一条': 'Only one link',
+  '枢纽': 'Hub', '连了 5 条以上': '5+ links', '再算一遍': 'Recalculate', '这几个最可能和它有关：': 'These are most likely related:',
+  '复制这段话': 'Copy this text', '改名': 'Rename', '连上': 'Link', '两种线': 'Two line kinds', '为什么连': 'Why linked',
+  '扫码打开这张图': 'Scan to open this map', '私人记录馆 · 关系图': 'A private journal · Graph',
+  'A3 横向 · 打印时选「横向、无边距」效果最好': 'A3 landscape · choose “landscape, no margins” when printing',
+  'A3 横向 · 打印或存成 PDF': 'A3 landscape · print or save as PDF', '存成 PDF': 'Save as PDF', '漫游中': 'Wandering',
+  '每 4 秒走一步 · 碰一下就停': 'One step every 4s · touch to stop', '停': 'Stop', '设为中心': 'Set as centre',
+  '写成笔记': 'Save as note', '从这里连线': 'Link from here', '从这里找路': 'Find a path from here',
+  '两张纸的交集': 'Overlap of two cards', '还没选。搜一张纸，看看它们有多少共同邻居。': 'Nothing picked. Search a card to see how many neighbours they share.',
+  '共同': 'Shared', '只在左边': 'Left only', '只在右边': 'Right only', '重合度': 'Overlap', '搜一张纸…': 'Search a card…',
+  /* ui / subscriptions */
+  '做完了，实际用了多久？': 'Done — how long did it take?', '不记时间': 'Skip timing', '用这个': 'Use this',
+  '每月平均': 'Monthly average', '有账单的月份': 'Months with bills',
+  '在账目里加一条「定期」，这里就会摊出未来 12 个月。': 'Add a “Recurring” entry in Ledger and the next 12 months appear here.',
+  '按现有的定期账单推算，不会写入任何账目。': 'Projected from current recurring bills; nothing is written to Ledger.',
+  '定期': 'Recurring', '还没有定期账单': 'No recurring bills yet', '年': 'Year',
+  /* music */
+  '巴赫': 'Bach', '贝多芬': 'Beethoven', '肖邦': 'Chopin', '李斯特': 'Liszt', '拉赫玛尼诺夫': 'Rachmaninoff',
+  '萨蒂': 'Satie', '德彪西': 'Debussy', '帕赫贝尔': 'Pachelbel', '舒伯特': 'Schubert', '莫扎特': 'Mozart',
+  '柴可夫斯基': 'Tchaikovsky', '德沃夏克': 'Dvořák',
+  'C 大调前奏曲 BWV 846': 'Prelude in C major, BWV 846', 'G 弦上的咏叹调': 'Air on the G String',
+  '致爱丽丝': 'Für Elise', '月光奏鸣曲': 'Moonlight Sonata', '夜曲': 'Nocturne', '圆舞曲 Op.64': 'Waltz Op.64',
+  '爱之梦': 'Liebestraum', '前奏曲 Op.3 No.2': 'Prelude Op.3 No.2', '爱之忧伤（克莱斯勒原作）': 'Liebesleid (after Kreisler)',
+  '吉诺佩蒂 No.1': 'Gymnopédie No.1', '月光': 'Clair de lune', '卡农': 'Canon', '小夜曲': 'Serenade',
+  '土耳其进行曲': 'Turkish March', '天鹅湖': 'Swan Lake', '幽默曲': 'Humoresque', '要音频或 MIDI 文件': 'Audio or MIDI files only',
+  '这个文件超过 30 MB，换小一点的吧': 'This file is over 30 MB — pick a smaller one', '里面没有音符': 'No notes inside',
+  '这个 MIDI 读不出来': 'Couldn’t read this MIDI', '加进背景声了': 'Added to ambient', '现场合成': 'Generated live',
+  '本地文件': 'Local file', '这个文件不在了': 'This file is gone',
+  '浏览器拦下了自动播放，再点一次': 'The browser blocked autoplay — click again', '这个 MIDI 里没有音符': 'No notes in this MIDI',
+  '这一类还是空的。': 'This category is still empty.', '这里还没有曲子。': 'No pieces here yet.',
+  /* moment */
+  '固定': 'Pin', '此刻是空的。': 'Now is empty.',
+  '插入引用': 'Insert citation', '显示为': 'Show as', '用默认': 'Use default', '插入': 'Insert',
+  '点击插入 · 右键固定': 'Click to insert · right-click to pin', '已固定': 'Pinned', '移出此刻': 'Remove from Now',
+  '文字': 'Text', '网页': 'Web', '网页摘录': 'Web clip',
+  '已经在「此刻」里了': 'Already in Now', '已放进「此刻」': 'Added to Now',
+  '已写入笔记': 'Saved to notes', '已加入待办': 'Added to tasks', '已复制': 'Copied',
+  '在笔记、日记、收藏或贴纸里选中一句话，右键「引用到此刻」。': 'Select a line in notes, journal, shelf or a sticker, right-click “Cite to Now”.',
+  '在笔记、日记、收藏、贴纸或网页上选中一句话，右键「引用到此刻」。': 'Select a line in notes, journal, shelf, a sticker, or a web page, right-click “Cite to Now”.',
+  '已固定，插入后还会留着': 'Pinned — stays after inserting', '已取消固定': 'Unpinned', '已引用': 'Cited',
+  /* attachments */
+  '合并重复': 'Merge duplicates', '清理未使用的附件': 'Clean unused attachments', '只看重复': 'Duplicates only', '另存': 'Save as',
+  '张图': 'images', '总占用': 'Total size', '重复浪费': 'Wasted by duplicates',
+  '在笔记里粘贴或拖一张图，这里就会出现它。': 'Paste or drag an image into a note and it shows up here.',
+  '，已经没有任何笔记或封面在用了。': ', no longer used by any note or cover.', '预计省下': 'Est. saved',
+  '无标题笔记': 'Untitled note', '笔记里内嵌的图，占了多大、有没有重复': 'Images embedded in notes: size and duplicates',
+  '没有重复的图。': 'No duplicate images.', '多处共用这一份': 'Shared in several places', '只用在一条里': 'Used once',
+  '已另存为文件': 'Saved as file', '删掉的笔记留下的，正文里已经没人引用': 'Left by deleted notes; no body references it',
+  '数不出来，稍后再试。': 'Couldn’t count — try again later.', '把重复的图合并成一份？': 'Merge duplicate images into one?',
+  '合并中…': 'Merging…', '合并失败': 'Merge failed',
+  /* share / sharelink */
+  '一条记录': 'A record', '这是一条加密的记录': 'This is an encrypted record',
+  '输入分享者给你的口令。文件本身已经加密，没有口令谁也读不出来。': 'Enter the passphrase from the sender. The file is already encrypted; without it nobody can read this.',
+  '端到端加密 · 不经过任何服务器': 'End-to-end encrypted · no server involved', '解开中…': 'Decrypting…',
+  '口令不对，或者文件被改过。': 'Wrong passphrase, or the file was modified.',
+  '这个浏览器不支持解压，换一个浏览器试试': 'This browser can’t decompress — try another browser',
+  '这个链接不完整': 'This link is incomplete', '口令不对，或者链接被截断了': 'Wrong passphrase, or the link was cut off',
+  '里面的内容读不出来': 'Couldn’t read the contents', '分享的板子': 'Shared board', '好了，继续': 'Got it, continue',
+});
+
+
+/* ==================== journalprompts.js ==================== */
+// journalprompts.js — 日记「每日一问」的两套提问（中文 397 条 / English 对应 397 条）。
+// 开放窗口：加问题往两张表各追加一条；别的语言可 registerPrompts('ja', [...]).
+// 当前语言取哪一张由 activePrompts() 决定，views.js 只调它。
+
+const JOURNAL_PROMPTS_ZH = [
+  "今天最好的一件事是什么？",
+  "今天有什么让你停顿了一下？",
+  "有什么话没来得及说？",
+  "今天你注意到的一个细节？",
+  "如果今天重来一次，你会改什么？",
+  "今天谁帮了你？",
+  "今天你避开了什么？",
+  "此刻窗外是什么声音？",
+  "今天吃到的最好吃的一口？",
+  "今天哪一刻你觉得时间变慢了？",
+  "今天有什么事和你预想的不一样？",
+  "今天你重复了几次同一个动作？",
+  "今天最想删掉的一句话？",
+  "今天有没有一件小事让你笑了？",
+  "今天你对自己说了什么？",
+  "今天走路时在想什么？",
+  "今天有什么味道让你想起别处？",
+  "今天你最想留住的一秒？",
+  "今天哪件事其实可以不做？",
+  "今天你等了多久？",
+  "今天有人认真听你说话吗？",
+  "今天你看见的天空是什么颜色？",
+  "今天你离屏幕最久的一次是多久？",
+  "今天有什么让你犹豫了三秒？",
+  "今天你把时间花在了哪里？",
+  "今天最吵的一刻？",
+  "今天最安静的一刻？",
+  "今天你摸到的最舒服的东西？",
+  "今天有没有什么让你想拍下来？",
+  "今天你少做了什么？",
+  "今天你多做了什么？",
+  "今天有什么是你第一次做？",
+  "今天有什么是你最后一次做？",
+  "今天你在哪件事上省了力？",
+  "今天你在哪件事上多花了力气？",
+  "今天有什么让你觉得“还好”？",
+  "今天有什么让你觉得“算了”？",
+  "今天你注意到了谁的疲惫？",
+  "今天你被什么打断过？",
+  "今天有哪句话你想再说一遍？",
+  "今天你穿的这身，为什么选它？",
+  "今天你想起谁却没有联系？",
+  "今天你收到的最短的一条消息？",
+  "今天你发出去最长的一段话？",
+  "今天有什么事你笑而不语？",
+  "今天有哪一刻你想逃？",
+  "今天你忍住了什么？",
+  "今天你放任了什么？",
+  "今天有谁的名字在你脑子里转？",
+  "今天你为自己做了什么事？",
+  "今天你为别人做了什么事？",
+  "今天你有没有说谎？为什么？",
+  "今天你最不想被谁知道的一件事？",
+  "今天你后悔的一个决定？",
+  "今天你觉得骄傲的一件小事？",
+  "今天你害怕的是什么？",
+  "今天你担心的那件事发生了吗？",
+  "今天你身上哪里最累？",
+  "今天你什么时候最放松？",
+  "今天你想起的一段旋律？",
+  "今天你脑海里的第一句话是什么？",
+  "今天有没有一瞬间觉得自己很陌生？",
+  "今天你想对十年前的自己说什么？",
+  "今天你想对十年后的自己说什么？",
+  "今天有什么事让你心软？",
+  "今天有什么事让你心硬？",
+  "今天你原谅了谁？",
+  "今天你想被原谅吗？",
+  "今天你嫉妒过谁？",
+  "今天你有没有装懂？",
+  "今天你有没有装忙？",
+  "今天你最真实的一刻？",
+  "今天你最假的一刻？",
+  "今天你为自己找的借口是什么？",
+  "今天你逃避的那件事，明天还逃吗？",
+  "今天有什么让你觉得不公平？",
+  "今天有什么让你觉得幸运？",
+  "今天你欠了谁一句谢谢？",
+  "今天你欠了谁一句对不起？",
+  "今天你有没有被误解？解释了吗？",
+  "今天谁让你觉得被看见？",
+  "今天你有没有主动开口？",
+  "今天你有没有忍住不开口？",
+  "今天你和谁的距离变了一点？",
+  "今天你想起一个很久没见的人？",
+  "今天你和谁聊得最久？",
+  "今天你有没有敷衍谁？",
+  "今天你有没有被谁的认真打动？",
+  "今天你送出去的东西是什么？",
+  "今天你收到的东西是什么？",
+  "今天你身边最亲近的人在忙什么？",
+  "今天你听谁说完了一整段话？",
+  "今天你有没有问一个真问题？",
+  "今天你有没有回答得太快？",
+  "今天你想起父母的一个动作？",
+  "今天你和谁一起吃了饭？",
+  "今天你有没有在人群里觉得孤单？",
+  "今天你有没有在独处时觉得安心？",
+  "今天谁的一个表情你记住了？",
+  "今天你有没有想抱一下谁？",
+  "今天你原谅自己了吗？",
+  "今天你有没有把话憋回去？",
+  "今天谁的话你反复想了两遍？",
+  "今天你有没有假装没看见？",
+  "今天最想感谢的陌生人？",
+  "今天你做的事情里，哪一件别人也能做？",
+  "今天你做的事情里，哪一件只有你能做？",
+  "今天你学的新的一个词？",
+  "今天你搞懂的一件事？",
+  "今天你放弃理解的一件事？",
+  "今天你写下了什么？",
+  "今天你读完的那一段？",
+  "今天你卡住了多久？",
+  "今天你用了什么办法绕过去？",
+  "今天你向谁请教了？",
+  "今天你教会了谁？",
+  "今天你的注意力被什么偷走了？",
+  "今天你做得最熟练的一件事？",
+  "今天你最想重做的一件事？",
+  "今天你拖延的那件事，卡在哪一步？",
+  "今天你收到了什么反馈？",
+  "今天你有没有假装同意？",
+  "今天你说服了谁，或者被谁说服？",
+  "今天你写下的第一句话和最后一句？",
+  "今天你桌面最乱的一角？",
+  "今天你关掉了几个通知？",
+  "今天你做的哪个决定是凭直觉？",
+  "今天你有没有把简单的事做复杂？",
+  "今天你省下的那一步，后来补回来了吗？",
+  "今天你想留下什么文件？",
+  "今天你想扔掉什么文件？",
+  "今天你有没有把别人的功劳说成自己的？",
+  "今天你有没有替别人说话？",
+  "今天你想争取但没有开口的机会？",
+  "今天你答应了几件事，完成了几件？",
+  "今天你有没有迟到？",
+  "今天你有没有提前？",
+  "今天你为一件事准备了多久？",
+  "今天你临时改了什么计划？",
+  "今天你开会时真正听进去的一句？",
+  "今天你写邮件时删掉的那句？",
+  "今天你想发但没有发出去的消息？",
+  "今天你按掉了几次闹钟？",
+  "今天你几点吃的第一口？",
+  "今天你走了多少步？",
+  "今天你晒到太阳了吗？",
+  "今天你喝水够吗？",
+  "今天你什么时候最困？",
+  "今天你身上哪里在痛？",
+  "今天你有没有好好呼吸一次？",
+  "今天你吃得最急的一餐？",
+  "今天你吃得最慢的一餐？",
+  "今天有什么味道你想再闻一次？",
+  "今天你听到的最好听的声音？",
+  "今天你摸到的最粗糙的表面？",
+  "今天你闻到的雨或土的味道？",
+  "今天你眼睛最舒服的一刻？",
+  "今天你有没有冷到或热到？",
+  "今天你睡前最后一个动作？",
+  "今天你醒来第一件想的事？",
+  "今天你做的梦还记得片段吗？",
+  "今天你身体的哪一部分在提醒你？",
+  "今天你有没有走路时不看手机？",
+  "今天你有没有好好伸一个懒腰？",
+  "今天你穿的鞋走了多远？",
+  "今天你什么时候心跳变快？",
+  "今天你想吃但没吃的东西？",
+  "今天你有没有饿过头？",
+  "今天你有没有吃太饱？",
+  "今天你花了多少钱，最值的一笔？",
+  "今天你买的最没用的东西？",
+  "今天你省下的一笔钱打算做什么？",
+  "今天你退掉或取消的东西？",
+  "今天你有没有算错一笔账？",
+  "今天你看到的价格让你惊讶？",
+  "今天你有什么想买但决定再等等？",
+  "今天你扔掉了什么？",
+  "今天你修好了什么？",
+  "今天你借出了什么？",
+  "今天你还回了什么？",
+  "今天你收到的一笔意外之钱？",
+  "今天你为谁花了钱？",
+  "今天你有没有为省时间而花钱？",
+  "今天你重复使用的旧物？",
+  "今天你最舍不得扔的东西？",
+  "今天你添置的一件小东西？",
+  "今天你家里的哪个角落被整理了？",
+  "今天你清了几个未读？",
+  "今天你手机电量最低到多少？",
+  "今天你花在通勤上的时间？",
+  "今天你有没有走一条新路？",
+  "今天你路过的第一个人是谁？",
+  "今天你在哪一站下车？",
+  "今天你看到的一辆车、一只鸟、一棵树？",
+  "今天你经过的那家店还开着吗？",
+  "今天你有没有抬头看楼顶？",
+  "今天你听见的远处的施工声？",
+  "今天你走神走到了哪里？",
+  "今天你想起的一个人名？",
+  "今天你突然哼起的一首歌？",
+  "今天你在哪一刻意识到时间过去了？",
+  "今天你发现的一个旧习惯？",
+  "今天你改掉的一个小毛病？",
+  "今天你说“下次”的那件事？",
+  "今天你数了几次日子？",
+  "今天你翻到哪一年的照片？",
+  "今天你想起哪一年的夏天？",
+  "今天你有没有觉得某句话很耳熟？",
+  "今天你在哪个瞬间觉得熟悉？",
+  "今天你忘了什么？",
+  "今天你记错了什么？",
+  "今天你有没有重复讲同一个故事？",
+  "今天你第一次注意到的一个变化？",
+  "今天你觉得五年前不可能的事？",
+  "今天你想保存的一个画面？",
+  "今天你想重看的一部片？",
+  "今天你想重读的一本书？",
+  "今天你翻到的一句旧笔记？",
+  "今天你想给未来的自己留一句话？",
+  "今天你有没有删掉一段文字？",
+  "今天你写下的字里，哪个最好看？",
+  "今天你有没有在一句话前犹豫？",
+  "今天你有没有为一段音乐停下来？",
+  "今天你听的那首歌，哪一句戳中你？",
+  "今天你看到的第一个人脸表情？",
+  "今天你注意到谁在偷偷打哈欠？",
+  "今天你有没有对陌生人笑？",
+  "今天你有没有被人让路？",
+  "今天你帮了一个忙，对方知道吗？",
+  "今天你有没有拒绝一个请求？",
+  "今天你被拒绝了吗？",
+  "今天你有没有为了合群做什么？",
+  "今天你有没有为了自己不合群？",
+  "今天你说“不”的时候，声音稳吗？",
+  "今天你有没有改变主意？",
+  "今天你有没有坚持一个很小的原则？",
+  "今天你有没有做一件没人看见的好事？",
+  "今天你有没有做一件没人知道的小坏事？",
+  "今天你最想被夸的那件事？",
+  "今天你给自己的评分是几分？",
+  "今天你有没有对一个人改观？",
+  "今天你有没有对自己改观？",
+  "今天你想成为的那种人，今天像吗？",
+  "今天你离你想要的远了一点还是近了一点？",
+  "今天你做了什么让明天轻松一点？",
+  "今天你做了什么让明天麻烦一点？",
+  "今天你欠下的那件事，什么时候还？",
+  "今天你放下的那件事，真的放下了吗？",
+  "今天你有没有因为一句话改变计划？",
+  "今天你相信的一件事，今天还信吗？",
+  "今天你有没有为一件小事较真？",
+  "今天你有没有放过一个错误？",
+  "今天你更想被理解还是被喜欢？",
+  "今天你有没有把自己放在最后？",
+  "今天你有没有把自己放在第一位？",
+  "今天你的一句真心话是什么？",
+  "今天你最不想承认的一件事？",
+  "今天你最想大声说的一句话？",
+  "今天你有没有对谁心存感激却没说？",
+  "今天你有没有想起一个承诺？",
+  "今天你兑现了什么？",
+  "今天你推迟了什么？",
+  "今天你有没有想过放弃？为什么没放弃？",
+  "今天你有没有想过开始？开始了吗？",
+  "今天你为自己的哪一步感到踏实？",
+  "今天你为哪一步感到心虚？",
+  "今天你有没有把难的事拆小？",
+  "今天你有没有把小事拖大？",
+  "今天你最有耐心的一刻？",
+  "今天你最没耐心的一刻？",
+  "今天你等的那件事有结果了吗？",
+  "今天你收到的最意外的一句话？",
+  "今天你有没有改变一个看法？",
+  "今天你被什么说服了？",
+  "今天你有没有用什么说服别人？",
+  "今天你做的哪件事，一年后还记得？",
+  "今天你想删掉今天哪一段？",
+  "今天你想给今天起个什么标题？",
+  "今天如果只用三个词，是哪三个？",
+  "今天你最想留住的声音？",
+  "今天你最想再吃一次的东西？",
+  "今天你最想再见一面的人？",
+  "今天你最想回到的一小时？",
+  "今天你最想快进的一小时？",
+  "今天你的身体想告诉你什么？",
+  "今天你的直觉对了吗？",
+  "今天你有没有听劝？",
+  "今天你有没有后悔没听劝？",
+  "今天你手机里最常打开的是哪个应用？",
+  "今天你有没有一次专注超过半小时？",
+  "今天你被什么逗乐了？",
+  "今天你被什么惹恼了？",
+  "今天你有没有生气？值吗？",
+  "今天你有没有道歉？",
+  "今天你有没有被道歉？",
+  "今天你听到的最温柔的一句话？",
+  "今天你说出的最冷的一句话？",
+  "今天你有没有在事后想起更好的回答？",
+  "今天你有没有在当场说出想说的话？",
+  "今天你记住的一个数字？",
+  "今天你重复听到的一个词？",
+  "今天你写下的字比昨天多吗？",
+  "今天你说话比昨天多吗？",
+  "今天你有没有一个人吃饭？",
+  "今天你有没有和人一起走路？",
+  "今天你有没有给别人留一句空话？",
+  "今天你有没有给自己留十分钟？",
+  "今天你有没有在晚上后悔早上？",
+  "今天你有没有在早上期待晚上？",
+  "今天你想改掉的一个时间安排？",
+  "今天你守时了吗？",
+  "今天你有什么事提前完成了？",
+  "今天你有没有把一件事往后推？",
+  "今天你手机上拍的最后一张照片？",
+  "今天你删掉的最后一张照片？",
+  "今天你翻到的第一个聊天窗口？",
+  "今天你打了几个电话？",
+  "今天你有没有听语音消息？",
+  "今天你收到的最后一个通知是什么？",
+  "今天你有没有关掉手机一会儿？",
+  "今天你在哪个应用里花了最多时间？",
+  "今天你搜索了什么？",
+  "今天你输入了又删掉的字？",
+  "今天你复制粘贴了什么？",
+  "今天你打开了几个标签页？",
+  "今天你有没有把一件事写下来才记住？",
+  "今天你有没有想起一件早就该做的事？",
+  "今天你有没有做完一件拖了很久的事？",
+  "今天你有什么事只差最后一步？",
+  "今天你有没有把“差不多”当成“完成”？",
+  "今天你有没有重做一遍？",
+  "今天你留了什么给别人收尾？",
+  "今天你有没有把话说清楚？",
+  "今天你有没有听懂言外之意？",
+  "今天你有没有故意含糊？",
+  "今天你有没有被一句客套话困住？",
+  "今天你有没有对规则提出疑问？",
+  "今天你有没有遵守一条你不认同的规则？",
+  "今天你见过的最认真的人是谁？",
+  "今天你见过的最松弛的人是谁？",
+  "今天你羡慕谁的什么？",
+  "今天你不羡慕谁了？",
+  "今天你有没有发现自己在模仿谁？",
+  "今天你有没有做回自己？",
+  "今天你穿的衣服让你自在吗？",
+  "今天你待的房间让你舒服吗？",
+  "今天你想换掉的一件家具？",
+  "今天你想在墙上挂什么？",
+  "今天你想把哪个角落擦干净？",
+  "今天你闻到的家里的味道？",
+  "今天你出门前最后看了一眼什么？",
+  "今天你回家时第一件事做什么？",
+  "今天你路过镜子时看了自己几秒？",
+  "今天你对自己说的一句好话？",
+  "今天你对自己说的一句狠话？",
+  "今天你想给谁发一条很久没发的消息？",
+  "今天你翻到谁的旧照片？",
+  "今天你听谁提起一个旧名字？",
+  "今天你有没有回到一个老地方？",
+  "今天你有没有避开一个老地方？",
+  "今天你走过的路和昨天有什么不同？",
+  "今天你看到的最旧的东西？",
+  "今天你看到的最新的东西？",
+  "今天你有没有觉得这个城市变了一点？",
+  "今天你听见的方言？",
+  "今天你对谁说了“你好”？",
+  "今天你对谁说了“再见”？",
+  "今天你说的最多的一个词？",
+  "今天你最想收回的一句话？",
+  "今天你最想重复的一句话？",
+  "今天你有没有笑得很大声？",
+  "今天你有没有差点哭出来？",
+  "今天你有没有哭？",
+  "今天你有没有忍住眼泪？",
+  "今天你有没有被一件小事击中？",
+  "今天你有没有觉得被理解了？",
+  "今天你有没有觉得无话可说？",
+  "今天你有没有想一个人待着？",
+  "今天你有没有想找个人说话？",
+  "今天你有没有给情绪一个名字？",
+  "今天你的心情用天气来比喻是什么？",
+  "今天有没有一件事让你改变心情？",
+  "今天你有没有一整天都在同一种情绪里？",
+  "今天你有没有情绪上来又下去？",
+  "今天你有没有发现自己在紧绷？",
+  "今天你什么时候松下来了？",
+  "今天你有没有为一件事紧张？",
+  "今天你有没有为一件事释怀？",
+  "今天你脑子里最吵的那个声音在说什么？",
+  "今天你最想关掉的一个念头？",
+  "今天你最想留下的一个念头？",
+  "今天你有没有对着空气叹气？",
+  "今天你有没有觉得今天很长？",
+  "今天你有没有觉得今天很短？",
+  "今天你有没有在夜里特别清醒？",
+  "今天你睡前想放下的那件事是什么？",
+  "今天你想对明天的自己说什么？",
+];
+
+const JOURNAL_PROMPTS_EN = [
+  "What was the best thing about today?",
+  "What made you pause today?",
+  "What was left unsaid?",
+  "One detail you noticed today?",
+  "If today happened again, what would you change?",
+  "Who helped you today?",
+  "What did you avoid today?",
+  "What sound is outside the window right now?",
+  "What was the best bite you had today?",
+  "When did time seem to slow down today?",
+  "What turned out different from what you expected today?",
+  "How many times did you repeat the same motion today?",
+  "Which sentence would you most like to delete today?",
+  "Did a small thing make you smile today?",
+  "What did you tell yourself today?",
+  "What were you thinking while walking today?",
+  "What smell took you somewhere else today?",
+  "Which second of today would you most like to keep?",
+  "What did you do today that you could have skipped?",
+  "How long did you wait today?",
+  "Did anyone really listen to you today?",
+  "What color was the sky you saw today?",
+  "How long was your longest stretch away from screens today?",
+  "What made you hesitate for three seconds today?",
+  "Where did your time go today?",
+  "The noisiest moment today?",
+  "The quietest moment today?",
+  "The most comfortable thing you touched today?",
+  "Anything today you wanted to photograph?",
+  "What did you do less of today?",
+  "What did you do more of today?",
+  "What did you do for the first time today?",
+  "What did you do for the last time today?",
+  "Where did you save effort today?",
+  "Where did you spend extra effort today?",
+  "What made you think “it’s fine” today?",
+  "What made you think “never mind” today?",
+  "Whose tiredness did you notice today?",
+  "What interrupted you today?",
+  "Which sentence would you like to say again today?",
+  "Why did you pick the outfit you wore today?",
+  "Who crossed your mind today without a message?",
+  "What was the shortest message you received today?",
+  "What was the longest message you sent today?",
+  "What made you smile without saying anything today?",
+  "When did you want to run away today?",
+  "What did you hold back today?",
+  "What did you let slide today?",
+  "Whose name kept circling in your head today?",
+  "What did you do for yourself today?",
+  "What did you do for someone else today?",
+  "Did you lie today? Why?",
+  "What happened today you least want anyone to know?",
+  "One decision you regret today?",
+  "One small thing you felt proud of today?",
+  "What were you afraid of today?",
+  "Did the thing you worried about happen today?",
+  "Where did your body feel most tired today?",
+  "When were you most relaxed today?",
+  "A melody that came to mind today?",
+  "What was the first sentence in your head today?",
+  "Did you feel like a stranger to yourself for a moment today?",
+  "What would you say to yourself ten years ago today?",
+  "What would you say to yourself ten years from now today?",
+  "What softened you today?",
+  "What hardened you today?",
+  "Who did you forgive today?",
+  "Do you want to be forgiven today?",
+  "Who did you envy today?",
+  "Did you pretend to understand today?",
+  "Did you pretend to be busy today?",
+  "Your most genuine moment today?",
+  "Your most fake moment today?",
+  "What excuse did you make for yourself today?",
+  "The thing you avoided today — will you avoid it tomorrow too?",
+  "What felt unfair today?",
+  "What felt lucky today?",
+  "Who did you owe a thank you today?",
+  "Who did you owe an apology today?",
+  "Were you misunderstood today? Did you explain?",
+  "Who made you feel seen today?",
+  "Did you speak up first today?",
+  "Did you hold back from speaking today?",
+  "With whom did the distance shift a little today?",
+  "Did someone you haven’t seen in a while cross your mind today?",
+  "Who did you talk with the longest today?",
+  "Did you brush anyone off today?",
+  "Whose seriousness moved you today?",
+  "What did you give away today?",
+  "What did you receive today?",
+  "What were the closest people around you busy with today?",
+  "Who did you listen to all the way through today?",
+  "Did you ask a real question today?",
+  "Did you answer too fast today?",
+  "Remember a gesture of your parents today?",
+  "Who did you eat with today?",
+  "Did you feel lonely in a crowd today?",
+  "Did you feel safe alone today?",
+  "Whose expression stuck with you today?",
+  "Did you want to hug anyone today?",
+  "Did you forgive yourself today?",
+  "Did you swallow words today?",
+  "Whose words did you replay twice today?",
+  "Did you pretend not to see today?",
+  "The stranger you most want to thank today?",
+  "What you did today that anyone could do?",
+  "What you did today that only you could do?",
+  "A new word you learned today?",
+  "One thing you figured out today?",
+  "One thing you gave up understanding today?",
+  "What did you write down today?",
+  "The passage you finished reading today?",
+  "How long were you stuck today?",
+  "What workaround got you past it today?",
+  "Who did you ask for help today?",
+  "Who did you teach today?",
+  "What stole your attention today?",
+  "The thing you did most skillfully today?",
+  "One thing you’d most like to redo today?",
+  "The thing you put off today — which step stopped you?",
+  "What feedback did you get today?",
+  "Did you pretend to agree today?",
+  "Who did you convince, or who convinced you today?",
+  "The first and last sentence you wrote today?",
+  "The messiest corner of your desk today?",
+  "How many notifications did you turn off today?",
+  "Which decision today was pure intuition?",
+  "Did you make something simple complicated today?",
+  "The shortcut you took today — did you pay for it later?",
+  "What file do you want to keep today?",
+  "What file do you want to delete today?",
+  "Did you take credit for someone else’s work today?",
+  "Did you speak up for someone today?",
+  "A chance you wanted but didn’t ask for today?",
+  "How many things did you promise today, and how many did you finish?",
+  "Were you late today?",
+  "Were you early today?",
+  "How long did you prepare for one thing today?",
+  "What plan did you change at the last minute today?",
+  "One sentence you truly heard in a meeting today?",
+  "The sentence you deleted from an email today?",
+  "A message you wanted to send but didn’t today?",
+  "How many times did you hit snooze today?",
+  "What time did you take your first bite today?",
+  "How many steps did you walk today?",
+  "Did you get any sun today?",
+  "Did you drink enough water today?",
+  "When were you sleepiest today?",
+  "Where did it hurt today?",
+  "Did you take one good breath today?",
+  "Your fastest meal today?",
+  "Your slowest meal today?",
+  "A smell you’d like to smell again today?",
+  "The best sound you heard today?",
+  "The roughest surface you touched today?",
+  "Did you smell rain or earth today?",
+  "When did your eyes feel best today?",
+  "Were you too cold or too hot today?",
+  "Your last action before sleep today?",
+  "The first thing you thought of when you woke today?",
+  "Do you still remember a piece of a dream today?",
+  "Which part of your body is sending a reminder today?",
+  "Did you walk without looking at your phone today?",
+  "Did you stretch properly today?",
+  "How far did the shoes you wore walk today?",
+  "When did your heart beat faster today?",
+  "Something you wanted to eat but didn’t today?",
+  "Did you get too hungry today?",
+  "Did you eat too much today?",
+  "How much did you spend today — the best value?",
+  "The most useless thing you bought today?",
+  "What do you plan to do with money you saved today?",
+  "What did you return or cancel today?",
+  "Did you get a sum wrong today?",
+  "A price that surprised you today?",
+  "Something you wanted to buy but decided to wait on?",
+  "What did you throw away today?",
+  "What did you fix today?",
+  "What did you lend today?",
+  "What did you give back today?",
+  "Unexpected money you received today?",
+  "Who did you spend money on today?",
+  "Did you pay to save time today?",
+  "An old thing you reused today?",
+  "The thing you’d least want to throw away today?",
+  "A small thing you brought home today?",
+  "Which corner of your home got tidied today?",
+  "How many unread items did you clear today?",
+  "How low did your phone battery get today?",
+  "How much time did you spend commuting today?",
+  "Did you take a new route today?",
+  "Who was the first person you passed today?",
+  "Which stop did you get off at today?",
+  "A car, a bird, or a tree you saw today?",
+  "Is the shop you passed still open?",
+  "Did you look up at a rooftop today?",
+  "Distant construction you heard today?",
+  "Where did your mind wander today?",
+  "A name that came back to you today?",
+  "A song you suddenly hummed today?",
+  "When did you realize time had passed today?",
+  "An old habit you noticed today?",
+  "A small flaw you fixed today?",
+  "The thing you said “next time” to today?",
+  "How many times did you count the days today?",
+  "Which year’s photo did you come across today?",
+  "Which summer came back to you today?",
+  "Did some sentence sound familiar today?",
+  "In which moment did something feel familiar today?",
+  "What did you forget today?",
+  "What did you misremember today?",
+  "Did you tell the same story twice today?",
+  "A change you noticed for the first time today?",
+  "Something you thought impossible five years ago?",
+  "An image you wanted to save today?",
+  "A film you’d like to rewatch?",
+  "A book you’d like to reread?",
+  "An old note you came across today?",
+  "A sentence you’d leave for your future self?",
+  "Did you delete a passage today?",
+  "Among what you wrote today, which looks best?",
+  "Did you hesitate before a sentence today?",
+  "Did you stop for a piece of music today?",
+  "In the song you listened to, which line hit you?",
+  "The first face you saw today?",
+  "Who did you catch yawning secretly today?",
+  "Did you smile at a stranger today?",
+  "Did someone make way for you today?",
+  "You helped someone today — did they know?",
+  "Did you turn down a request today?",
+  "Were you turned down today?",
+  "Did you do something just to fit in today?",
+  "Did you stand apart for yourself today?",
+  "When you said no today, was your voice steady?",
+  "Did you change your mind today?",
+  "Did you hold to one tiny principle today?",
+  "Did you do a good thing no one saw today?",
+  "Did you do a tiny bad thing no one knows about today?",
+  "The thing you most wanted praise for today?",
+  "What score would you give yourself today?",
+  "Did your view of someone change today?",
+  "Did your view of yourself change today?",
+  "The person you want to become — did you resemble them today?",
+  "Are you a bit closer or further from what you want today?",
+  "What did you do to make tomorrow easier?",
+  "What did you do to make tomorrow harder?",
+  "The thing you owe — when will you pay it back?",
+  "The thing you let go today — did you really let go?",
+  "Did one sentence change your plan today?",
+  "Something you believed — do you still believe it today?",
+  "Did you get hung up on a small thing today?",
+  "Did you let a mistake slide today?",
+  "Would you rather be understood or liked today?",
+  "Did you put yourself last today?",
+  "Did you put yourself first today?",
+  "One honest sentence from you today?",
+  "The thing you least want to admit today?",
+  "One sentence you want to shout today?",
+  "Did you feel grateful to someone and not say it?",
+  "Did a promise come back to you today?",
+  "What did you keep today?",
+  "What did you postpone today?",
+  "Did you think about giving up? Why didn’t you?",
+  "Did you think about starting? Did you start?",
+  "Which step felt solid today?",
+  "Which step felt shaky today?",
+  "Did you break a hard thing into small pieces today?",
+  "Did you let a small thing grow today?",
+  "Your most patient moment today?",
+  "Your least patient moment today?",
+  "Did the thing you were waiting for come through today?",
+  "The most unexpected thing you heard today?",
+  "Did you change a view today?",
+  "What persuaded you today?",
+  "Did you persuade anyone with something today?",
+  "Which thing you did today will you remember in a year?",
+  "Which part of today would you cut?",
+  "What title would you give today?",
+  "If today were three words, which three?",
+  "The sound you most want to keep today?",
+  "Something you want to eat again?",
+  "Someone you want to see again?",
+  "One hour of today you’d most like to return to?",
+  "One hour of today you’d most like to skip?",
+  "What is your body trying to tell you today?",
+  "Was your intuition right today?",
+  "Did you take advice today?",
+  "Did you regret not taking advice today?",
+  "Which app did you open most on your phone today?",
+  "Did you focus for more than half an hour at once today?",
+  "What made you laugh today?",
+  "What annoyed you today?",
+  "Were you angry today? Was it worth it?",
+  "Did you apologise today?",
+  "Did someone apologise to you today?",
+  "The gentlest sentence you heard today?",
+  "The coldest sentence you said today?",
+  "Did you think of a better reply afterwards?",
+  "Did you say what you meant on the spot?",
+  "A number you remembered today?",
+  "A word you heard again and again today?",
+  "Did you write more than yesterday?",
+  "Did you talk more than yesterday?",
+  "Did you eat alone today?",
+  "Did you walk with someone today?",
+  "Did you leave empty words for someone today?",
+  "Did you save ten minutes for yourself today?",
+  "Did you regret the morning at night today?",
+  "Did you look forward to the evening this morning?",
+  "A schedule you want to change?",
+  "Were you on time today?",
+  "Something you finished early today?",
+  "Did you push something back today?",
+  "The last photo you took on your phone today?",
+  "The last photo you deleted today?",
+  "The first chat you opened today?",
+  "How many calls did you make today?",
+  "Did you listen to a voice message today?",
+  "The last notification you got today?",
+  "Did you put your phone away for a while today?",
+  "Which app took most of your time today?",
+  "What did you search for today?",
+  "Words you typed and deleted today?",
+  "What did you copy and paste today?",
+  "How many tabs did you open today?",
+  "Did you have to write something down to remember it today?",
+  "Did something long overdue come to mind today?",
+  "Did you finish something long delayed today?",
+  "What was one step from done today?",
+  "Did you treat “good enough” as “done” today?",
+  "Did you do it over again today?",
+  "What did you leave for someone else to finish today?",
+  "Did you say it clearly today?",
+  "Did you read between the lines today?",
+  "Were you deliberately vague today?",
+  "Did a polite formality trap you today?",
+  "Did you question a rule today?",
+  "Did you follow a rule you disagree with today?",
+  "The most earnest person you saw today?",
+  "The most relaxed person you saw today?",
+  "Whose what did you envy today?",
+  "Whose what did you stop envying today?",
+  "Did you notice yourself imitating someone today?",
+  "Were you yourself today?",
+  "Did your clothes feel comfortable today?",
+  "Did your room feel comfortable today?",
+  "A piece of furniture you’d like to replace?",
+  "What would you hang on the wall?",
+  "Which corner would you like to wipe clean?",
+  "The smell of home today?",
+  "What did you look at last before leaving today?",
+  "First thing you did when you got home today?",
+  "How many seconds did you look at yourself in a mirror today?",
+  "A kind thing you told yourself today?",
+  "A harsh thing you told yourself today?",
+  "Who would you message after a long silence?",
+  "Whose old photo did you come across today?",
+  "Who mentioned an old name today?",
+  "Did you return to an old place today?",
+  "Did you avoid an old place today?",
+  "How was today’s route different from yesterday’s?",
+  "The oldest thing you saw today?",
+  "The newest thing you saw today?",
+  "Did the city feel a little different today?",
+  "A dialect you heard today?",
+  "Who did you say hello to today?",
+  "Who did you say goodbye to today?",
+  "The word you said most today?",
+  "The sentence you most want to take back?",
+  "The sentence you most want to repeat?",
+  "Did you laugh out loud today?",
+  "Did you almost cry today?",
+  "Did you cry today?",
+  "Did you hold back tears today?",
+  "Did a small thing hit you today?",
+  "Did you feel understood today?",
+  "Did you feel you had nothing to say today?",
+  "Did you want to be alone today?",
+  "Did you want someone to talk to today?",
+  "Did you give your feeling a name today?",
+  "If your mood were weather, what would it be?",
+  "Did something change your mood today?",
+  "Were you in one mood all day?",
+  "Did a feeling rise and fall today?",
+  "Did you notice you were tense today?",
+  "When did you loosen up today?",
+  "Did something make you nervous today?",
+  "Did something bring you peace today?",
+  "What is the loudest voice in your head saying today?",
+  "A thought you most want to turn off?",
+  "A thought you most want to keep?",
+  "Did you sigh at the air today?",
+  "Did today feel long?",
+  "Did today feel short?",
+  "Were you especially awake at night today?",
+  "What do you want to put down before sleep?",
+  "What would you say to tomorrow’s self?",
+];
+
+const EXTRA = {};
+
+/** 开放窗口：注册别的语言（或覆盖已有语言）。 */
+function registerPrompts(lang, list) {
+  if (lang && Array.isArray(list) && list.length) EXTRA[lang] = list;
+}
+
+function activePrompts() {
+  const l = getLang();
+  if (EXTRA[l]) return EXTRA[l];
+  return l === 'en' ? JOURNAL_PROMPTS_EN : JOURNAL_PROMPTS_ZH;
 }
 
 
@@ -9612,7 +12019,7 @@ function renderInline(src, ctx, depth = 0) {
 
     // 引用 token（应用自己的语法）
     if (ch === '@' && s[i + 1] === '[') {
-      const tok = /^@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)\s@]+)(?:@(\d{10,}))?\)/.exec(s.slice(i));
+      const tok = /^@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)\s@]+)(?:@(\d{10,}))?\)/.exec(s.slice(i));
       if (tok) {
         flush();
         if (tok[1]) out += blockQuoteHtml(tok[3], tok[4], tok[2], tok[5]);
@@ -10004,7 +12411,7 @@ function renderBlocks(lines, ctx) {
 
     if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { flushP(); out.push('<hr/>'); i++; continue; }
 
-    const bq = /^\s*@!\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\s]+)(?:@(\d{10,}))?\)\s*$/.exec(line);
+    const bq = /^\s*@!\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\s]+)(?:@(\d{10,}))?\)\s*$/.exec(line);
     if (bq) { flushP(); out.push(blockQuoteHtml(bq[2], bq[3], bq[1], bq[4])); i++; continue; }
 
     // 段落：一行接一行，直到空行或另一个块的开始
@@ -10055,7 +12462,7 @@ function md(src) {
 function plainInline(src) {
   return String(src || '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/@!?\[([^\]\n]{0,160})\]\((?:note|journal|shelf|sticker):[^)]*\)/g, '$1')
+    .replace(/@!?\[([^\]\n]{0,160})\]\((?:note|journal|shelf|sticker|web|text):[^)]*\)/g, '$1')
     .replace(/\[\^[^\]]+\]/g, '')
     .replace(/\[\[([^\]]+)\]\]/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -16309,12 +18716,12 @@ function pvHue(s) {
 
 /* ============================== 悬停卡片 ============================== */
 
-function tipHtml(info, chipText, at) {
+function tipHtml(info, chipText, at, labelOverride) {
   if (!info) {
     return `<div class="mt-h"><span class="mt-k">引用</span><b>这条不在了</b></div>
       <p class="mt-q">原文可能已经被删除。</p>`;
   }
-  const label = PV_KIND[info.kind] || '引用';
+  const label = labelOverride || PV_KIND[info.kind] || '引用';
   const quote = info.quote || (info.kind === 'sticker' ? pvFlat(chipText) : '');
   const head = `
     <div class="mt-h">
@@ -16324,7 +18731,7 @@ function tipHtml(info, chipText, at) {
     ${quote ? `<p class="mt-q">${esc(quote)}${quote.length >= 180 ? '…' : ''}</p>` : ''}
     <div class="mt-m">
       ${Number(at) > 0 ? `<span>引用于 ${esc(fmtWhen(Number(at)))}</span>` : ''}
-      ${info.meta.map((m) => `<span>${esc(m)}</span>`).join('')}
+      ${(info.meta || []).map((m) => `<span>${esc(m)}</span>`).join('')}
     </div>
     <div class="mt-f">点击即看 ${icon('chevR', 10)}</div>`;
   if (info.kind === 'shelf') {
@@ -16396,12 +18803,15 @@ function showTip(chip) {
   hideTip(false);
   const kind = chip.dataset.mk;
   const id = chip.dataset.mid;
-  const info = sourceInfo(kind, id);
+  // 开放窗口：扩展注册的 kind（网页 / 文字……）走 IW_KINDS 的 load，不再只认内置四种
+  const def = IW_KINDS.get(kind);
+  const raw = def ? (def.load ? def.load(id) : null) : sourceInfo(kind, id);
+  const info = raw ? (raw.kind ? raw : { ...raw, kind }) : null;
   const tip = document.createElement('div');
   tip.className = `mt-tip${kind === 'shelf' && info ? ' mt-card3d' : ''}`;
   tip.dataset.k = kind || '';
   tip._chip = chip;
-  tip.innerHTML = tipHtml(info, chip.dataset.display || chip.textContent, chip.dataset.at);
+  tip.innerHTML = tipHtml(info, chip.dataset.display || chip.textContent, chip.dataset.at, def?.label);
   document.body.appendChild(tip);
   placeTip(tip, chip);
   hoverEl = tip;
@@ -16801,8 +19211,50 @@ function initPreview(ctx) {
 // 编辑时 token 变成一枚不可拆的 chip（@ 自动消失），预览与导出仍是普通文本。
 
 
-const KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸' };
-const TOKEN_RE = /@\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)/g;
+const KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸', web: '网页', text: '文字' };
+// 后两种（web / text）来自浏览器扩展「此刻」：ref 用 base64url 编成 URL 安全字符，
+// 因为 token 的 id 段不允许出现 ) @ 空白/换行，而网址里恰好可能有这些字符。
+const TOKEN_RE = /@\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\n]+)(?:@(\d{10,}))?\)/g;
+
+/* ---------- 网页 / 纯文字引用的 ref 编码（开放窗口：新 kind 在这里加编解码） ---------- */
+const b64u = {
+  enc(s) {
+    const bytes = new TextEncoder().encode(String(s || ''));
+    let bin = '';
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  },
+  dec(t) {
+    try {
+      const bin = atob(String(t || '').replace(/-/g, '+').replace(/_/g, '/'));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    } catch { return ''; }
+  },
+};
+function webRef(url, title = '') {
+  return `w${b64u.enc(JSON.stringify({ u: String(url || ''), t: String(title || '') }))}`;
+}
+function decodeWebRef(ref) {
+  const s = String(ref || '');
+  if (!s.startsWith('w')) return null;
+  try {
+    const o = JSON.parse(b64u.dec(s.slice(1)) || 'null');
+    if (!o || typeof o.u !== 'string') return null;
+    return { url: o.u, title: String(o.t || '') };
+  } catch { return null; }
+}
+function webHost(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+}
+function textRef(text = '') {
+  return `t${b64u.enc(String(text || '').slice(0, 300))}`;
+}
+function decodeTextRef(ref) {
+  const s = String(ref || '');
+  if (!s.startsWith('t')) return '';
+  return b64u.dec(s.slice(1));
+}
 
 function mentionToken(kind, id, display, at) {
   const d = String(display || '').replace(/[\]\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -16829,6 +19281,14 @@ function mentionDisplay(kind, id) {
   if (kind === 'sticker') {
     const [bid] = String(id).split('/');
     return (boardList().find((b) => b.id === bid) || {}).name || '一张贴纸';
+  }
+  if (kind === 'web') {
+    const w = decodeWebRef(id);
+    return (w && (w.title || webHost(w.url))) || '网页';
+  }
+  if (kind === 'text') {
+    const s = decodeTextRef(id);
+    return s ? s.slice(0, 24) : '文字';
   }
   return '引用';
 }
@@ -16863,7 +19323,7 @@ function mentionEl(kind, id, display, at) {
 /** 给贴纸这种一次性渲染 HTML 的地方用：把 token 直接拼成带 chip 的字符串。 */
 function richHtml(text) {
   const src = String(text || '');
-  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\((data:image\/[^)\s]+)\)/g;
+  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\((data:image\/[^)\s]+)\)/g;
   let out = '';
   let last = 0;
   let m;
@@ -16922,7 +19382,7 @@ function fillRich(root, text) {
   if (!root) return;
   root.innerHTML = '';
   const src = String(text || '');
-  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\(((?:data:image|asset:)[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+  const re = /@(!?)\[([^\]\n]{0,160})\]\((note|journal|shelf|sticker|web|text):([^)@\n]+)(?:@(\d{10,}))?\)|!\[[^\]]*\]\(((?:data:image|asset:)[^)\s]+)\)|<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
   const stack = [root];
   const cur = () => stack[stack.length - 1];
   let last = 0;
@@ -18278,8 +20738,8 @@ function bindFocus(root) {
 
 
 const KEY = 'inksime.moment.v1';
-const MOMENT_KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸', text: '文字' };
-const MOMENT_KIND_ICON = { note: 'notes', journal: 'journal', shelf: 'shelf', sticker: 'board', text: 'quote' };
+const MOMENT_KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸', text: '文字', web: '网页' };
+const MOMENT_KIND_ICON = { note: 'notes', journal: 'journal', shelf: 'shelf', sticker: 'board', text: 'quote', web: 'share' };
 
 let items = loadMoments();
 let ctxRef = null;
@@ -18306,7 +20766,14 @@ const momentUid = () => 'm' + Date.now().toString(36) + Math.random().toString(3
 const momentItems = () => [...items];
 const momentCount = () => items.length;
 
-function addMoment({ kind, ref, text = '', display = '', source = null }) {
+/** 从 localStorage 重新读一遍（多标签页 / 扩展桥都走这里，别让两个标签页互相覆盖）。 */
+function reloadMoments() {
+  items = loadMoments();
+  paintMoment();
+  if (panel && !panel.hidden) paintMomentPanel();
+}
+
+function addMoment({ kind, ref, text = '', display = '', source = null, url = '' }) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
   if (!kind || !ref || !clean) return null;
   const same = items.find((x) => x.kind === kind && x.ref === ref && x.text === clean);
@@ -18323,6 +20790,7 @@ function addMoment({ kind, ref, text = '', display = '', source = null }) {
     source: source || { kind, ref, title: mentionDisplay(kind, ref) },
     pinned: false, at: Date.now(),
   };
+  if (url) it.url = String(url);        // 浏览器扩展「此刻」带进来的来源网址（可不带）
   items.unshift(it);
   items = items.slice(0, 60);
   saveMoments();
@@ -18372,7 +20840,7 @@ function paintMomentPanel() {
       ${it.pinned ? '<span class="mp-pin" title="已固定">固定</span>' : ''}
       <button class="btn quiet icon mp-x" data-mdel="${it.id}" title="移出此刻">${icon('x', 12)}</button>
     </div>`).join('')
-    : '<p class="mp-empty">此刻是空的。<br>在笔记、日记、收藏或贴纸里选中一句话，右键「引用到此刻」。</p>';
+    : '<p class="mp-empty">此刻是空的。<br>在笔记、日记、收藏、贴纸或网页上选中一句话，右键「引用到此刻」。</p>';
   list.querySelectorAll('[data-mid]').forEach((el) => {
     const it = items.find((x) => x.id === el.dataset.mid);
     if (!it) return;
@@ -18594,12 +21062,208 @@ function initMoment(ctx) {
     if (e.key === 'Escape') { closeQuoteMenu(); closeMomentAsk(); closeMomentPanel(); }
   }, true);
   window.addEventListener('scroll', () => { closeQuoteMenu(); }, true);
+  // 同一份 localStorage 在别的标签页被改写（例如第二个 INKSiME 标签页里的扩展桥）：跟着刷新
+  window.addEventListener('storage', (e) => { if (e.key === KEY) reloadMoments(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadMoments(); });
   paintMoment();
 }
 
 function toggleMomentPanel() {
   if (!panel) return;
   if (panel.hidden) openMomentPanel(); else closeMomentPanel();
+}
+
+
+/* ==================== ext.js ==================== */
+// ext.js — 浏览器扩展桥（「INSiME Plugins」的页面端）
+//
+// 只在本页 window 上收发 postMessage，由扩展注入的 content script 转给扩展后台；
+// 不联网、不读 cookie、不碰密钥。数据仍走 INKSiME 自己的 store / localStorage。
+//
+// 协议：
+//   content → page   { source:'inksime-ext-req', id, cmd, payload }
+//   page → content   { source:'inksime-ext-res', id, ok, data, error }
+//   page → content   { source:'inksime-ext', type:'state', data:{ app, ready, guest, lang, moments } }
+//
+// 开放窗口：registerExtCommand(name, handler) 注册新命令；扩展里加一个菜单动作即可调用。
+// 内置：ping / moment.state / moment.add / note.create / todo.create
+// 新 kind 的小窗阅读器走 preview.js 的 registerInstantKind（下面注册了 web / text）。
+
+
+let extCtx = null;
+let extInited = false;
+const EXT_CMDS = new Map();
+
+/* ============================== 开放窗口：命令注册 ============================== */
+function registerExtCommand(name, handler) {
+  if (name && typeof handler === 'function') EXT_CMDS.set(String(name), handler);
+}
+const extCommands = () => [...EXT_CMDS.keys()];
+
+/* ============================== 工具 ============================== */
+const cleanText = (v, max = 1200) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+function needReady() {
+  if (!S.ready || !S.vault) throw new Error('locked');
+}
+
+function extState() {
+  return {
+    app: 'inksime',
+    ready: !!(S.ready && S.vault),
+    guest: !!S.guest,
+    lang: getLang(),
+    moments: momentCount(),
+  };
+}
+
+/** 告诉扩展：此刻条数 / 语言 / 是否已解锁 变了。 */
+function announceExtState() {
+  try { window.postMessage({ source: 'inksime-ext', type: 'state', data: extState() }, '*'); } catch { /* ignore */ }
+}
+
+/* ============================== 小窗阅读器：网页 / 纯文字 ============================== */
+// 从网页引用进来的 chip，点开是一扇 Instant Window：能看来源、能跳回原网页。
+registerInstantKind('web', {
+  label: '网页',
+  load(id) {
+    const w = decodeWebRef(id);
+    if (!w) return null;
+    return {
+      kind: 'web', id,
+      title: w.title || webHost(w.url) || '网页',
+      meta: [w.url],
+      html: `<div class="md iw-md"><p style="word-break:break-all">${esc(w.url)}</p></div>`,
+    };
+  },
+  open(id) {
+    const w = decodeWebRef(id);
+    if (w && /^(https?|file):/i.test(w.url)) window.open(w.url, '_blank', 'noopener');
+  },
+});
+
+registerInstantKind('text', {
+  label: '文字',
+  load(id) {
+    const s = decodeTextRef(id);
+    return {
+      kind: 'text', id,
+      title: s ? s.slice(0, 30) : '文字',
+      meta: [],
+      quote: s.slice(0, 180),
+      html: `<div class="md iw-md"><p>${esc(s).replace(/\n/g, '<br>')}</p></div>`,
+    };
+  },
+  open(id) {
+    const s = decodeTextRef(id);
+    if (!s) return;
+    navigator.clipboard?.writeText(s).then(() => toast(t('已复制', 'Copied'), 'ok')).catch(() => {});
+  },
+});
+
+/* ============================== 内置命令 ============================== */
+registerExtCommand('ping', () => extState());
+
+registerExtCommand('moment.state', () => ({
+  ...extState(),
+  items: momentItems().slice(0, 12).map((it) => ({
+    id: it.id, kind: it.kind, display: it.display,
+    title: it.source?.title || '', url: it.url || '', at: it.at, pinned: !!it.pinned,
+  })),
+}));
+
+registerExtCommand('moment.add', (p = {}) => {
+  needReady();
+  const text = cleanText(p.text);
+  if (!text) throw new Error('empty');
+  const url = String(p.url || '').trim();
+  const pageTitle = cleanText(p.title, 140) || webHost(url) || '';
+  const withUrl = p.includeUrl !== false && !!url;
+  reloadMoments();                       // 另一个标签页可能刚改过此刻，先对齐再写
+  let item = null;
+  if (withUrl) {
+    const ref = webRef(url, pageTitle);
+    item = addMoment({
+      kind: 'web', ref, text, display: text.slice(0, 80),
+      source: { kind: 'web', ref, title: pageTitle || webHost(url) || '网页', url },
+      url,
+    });
+  } else {
+    const ref = textRef(text);
+    item = addMoment({
+      kind: 'text', ref, text, display: text.slice(0, 80),
+      source: { kind: 'text', ref, title: t('网页摘录', 'Web clip') },
+    });
+  }
+  if (!item) throw new Error('add failed');
+  announceExtState();
+  return { id: item.id, kind: item.kind, moments: momentCount() };
+});
+
+registerExtCommand('note.create', (p = {}) => {
+  needReady();
+  const text = cleanText(p.text, 4000);
+  if (!text) throw new Error('empty');
+  const url = String(p.url || '').trim();
+  const sourceTitle = cleanText(p.title, 160) || webHost(url) || '';
+  const withUrl = p.includeUrl !== false && !!url;
+  const title = text.slice(0, 60);
+  const body = withUrl ? `${text}\n\n—— 来源：[${sourceTitle || url}](${url})` : text;
+  const rec = put('notes', makeRecord('notes', { title, body, tags: [], pinned: false }));
+  if (typeof extCtx?.openNote === 'function') extCtx.openNote(rec.id);
+  toast(t('已写入笔记', 'Saved to notes'));
+  announceExtState();
+  return { id: rec.id };
+});
+
+registerExtCommand('todo.create', (p = {}) => {
+  needReady();
+  const text = cleanText(p.text, 4000);
+  if (!text) throw new Error('empty');
+  const url = String(p.url || '').trim();
+  const sourceTitle = cleanText(p.title, 160) || webHost(url) || '';
+  const withUrl = p.includeUrl !== false && !!url;
+  const note = withUrl ? `来源：[${sourceTitle || url}](${url})` : '';
+  const rec = put('todos', makeRecord('todos', {
+    title: text.slice(0, 140), status: 'todo', priority: 0, due: '', note,
+  }));
+  toast(t('已加入待办', 'Added to tasks'));
+  announceExtState();
+  return { id: rec.id };
+});
+
+/* ============================== 消息收发 ============================== */
+function reply(id, ok, data, error) {
+  try { window.postMessage({ source: 'inksime-ext-res', id, ok, data: data == null ? null : data, error: error || '' }, '*'); } catch { /* ignore */ }
+}
+
+function onExtMessage(e) {
+  if (e.source !== window) return;
+  const d = e.data;
+  if (!d || d.source !== 'inksime-ext-req' || !d.id || !d.cmd) return;
+  const handler = EXT_CMDS.get(String(d.cmd));
+  const id = d.id;
+  if (!handler) { reply(id, false, null, 'unknown command'); return; }
+  Promise.resolve()
+    .then(() => handler(d.payload && typeof d.payload === 'object' ? d.payload : {}))
+    .then((data) => reply(id, true, data, ''), (err) => reply(id, false, null, String((err && err.message) || err || 'error')));
+}
+
+/** 模块加载即开始接听：还停在登录门（未解锁）时也能回答 ping(ready:false)，
+    扩展因此能区分「没打开 INKSiME」和「打开了但还锁着」。 */
+function attachExtListener() {
+  if (extInited) return;
+  extInited = true;
+  window.addEventListener('message', onExtMessage);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) announceExtState(); });
+}
+attachExtListener();
+
+/** 启动：进入应用（解锁 / 游客）时调用；重复调用只更新 ctx 并重新广播状态。 */
+function initExtBridge(ctx) {
+  extCtx = ctx || extCtx;
+  attachExtListener();
+  announceExtState();
 }
 
 
@@ -36431,7 +39095,7 @@ function openTutorialPicker(ctx) {
     body: `<div class="tu-pick">
       ${list.map((t) => `<label class="tu-pick-row">
         <input type="checkbox" value="${esc(t.id)}" ${t.checkedByDefault === false ? '' : ''}>
-        <span class="tu-pick-main"><b>${esc(t.title)}</b><i>${esc(t.desc || '')}</i></span>
+        <span class="tu-pick-main">${esc(t.title)}<i>${esc(t.desc || '')}</i></span>
         <em class="mono">${t.steps.length}</em>
       </label>`).join('')}
     </div>`,
@@ -36604,7 +39268,7 @@ registerTutorial({
       demoIcon: 'settings',
       demoStyle: 'nav',
       title: '就到这儿',
-      text: '忘了也没关系：<b>设置 → 新手引导</b> 随时能重看，详细版还能只挑一个模块。',
+      text: '忘了也没关系：设置 → 新手引导 随时能重看，详细版还能只挑一个模块。',
       nextLabel: '结束',
       extraLabel: '挑模块细看',
       extra: (ctx) => { try { ctx?.openTutorialPicker?.(); } catch { /* ignore */ } },
@@ -36624,8 +39288,8 @@ registerTutorial({
     { target: '#view [data-act="new"]', demo: 'click', demoLabel: '新建', demoIcon: 'plus', title: '新建时先挑骨架', text: '空白、清单、读书笔记……骨架只是开头，随时能改。', require: { click: '[data-act="new"]' }, hint: '点一下「新建」', scene: sc.notes },
     { target: '.ntpl-grid', pad: 10, demo: 'click', demoLabel: '空白', demoHint: '一张白纸', demoIcon: 'notes', demoStyle: 'card', title: '第一张是空白', text: '想自由写就选它；其余的会先铺好小标题。', require: { click: '.ntpl-grid .ntpl' }, hint: '点一下「空白」', scene: sc.noteNew },
     { target: '#nTitle', pad: 6, demo: 'type', demoLabel: '标题', title: '标题一行就够', text: '标题是列表里唯一显示的一行，写清楚「这是什么」比写得好看重要。', require: { input: '#nTitle' }, hint: '在标题里打几个字', scene: sc.noteEditor },
-    { target: '#nBody', pad: 8, demo: 'type', demoLabel: '正文', title: '正文里能链东西', text: '打 <b>[[</b> 链到另一条笔记，打 <b>@</b> 引用笔记 / 日记 / 收藏；图片直接粘贴。', scene: sc.noteEditor },
-    { target: '#nTagRow', pad: 6, demo: 'look', demoLabel: '标签', demoIcon: 'filter', title: '标签用来连', text: '一条笔记可以挂几个标签；之后在搜索里用 <b>标签:xxx</b> 就能把它们找齐。', scene: sc.noteEditor },
+    { target: '#nBody', pad: 8, demo: 'type', demoLabel: '正文', title: '正文里能链东西', text: '打 [[ 链到另一条笔记，打 @ 引用笔记 / 日记 / 收藏；图片直接粘贴。', scene: sc.noteEditor },
+    { target: '#nTagRow', pad: 6, demo: 'look', demoLabel: '标签', demoIcon: 'filter', title: '标签用来连', text: '一条笔记可以挂几个标签；之后在搜索里用 标签:xxx 就能把它们找齐。', scene: sc.noteEditor },
     { target: '#nDone', demo: 'click', demoLabel: '完成', demoIcon: 'check', title: '写完点完成', text: '编辑时会自动存草稿；「完成」只是收起这张纸。', require: { click: '#nDone' }, hint: '点「完成」', scene: sc.noteEditor },
   ],
 });
@@ -36651,7 +39315,7 @@ registerTutorial({
   desc: '快记语法、优先级、完成',
   steps: [
     { target: '[data-nav="#/todos"]', demo: 'click', demoLabel: '待办', demoIcon: 'todos', demoStyle: 'nav', title: '一件事一行', text: '一个输入框记一件事，回车就进清单，不用先分类。', scene: sc.todos },
-    { target: '#tInput, #view .input', demo: 'type', demoLabel: '买灯泡', title: '开头两个符号', text: '开头写 <b>!</b> 是重要、<b>!!</b> 是紧急；优先级会体现在左边的竖线上。', require: { input: '#tInput' }, hint: '试着打一件事', scene: sc.todos },
+    { target: '#tInput, #view .input', demo: 'type', demoLabel: '买灯泡', title: '开头两个符号', text: '开头写 ! 是重要、!! 是紧急；优先级会体现在左边的竖线上。', require: { input: '#tInput' }, hint: '试着打一件事', scene: sc.todos },
     { target: '#tInput, #view .input', demo: 'type', demoLabel: '…明天', title: '结尾写日期', text: '结尾写「今天」「明天」「下周三」会自动排上截止日，不用点日历。', scene: sc.todos },
     { target: '#view .todo-row, #view .li', demo: 'click', demoLabel: '打勾', demoIcon: 'check', title: '做完就打勾', text: '勾掉的事会沉到底部；积压太久会进「记录体检」。', scene: sc.todos },
   ],
@@ -36703,7 +39367,7 @@ registerTutorial({
   desc: '小窗、波纹、找路连线',
   steps: [
     { target: '#gxHub', demo: 'click', demoLabel: '中心', demoIcon: 'target', title: '一张网', text: '中间的纸是当前焦点；单击任何一张先开小窗看一眼。', scene: sc.graph },
-    { target: '.gx-canvas', demo: 'look', demoSource: '#gxHub', demoLabel: '右键', demoIcon: 'cursor', title: '右键换中心', text: '在任意一张纸上点<b>右键</b>，它就到中间，周围的连线跟着重排；双击也行。', scene: sc.graph },
+    { target: '.gx-canvas', demo: 'look', demoSource: '#gxHub', demoLabel: '右键', demoIcon: 'cursor', title: '右键换中心', text: '在任意一张纸上点右键，它就到中间，周围的连线跟着重排；双击也行。', scene: sc.graph },
     { target: '#gxHub', demo: 'click', demoLabel: '右键', demoIcon: 'cursor', title: '右键荡一圈', text: '在中心上右键，朱砂会顺着连线往外荡两跳，看看这一片有多密。', scene: sc.graph },
     { target: '#view .gx-side, #view .gx-card', demo: 'look', demoLabel: '找路', demoIcon: 'filter', title: '找路与连线', text: '选中一张再选另一张，可以「从这里找路」，也能手动拉一条线。', scene: sc.graph },
   ],
@@ -39711,8 +42375,9 @@ function renderJournal(ctx) {
       const jpNext = root.querySelector('#jpNext');
       if (jpNext) jpNext.onclick = () => {
         const q = root.querySelector('.jp-q');
-        const i = JOURNAL_PROMPTS.indexOf(q.textContent.trim());
-        q.textContent = JOURNAL_PROMPTS[(i + 1) % JOURNAL_PROMPTS.length];
+        const list = activePrompts();
+        const i = list.indexOf(q.textContent.trim());
+        q.textContent = list[(i + 1) % list.length];
       };
       root.querySelector('#jpEdit').onclick = () => {
         openSheet({
@@ -39850,411 +42515,14 @@ function renderJournal(ctx) {
 }
 
 /* ============================== HABITS / CHECK-IN ============================== */
-const JOURNAL_PROMPTS = [
-  '今天最好的一件事是什么？',
-  '今天有什么让你停顿了一下？',
-  '有什么话没来得及说？',
-  '今天你注意到的一个细节？',
-  '如果今天重来一次，你会改什么？',
-  '今天谁帮了你？',
-  '今天你避开了什么？',
-  '此刻窗外是什么声音？',
-  '今天吃到的最好吃的一口？',
-  '今天哪一刻你觉得时间变慢了？',
-  '今天有什么事和你预想的不一样？',
-  '今天你重复了几次同一个动作？',
-  '今天最想删掉的一句话？',
-  '今天有没有一件小事让你笑了？',
-  '今天你对自己说了什么？',
-  '今天走路时在想什么？',
-  '今天有什么味道让你想起别处？',
-  '今天你最想留住的一秒？',
-  '今天哪件事其实可以不做？',
-  '今天你等了多久？',
-  '今天有人认真听你说话吗？',
-  '今天你看见的天空是什么颜色？',
-  '今天你离屏幕最久的一次是多久？',
-  '今天有什么让你犹豫了三秒？',
-  '今天你把时间花在了哪里？',
-  '今天最吵的一刻？',
-  '今天最安静的一刻？',
-  '今天你摸到的最舒服的东西？',
-  '今天有没有什么让你想拍下来？',
-  '今天你少做了什么？',
-  '今天你多做了什么？',
-  '今天有什么是你第一次做？',
-  '今天有什么是你最后一次做？',
-  '今天你在哪件事上省了力？',
-  '今天你在哪件事上多花了力气？',
-  '今天有什么让你觉得“还好”？',
-  '今天有什么让你觉得“算了”？',
-  '今天你注意到了谁的疲惫？',
-  '今天你被什么打断过？',
-  '今天有哪句话你想再说一遍？',
-  '今天你穿的这身，为什么选它？',
-  '今天你想起谁却没有联系？',
-  '今天你收到的最短的一条消息？',
-  '今天你发出去最长的一段话？',
-  '今天有什么事你笑而不语？',
-  '今天有哪一刻你想逃？',
-  '今天你忍住了什么？',
-  '今天你放任了什么？',
-  '今天有谁的名字在你脑子里转？',
-  '今天你为自己做了什么事？',
-  '今天你为别人做了什么事？',
-  '今天你有没有说谎？为什么？',
-  '今天你最不想被谁知道的一件事？',
-  '今天你后悔的一个决定？',
-  '今天你觉得骄傲的一件小事？',
-  '今天你害怕的是什么？',
-  '今天你担心的那件事发生了吗？',
-  '今天你身上哪里最累？',
-  '今天你什么时候最放松？',
-  '今天你想起的一段旋律？',
-  '今天你脑海里的第一句话是什么？',
-  '今天有没有一瞬间觉得自己很陌生？',
-  '今天你想对十年前的自己说什么？',
-  '今天你想对十年后的自己说什么？',
-  '今天有什么事让你心软？',
-  '今天有什么事让你心硬？',
-  '今天你原谅了谁？',
-  '今天你想被原谅吗？',
-  '今天你嫉妒过谁？',
-  '今天你有没有装懂？',
-  '今天你有没有装忙？',
-  '今天你最真实的一刻？',
-  '今天你最假的一刻？',
-  '今天你为自己找的借口是什么？',
-  '今天你逃避的那件事，明天还逃吗？',
-  '今天有什么让你觉得不公平？',
-  '今天有什么让你觉得幸运？',
-  '今天你欠了谁一句谢谢？',
-  '今天你欠了谁一句对不起？',
-  '今天你有没有被误解？解释了吗？',
-  '今天谁让你觉得被看见？',
-  '今天你有没有主动开口？',
-  '今天你有没有忍住不开口？',
-  '今天你和谁的距离变了一点？',
-  '今天你想起一个很久没见的人？',
-  '今天你和谁聊得最久？',
-  '今天你有没有敷衍谁？',
-  '今天你有没有被谁的认真打动？',
-  '今天你送出去的东西是什么？',
-  '今天你收到的东西是什么？',
-  '今天你身边最亲近的人在忙什么？',
-  '今天你听谁说完了一整段话？',
-  '今天你有没有问一个真问题？',
-  '今天你有没有回答得太快？',
-  '今天你想起父母的一个动作？',
-  '今天你和谁一起吃了饭？',
-  '今天你有没有在人群里觉得孤单？',
-  '今天你有没有在独处时觉得安心？',
-  '今天谁的一个表情你记住了？',
-  '今天你有没有想抱一下谁？',
-  '今天你原谅自己了吗？',
-  '今天你有没有把话憋回去？',
-  '今天谁的话你反复想了两遍？',
-  '今天你有没有假装没看见？',
-  '今天最想感谢的陌生人？',
-  '今天你做的事情里，哪一件别人也能做？',
-  '今天你做的事情里，哪一件只有你能做？',
-  '今天你学的新的一个词？',
-  '今天你搞懂的一件事？',
-  '今天你放弃理解的一件事？',
-  '今天你写下了什么？',
-  '今天你读完的那一段？',
-  '今天你卡住了多久？',
-  '今天你用了什么办法绕过去？',
-  '今天你向谁请教了？',
-  '今天你教会了谁？',
-  '今天你的注意力被什么偷走了？',
-  '今天你做得最熟练的一件事？',
-  '今天你最想重做的一件事？',
-  '今天你拖延的那件事，卡在哪一步？',
-  '今天你收到了什么反馈？',
-  '今天你有没有假装同意？',
-  '今天你说服了谁，或者被谁说服？',
-  '今天你写下的第一句话和最后一句？',
-  '今天你桌面最乱的一角？',
-  '今天你关掉了几个通知？',
-  '今天你做的哪个决定是凭直觉？',
-  '今天你有没有把简单的事做复杂？',
-  '今天你省下的那一步，后来补回来了吗？',
-  '今天你想留下什么文件？',
-  '今天你想扔掉什么文件？',
-  '今天你有没有把别人的功劳说成自己的？',
-  '今天你有没有替别人说话？',
-  '今天你想争取但没有开口的机会？',
-  '今天你答应了几件事，完成了几件？',
-  '今天你有没有迟到？',
-  '今天你有没有提前？',
-  '今天你为一件事准备了多久？',
-  '今天你临时改了什么计划？',
-  '今天你开会时真正听进去的一句？',
-  '今天你写邮件时删掉的那句？',
-  '今天你想发但没有发出去的消息？',
-  '今天你按掉了几次闹钟？',
-  '今天你几点吃的第一口？',
-  '今天你走了多少步？',
-  '今天你晒到太阳了吗？',
-  '今天你喝水够吗？',
-  '今天你什么时候最困？',
-  '今天你身上哪里在痛？',
-  '今天你有没有好好呼吸一次？',
-  '今天你吃得最急的一餐？',
-  '今天你吃得最慢的一餐？',
-  '今天有什么味道你想再闻一次？',
-  '今天你听到的最好听的声音？',
-  '今天你摸到的最粗糙的表面？',
-  '今天你闻到的雨或土的味道？',
-  '今天你眼睛最舒服的一刻？',
-  '今天你有没有冷到或热到？',
-  '今天你睡前最后一个动作？',
-  '今天你醒来第一件想的事？',
-  '今天你做的梦还记得片段吗？',
-  '今天你身体的哪一部分在提醒你？',
-  '今天你有没有走路时不看手机？',
-  '今天你有没有好好伸一个懒腰？',
-  '今天你穿的鞋走了多远？',
-  '今天你什么时候心跳变快？',
-  '今天你想吃但没吃的东西？',
-  '今天你有没有饿过头？',
-  '今天你有没有吃太饱？',
-  '今天你花了多少钱，最值的一笔？',
-  '今天你买的最没用的东西？',
-  '今天你省下的一笔钱打算做什么？',
-  '今天你退掉或取消的东西？',
-  '今天你有没有算错一笔账？',
-  '今天你看到的价格让你惊讶？',
-  '今天你有什么想买但决定再等等？',
-  '今天你扔掉了什么？',
-  '今天你修好了什么？',
-  '今天你借出了什么？',
-  '今天你还回了什么？',
-  '今天你收到的一笔意外之钱？',
-  '今天你为谁花了钱？',
-  '今天你有没有为省时间而花钱？',
-  '今天你重复使用的旧物？',
-  '今天你最舍不得扔的东西？',
-  '今天你添置的一件小东西？',
-  '今天你家里的哪个角落被整理了？',
-  '今天你清了几个未读？',
-  '今天你手机电量最低到多少？',
-  '今天你花在通勤上的时间？',
-  '今天你有没有走一条新路？',
-  '今天你路过的第一个人是谁？',
-  '今天你在哪一站下车？',
-  '今天你看到的一辆车、一只鸟、一棵树？',
-  '今天你经过的那家店还开着吗？',
-  '今天你有没有抬头看楼顶？',
-  '今天你听见的远处的施工声？',
-  '今天你走神走到了哪里？',
-  '今天你想起的一个人名？',
-  '今天你突然哼起的一首歌？',
-  '今天你在哪一刻意识到时间过去了？',
-  '今天你发现的一个旧习惯？',
-  '今天你改掉的一个小毛病？',
-  '今天你说“下次”的那件事？',
-  '今天你数了几次日子？',
-  '今天你翻到哪一年的照片？',
-  '今天你想起哪一年的夏天？',
-  '今天你有没有觉得某句话很耳熟？',
-  '今天你在哪个瞬间觉得熟悉？',
-  '今天你忘了什么？',
-  '今天你记错了什么？',
-  '今天你有没有重复讲同一个故事？',
-  '今天你第一次注意到的一个变化？',
-  '今天你觉得五年前不可能的事？',
-  '今天你想保存的一个画面？',
-  '今天你想重看的一部片？',
-  '今天你想重读的一本书？',
-  '今天你翻到的一句旧笔记？',
-  '今天你想给未来的自己留一句话？',
-  '今天你有没有删掉一段文字？',
-  '今天你写下的字里，哪个最好看？',
-  '今天你有没有在一句话前犹豫？',
-  '今天你有没有为一段音乐停下来？',
-  '今天你听的那首歌，哪一句戳中你？',
-  '今天你看到的第一个人脸表情？',
-  '今天你注意到谁在偷偷打哈欠？',
-  '今天你有没有对陌生人笑？',
-  '今天你有没有被人让路？',
-  '今天你帮了一个忙，对方知道吗？',
-  '今天你有没有拒绝一个请求？',
-  '今天你被拒绝了吗？',
-  '今天你有没有为了合群做什么？',
-  '今天你有没有为了自己不合群？',
-  '今天你说“不”的时候，声音稳吗？',
-  '今天你有没有改变主意？',
-  '今天你有没有坚持一个很小的原则？',
-  '今天你有没有做一件没人看见的好事？',
-  '今天你有没有做一件没人知道的小坏事？',
-  '今天你最想被夸的那件事？',
-  '今天你给自己的评分是几分？',
-  '今天你有没有对一个人改观？',
-  '今天你有没有对自己改观？',
-  '今天你想成为的那种人，今天像吗？',
-  '今天你离你想要的远了一点还是近了一点？',
-  '今天你做了什么让明天轻松一点？',
-  '今天你做了什么让明天麻烦一点？',
-  '今天你欠下的那件事，什么时候还？',
-  '今天你放下的那件事，真的放下了吗？',
-  '今天你有没有因为一句话改变计划？',
-  '今天你相信的一件事，今天还信吗？',
-  '今天你有没有为一件小事较真？',
-  '今天你有没有放过一个错误？',
-  '今天你更想被理解还是被喜欢？',
-  '今天你有没有把自己放在最后？',
-  '今天你有没有把自己放在第一位？',
-  '今天你的一句真心话是什么？',
-  '今天你最不想承认的一件事？',
-  '今天你最想大声说的一句话？',
-  '今天你有没有对谁心存感激却没说？',
-  '今天你有没有想起一个承诺？',
-  '今天你兑现了什么？',
-  '今天你推迟了什么？',
-  '今天你有没有想过放弃？为什么没放弃？',
-  '今天你有没有想过开始？开始了吗？',
-  '今天你为自己的哪一步感到踏实？',
-  '今天你为哪一步感到心虚？',
-  '今天你有没有把难的事拆小？',
-  '今天你有没有把小事拖大？',
-  '今天你最有耐心的一刻？',
-  '今天你最没耐心的一刻？',
-  '今天你等的那件事有结果了吗？',
-  '今天你收到的最意外的一句话？',
-  '今天你有没有改变一个看法？',
-  '今天你被什么说服了？',
-  '今天你有没有用什么说服别人？',
-  '今天你做的哪件事，一年后还记得？',
-  '今天你想删掉今天哪一段？',
-  '今天你想给今天起个什么标题？',
-  '今天如果只用三个词，是哪三个？',
-  '今天你最想留住的声音？',
-  '今天你最想再吃一次的东西？',
-  '今天你最想再见一面的人？',
-  '今天你最想回到的一小时？',
-  '今天你最想快进的一小时？',
-  '今天你的身体想告诉你什么？',
-  '今天你的直觉对了吗？',
-  '今天你有没有听劝？',
-  '今天你有没有后悔没听劝？',
-  '今天你手机里最常打开的是哪个应用？',
-  '今天你有没有一次专注超过半小时？',
-  '今天你被什么逗乐了？',
-  '今天你被什么惹恼了？',
-  '今天你有没有生气？值吗？',
-  '今天你有没有道歉？',
-  '今天你有没有被道歉？',
-  '今天你听到的最温柔的一句话？',
-  '今天你说出的最冷的一句话？',
-  '今天你有没有在事后想起更好的回答？',
-  '今天你有没有在当场说出想说的话？',
-  '今天你记住的一个数字？',
-  '今天你重复听到的一个词？',
-  '今天你写下的字比昨天多吗？',
-  '今天你说话比昨天多吗？',
-  '今天你有没有一个人吃饭？',
-  '今天你有没有和人一起走路？',
-  '今天你有没有给别人留一句空话？',
-  '今天你有没有给自己留十分钟？',
-  '今天你有没有在晚上后悔早上？',
-  '今天你有没有在早上期待晚上？',
-  '今天你想改掉的一个时间安排？',
-  '今天你守时了吗？',
-  '今天你有什么事提前完成了？',
-  '今天你有没有把一件事往后推？',
-  '今天你手机上拍的最后一张照片？',
-  '今天你删掉的最后一张照片？',
-  '今天你翻到的第一个聊天窗口？',
-  '今天你打了几个电话？',
-  '今天你有没有听语音消息？',
-  '今天你收到的最后一个通知是什么？',
-  '今天你有没有关掉手机一会儿？',
-  '今天你在哪个应用里花了最多时间？',
-  '今天你搜索了什么？',
-  '今天你输入了又删掉的字？',
-  '今天你复制粘贴了什么？',
-  '今天你打开了几个标签页？',
-  '今天你有没有把一件事写下来才记住？',
-  '今天你有没有想起一件早就该做的事？',
-  '今天你有没有做完一件拖了很久的事？',
-  '今天你有什么事只差最后一步？',
-  '今天你有没有把“差不多”当成“完成”？',
-  '今天你有没有重做一遍？',
-  '今天你留了什么给别人收尾？',
-  '今天你有没有把话说清楚？',
-  '今天你有没有听懂言外之意？',
-  '今天你有没有故意含糊？',
-  '今天你有没有被一句客套话困住？',
-  '今天你有没有对规则提出疑问？',
-  '今天你有没有遵守一条你不认同的规则？',
-  '今天你见过的最认真的人是谁？',
-  '今天你见过的最松弛的人是谁？',
-  '今天你羡慕谁的什么？',
-  '今天你不羡慕谁了？',
-  '今天你有没有发现自己在模仿谁？',
-  '今天你有没有做回自己？',
-  '今天你穿的衣服让你自在吗？',
-  '今天你待的房间让你舒服吗？',
-  '今天你想换掉的一件家具？',
-  '今天你想在墙上挂什么？',
-  '今天你想把哪个角落擦干净？',
-  '今天你闻到的家里的味道？',
-  '今天你出门前最后看了一眼什么？',
-  '今天你回家时第一件事做什么？',
-  '今天你路过镜子时看了自己几秒？',
-  '今天你对自己说的一句好话？',
-  '今天你对自己说的一句狠话？',
-  '今天你想给谁发一条很久没发的消息？',
-  '今天你翻到谁的旧照片？',
-  '今天你听谁提起一个旧名字？',
-  '今天你有没有回到一个老地方？',
-  '今天你有没有避开一个老地方？',
-  '今天你走过的路和昨天有什么不同？',
-  '今天你看到的最旧的东西？',
-  '今天你看到的最新的东西？',
-  '今天你有没有觉得这个城市变了一点？',
-  '今天你听见的方言？',
-  '今天你对谁说了“你好”？',
-  '今天你对谁说了“再见”？',
-  '今天你说的最多的一个词？',
-  '今天你最想收回的一句话？',
-  '今天你最想重复的一句话？',
-  '今天你有没有笑得很大声？',
-  '今天你有没有差点哭出来？',
-  '今天你有没有哭？',
-  '今天你有没有忍住眼泪？',
-  '今天你有没有被一件小事击中？',
-  '今天你有没有觉得被理解了？',
-  '今天你有没有觉得无话可说？',
-  '今天你有没有想一个人待着？',
-  '今天你有没有想找个人说话？',
-  '今天你有没有给情绪一个名字？',
-  '今天你的心情用天气来比喻是什么？',
-  '今天有没有一件事让你改变心情？',
-  '今天你有没有一整天都在同一种情绪里？',
-  '今天你有没有情绪上来又下去？',
-  '今天你有没有发现自己在紧绷？',
-  '今天你什么时候松下来了？',
-  '今天你有没有为一件事紧张？',
-  '今天你有没有为一件事释怀？',
-  '今天你脑子里最吵的那个声音在说什么？',
-  '今天你最想关掉的一个念头？',
-  '今天你最想留下的一个念头？',
-  '今天你有没有对着空气叹气？',
-  '今天你有没有觉得今天很长？',
-  '今天你有没有觉得今天很短？',
-  '今天你有没有在夜里特别清醒？',
-  '今天你睡前想放下的那件事是什么？',
-  '今天你想对明天的自己说什么？',
-];
+
 
 function dailyPrompt(date) {
   const d = parseISO(date);
   const start = new Date(d.getFullYear(), 0, 0);
-  const idx = Math.floor((d - start) / 86400000) % JOURNAL_PROMPTS.length;
-  return JOURNAL_PROMPTS[idx];
+  const list = activePrompts();
+  const idx = Math.floor((d - start) / 86400000) % list.length;
+  return list[idx];
 }
 
 const HABIT_DAYS = 14;
@@ -42329,12 +44597,23 @@ function renderSettings(ctx) {
     </div>` : ''}
 
     <section class="card" style="margin-bottom:16px">
+      <div class="card-head"><h3>语言</h3><span class="more">Language</span></div>
+      <div class="li">
+        <div class="li-main"><span class="li-title">界面语言</span><span class="li-sub">切换后立刻生效，不用刷新</span></div>
+        <div class="seg2">
+          <button type="button" class="btn ghost sm ${isEn() ? '' : 'on'}" id="setLangZh">中文</button>
+          <button type="button" class="btn ghost sm ${isEn() ? 'on' : ''}" id="setLangEn">English</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
       <div class="card-head"><h3>账户</h3></div>
       <div style="display:flex;align-items:center;gap:14px">
         <button class="avatar av-edit" id="setAvatar" title="点这里换头像（PNG / JPG / GIF）" style="width:44px;height:44px;font-size:19px">
           ${isDataImage(S.vault?.profile?.avatar)
             ? `<img src="${S.vault.profile.avatar}" alt="">`
-            : esc(initial(acc.displayName || acc.username))}
+            : esc(initial(trName(acc.displayName) || acc.username))}
         </button>
         <div style="flex:1;min-width:0">
           <div style="font-family:var(--f-serif);font-size:19px">${esc(acc.displayName || acc.username || '')}</div>
@@ -42774,6 +45053,8 @@ function renderSettings(ctx) {
         toast(on ? '拆封时要按住左键，划过蜡封' : '到期后直接打开');
       });
       on('#setKeys', () => ctx.openShortcuts?.());
+      on('#setLangZh', () => ctx.setLang?.('zh'));
+      on('#setLangEn', () => ctx.setLang?.('en'));
       on('#tourOverview', () => ctx.startTutorial?.('overview'));
       on('#tourDetail', () => ctx.openTutorialPicker?.());
       on('#setAssets', () => openAttachments(ctx));
@@ -43735,7 +46016,7 @@ function renderShell() {
       <div class="user-chip" id="userChip">
         <div class="avatar">${isDataImage(S.vault?.profile?.avatar)
           ? `<img src="${S.vault.profile.avatar}" alt="">`
-          : esc(initial(acc.displayName || acc.username))}</div>
+          : esc(initial(trName(acc.displayName) || acc.username))}</div>
         <div class="uc-main">
           <b>${esc(acc.displayName || acc.username || '')}</b>
           <small>@${esc(acc.username || '')}</small>
@@ -43801,7 +46082,7 @@ function refreshUser() {
   const acc = S.account || {};
   box.innerHTML = isDataImage(S.vault?.profile?.avatar)
     ? `<img src="${S.vault.profile.avatar}" alt="">`
-    : esc(initial(acc.displayName || acc.username));
+    : esc(initial(trName(acc.displayName) || acc.username));
 }
 
 function updateNav(hash) {
@@ -43861,6 +46142,7 @@ async function relock(forget) {
   closeSheet(true);
   renderShellOnce = false;
   showGate('login');
+  announceExtState();
 }
 
 /* ============================== 自动锁定 ============================== */
@@ -43968,6 +46250,7 @@ const ctx = {
   search: (q) => { setSearchQuery(q); go('#/search'); },
   closePalette: () => closePalette(),
   closeSheet: () => closeSheet(true),
+  setLang: (l) => { setLang(l); renderShell(); paint(); translateDom(document.body); },
   startTutorial: (id) => startTutorial(id, ctx),
   openTutorialPicker: () => openTutorialPicker(ctx),
   openNote: (id, opts) => openNoteById(id, ctx, opts),
@@ -44308,10 +46591,11 @@ function enterApp() {
   gateEl.hidden = true;
   gateEl.innerHTML = '';
   appEl.hidden = false;
-  if (!renderShellOnce) { renderShell(); renderShellOnce = true; initPlayer($('#npSlot'), ctx); }
+  if (!renderShellOnce) { renderShell(); renderShellOnce = true; initPlayer($('#npSlot'), ctx); initI18n(); }
   paint({ scroll: true, animate: true });
   initPreview(ctx);
   initMoment(ctx);
+  initExtBridge(ctx);
   initFluidSegs();
 }
 
@@ -44478,6 +46762,7 @@ window.addEventListener('beforeunload', (e) => {
   if (S.dirty && S.ready && !S.guest) { e.preventDefault(); e.returnValue = ''; }
 });
 
+initI18n();
 boot().catch((e) => {
   bootFail('启动时出错：' + (e && e.message ? e.message : e));
 });

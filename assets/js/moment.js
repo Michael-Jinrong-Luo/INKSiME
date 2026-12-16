@@ -14,8 +14,8 @@ import * as SND from './audio.js';
 import { mentionDisplay, openMentionTarget } from './mentions.js';
 
 const KEY = 'inksime.moment.v1';
-const MOMENT_KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸', text: '文字' };
-const MOMENT_KIND_ICON = { note: 'notes', journal: 'journal', shelf: 'shelf', sticker: 'board', text: 'quote' };
+const MOMENT_KIND_LABEL = { note: '笔记', journal: '日记', shelf: '收藏', sticker: '贴纸', text: '文字', web: '网页' };
+const MOMENT_KIND_ICON = { note: 'notes', journal: 'journal', shelf: 'shelf', sticker: 'board', text: 'quote', web: 'share' };
 
 let items = loadMoments();
 let ctxRef = null;
@@ -42,7 +42,14 @@ const momentUid = () => 'm' + Date.now().toString(36) + Math.random().toString(3
 export const momentItems = () => [...items];
 export const momentCount = () => items.length;
 
-export function addMoment({ kind, ref, text = '', display = '', source = null }) {
+/** 从 localStorage 重新读一遍（多标签页 / 扩展桥都走这里，别让两个标签页互相覆盖）。 */
+export function reloadMoments() {
+  items = loadMoments();
+  paintMoment();
+  if (panel && !panel.hidden) paintMomentPanel();
+}
+
+export function addMoment({ kind, ref, text = '', display = '', source = null, url = '' }) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
   if (!kind || !ref || !clean) return null;
   const same = items.find((x) => x.kind === kind && x.ref === ref && x.text === clean);
@@ -59,6 +66,7 @@ export function addMoment({ kind, ref, text = '', display = '', source = null })
     source: source || { kind, ref, title: mentionDisplay(kind, ref) },
     pinned: false, at: Date.now(),
   };
+  if (url) it.url = String(url);        // 浏览器扩展「此刻」带进来的来源网址（可不带）
   items.unshift(it);
   items = items.slice(0, 60);
   saveMoments();
@@ -108,7 +116,7 @@ function paintMomentPanel() {
       ${it.pinned ? '<span class="mp-pin" title="已固定">固定</span>' : ''}
       <button class="btn quiet icon mp-x" data-mdel="${it.id}" title="移出此刻">${icon('x', 12)}</button>
     </div>`).join('')
-    : '<p class="mp-empty">此刻是空的。<br>在笔记、日记、收藏或贴纸里选中一句话，右键「引用到此刻」。</p>';
+    : '<p class="mp-empty">此刻是空的。<br>在笔记、日记、收藏、贴纸或网页上选中一句话，右键「引用到此刻」。</p>';
   list.querySelectorAll('[data-mid]').forEach((el) => {
     const it = items.find((x) => x.id === el.dataset.mid);
     if (!it) return;
@@ -330,6 +338,9 @@ export function initMoment(ctx) {
     if (e.key === 'Escape') { closeQuoteMenu(); closeMomentAsk(); closeMomentPanel(); }
   }, true);
   window.addEventListener('scroll', () => { closeQuoteMenu(); }, true);
+  // 同一份 localStorage 在别的标签页被改写（例如第二个 INKSiME 标签页里的扩展桥）：跟着刷新
+  window.addEventListener('storage', (e) => { if (e.key === KEY) reloadMoments(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadMoments(); });
   paintMoment();
 }
 
