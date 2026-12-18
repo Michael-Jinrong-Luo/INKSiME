@@ -16,7 +16,7 @@ import { icon } from './icons.js';
 import {
   esc, todayISO, isoOf, parseISO, addDays, diffDays, WEEK_CN, WEEK_FULL,
   fmtDateCN, fmtDateShort, fmtWhen, fmtClock, nowLocalValue, sealMs, countdown,
-  relTime, relDay, num, money, sum, groupBy, stripMd, initial, debounce, isDataImage,
+  relTime, relDay, num, money, sum, groupBy, stripMd, initial, debounce, isDataImage, ASSET_BASE,
 } from './utils.js';
 import { md, outlineOf } from './markdown.js';
 import { renderBoards, renderBoard, focusStickerOnBoard } from './board.js';
@@ -5236,8 +5236,8 @@ export function renderSettings(ctx) {
         <div class="li-main"><span class="li-title">标签页图标</span>
           <span class="li-sub">默认是先生这版；选「女士」换成另一枚（只在这台设备上）</span></div>
         <div class="icon-pick" id="setIcon">
-          <button type="button" data-icon="male" title="默认（先生）" class="${(S.vault?.settings?.icon || 'male') !== 'female' ? 'on' : ''}"><img src="./icon-180.png" alt=""></button>
-          <button type="button" data-icon="female" title="女士" class="${S.vault?.settings?.icon === 'female' ? 'on' : ''}"><img src="./icon-180-2.png" alt=""></button>
+          <button type="button" data-icon="male" title="默认（先生）" class="${(S.vault?.settings?.icon || 'male') !== 'female' ? 'on' : ''}"><img src="${ASSET_BASE}icon-180.png" alt=""></button>
+          <button type="button" data-icon="female" title="女士" class="${S.vault?.settings?.icon === 'female' ? 'on' : ''}"><img src="${ASSET_BASE}icon-180-2.png" alt=""></button>
         </div>
       </div>
       <div class="li">
@@ -5351,7 +5351,7 @@ export function renderSettings(ctx) {
       const on = (sel, fn) => { const el = root.querySelector(sel); if (el) el.onclick = fn; };
       mountSelects(root);
 
-      on('#setSignup', () => location.reload());
+      on('#setSignup', () => (ctx.exitGuest ? ctx.exitGuest() : location.reload()));
 
       root.querySelectorAll('[data-look]').forEach((b) => b.onclick = () => {
         ctx.setLook({ accent: b.dataset.look });

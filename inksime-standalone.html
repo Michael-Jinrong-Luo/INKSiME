@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet"/>
-<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="manifest" href="./manifest.webmanifest"/>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -8541,8 +8541,12 @@ html.lang-en .settings .field .lab{letter-spacing:.08em}
     if (localStorage.getItem('inksime.icon') === 'female') {
       var f = document.getElementById('appFavicon');
       var t = document.getElementById('appTouchIcon');
-      if (f) f.href = './favicon2.ico';
-      if (t) t.href = './icon-180-2.png';
+      var assetBase = './';
+      if (location.protocol !== 'file:') {
+        assetBase = String(location.pathname || '/').replace(/[^/]*$/, '').replace(/guest\/$/i, '');
+      }
+      if (f) f.href = assetBase + 'favicon2.ico';
+      if (t) t.href = assetBase + 'icon-180-2.png';
     }
   } catch (e) { /* 隐私模式 */ }
 
@@ -8759,6 +8763,15 @@ window.__inksimeAudio = {"click":"data:audio/mpeg;base64,//NwxAAkC/5iIUFAARCACR+
 
 /* ==================== utils.js ==================== */
 // utils.js — small, dependency-free helpers
+/** 静态资源根路径（绝对）：http(s) 下是站点根（/guest/ 页面、pushState 之后都用它）；file:// 单文件版仍是当前目录 */
+const ASSET_BASE = (() => {
+  try {
+    if (location.protocol === 'file:') return './';
+    const dir = (location.pathname || '/').replace(/[^/]*$/, '');
+    return dir.replace(/guest\/$/i, '');
+  } catch { return './'; }
+})();
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
@@ -13109,6 +13122,7 @@ const kb = (bytes) => `${(bytes / 1024).toFixed(0)} KB`;
 //   3. 不泄露 —— 声音不落盘，也不经过网络。
 // 代价是必须自己捏音色，所以下面每个函数都是一段"配方"，而不是一次播放。
 
+
 const AC = window.AudioContext || window.webkitAudioContext || null;
 
 let acx = null;          // AudioContext，第一次有用户手势时才创建
@@ -13255,7 +13269,7 @@ async function fetchSample(c, id) {
   if (BUNDLED && BUNDLED[id]) {
     return c.decodeAudioData(b64buf(String(BUNDLED[id]).replace(/^data:[^,]*,/, '')));
   }
-  const res = await fetch('./assets/audio/' + id + '.mp3');
+  const res = await fetch(ASSET_BASE + 'assets/audio/' + id + '.mp3');
   if (!res.ok) throw new Error('missing ' + id);
   return c.decodeAudioData(await res.arrayBuffer());
 }
@@ -45544,8 +45558,8 @@ function renderSettings(ctx) {
         <div class="li-main"><span class="li-title">标签页图标</span>
           <span class="li-sub">默认是先生这版；选「女士」换成另一枚（只在这台设备上）</span></div>
         <div class="icon-pick" id="setIcon">
-          <button type="button" data-icon="male" title="默认（先生）" class="${(S.vault?.settings?.icon || 'male') !== 'female' ? 'on' : ''}"><img src="./icon-180.png" alt=""></button>
-          <button type="button" data-icon="female" title="女士" class="${S.vault?.settings?.icon === 'female' ? 'on' : ''}"><img src="./icon-180-2.png" alt=""></button>
+          <button type="button" data-icon="male" title="默认（先生）" class="${(S.vault?.settings?.icon || 'male') !== 'female' ? 'on' : ''}"><img src="${ASSET_BASE}icon-180.png" alt=""></button>
+          <button type="button" data-icon="female" title="女士" class="${S.vault?.settings?.icon === 'female' ? 'on' : ''}"><img src="${ASSET_BASE}icon-180-2.png" alt=""></button>
         </div>
       </div>
       <div class="li">
@@ -45659,7 +45673,7 @@ function renderSettings(ctx) {
       const on = (sel, fn) => { const el = root.querySelector(sel); if (el) el.onclick = fn; };
       mountSelects(root);
 
-      on('#setSignup', () => location.reload());
+      on('#setSignup', () => (ctx.exitGuest ? ctx.exitGuest() : location.reload()));
 
       root.querySelectorAll('[data-look]').forEach((b) => b.onclick = () => {
         ctx.setLook({ accent: b.dataset.look });
@@ -46408,8 +46422,8 @@ function initTheme() {
   applyLook();
 }
 /** 标签页图标：默认是先生那一版，选「女士」换成另一枚。同时写一份本机缓存，下次启动前就能摆好。 */
-const APP_ICON = { male: './favicon.ico', female: './favicon2.ico' };
-const APP_TOUCH = { male: './icon-180.png', female: './icon-180-2.png' };
+const APP_ICON = { male: ASSET_BASE + 'favicon.ico', female: ASSET_BASE + 'favicon2.ico' };
+const APP_TOUCH = { male: ASSET_BASE + 'icon-180.png', female: ASSET_BASE + 'icon-180-2.png' };
 
 function applyAppIcon(kind) {
   const k = kind === 'female' ? 'female' : 'male';
@@ -46483,7 +46497,14 @@ function switchGateLang(lang) {
 }
 
 function bindGateCommon() {
-  $$('#gate [data-act="guest"]').forEach((a) => { a.onclick = () => enterGuest(); });
+  $$('#gate [data-act="guest"]').forEach((a) => {
+    a.onclick = (e) => {
+      // 中键 / Ctrl+点击 / 右键：交给浏览器在新标签页打开 /guest/
+      if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1)) return;
+      if (e) e.preventDefault();
+      enterGuest();
+    };
+  });
   $$('#gate [data-act="help"]').forEach((a) => { a.onclick = () => openHelp(); });
   $$('#gate [data-glang]').forEach((b) => { b.onclick = () => switchGateLang(b.dataset.glang); });
 }
@@ -46501,10 +46522,36 @@ const setGuestFlag = (on) => {
   try { on ? sessionStorage.setItem(GUEST_FLAG, '1') : sessionStorage.removeItem(GUEST_FLAG); } catch (e) { /* 隐私模式 */ }
 };
 
+/** 当前是不是独立的游客演示页 /guest/（唯一不带 # 的路由，搜索引擎可以直接收录） */
+function onGuestPath() {
+  try {
+    const p = (location.pathname || '/').replace(/index\.html?$/i, '');
+    return /(?:^|\/)guest\/?$/i.test(p);
+  } catch { return false; }
+}
+
+/** 游客页的干净地址：保留 ?lang=zh&notour=1 这类查询与当前 hash，方便刷新和测试 */
+function guestHref() {
+  const base = location.protocol === 'file:' ? './' : ASSET_BASE;
+  return base + 'guest/' + (location.search || '') + (location.hash || '');
+}
+
 async function enterGuest({ restored = false } = {}) {
   try {
     await startGuest();
     setGuestFlag(true);
+    // 从首页点「游客模式」时，把地址栏换成真正的 /guest/（不刷新、保留状态）
+    if (!onGuestPath()) {
+      try {
+        // replaceState 之后文档基地址变成 /guest/；先把图标/manifest 的 href 钉成绝对地址，
+        // 否则浏览器会按新地址去请求 /guest/favicon.ico（404）
+        for (const sel of ['#appFavicon', '#appTouchIcon', 'link[rel="manifest"]']) {
+          const el = document.querySelector(sel);
+          if (el && el.getAttribute('href')) el.setAttribute('href', el.href);
+        }
+        history.replaceState(history.state, '', guestHref());
+      } catch (e) { /* 旧浏览器忽略 */ }
+    }
     enterApp();
     toast(restored ? '回到刚才的游客模式（刷新会清空，记得先导出）' : '游客模式：随便点，什么都不会被保存', 'ok', 3800);
   } catch (e) {
@@ -46523,6 +46570,11 @@ async function exitGuest() {
   });
   if (!ok) return;
   setGuestFlag(false);
+  if (onGuestPath()) {
+    // 从 /guest/ 退出时不能 reload（会又落回游客页），回到首页的登录 / 连接门
+    location.href = (location.protocol === 'file:' ? '/' : ASSET_BASE) + (location.search || '');
+    return;
+  }
   location.reload();
 }
 
@@ -46639,7 +46691,7 @@ function gateSetup() {
     </form>
     <div class="gate-foot">
       <a data-act="login">已经有账号，去登录</a>
-      <a data-act="guest">游客模式 · 随便看看</a>
+      <a data-act="guest" href="/guest/">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
       <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>`);
@@ -46717,7 +46769,7 @@ function gateRegister() {
     <div class="gate-foot">
       <a data-act="login">已有账号，去登录</a>
       <a data-act="setup">切换存储</a>
-      <a data-act="guest">游客模式 · 随便看看</a>
+      <a data-act="guest" href="/guest/">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
       <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
@@ -46801,7 +46853,7 @@ function gateLogin() {
     <div class="gate-foot">
       <a data-act="register">注册新账号</a>
       <a data-act="setup">切换存储</a>
-      <a data-act="guest">游客模式 · 随便看看</a>
+      <a data-act="guest" href="/guest/">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
       <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
@@ -47351,7 +47403,7 @@ function maybeAnniversary() {
 /* ============================== help ============================== */
 function openHelp() {
   const guestBtn = !S.ready
-    ? '<button class="btn sm" id="helpGuest" style="margin-left:auto">游客模式试试 →</button>'
+    ? '<a class="btn sm" id="helpGuest" href="/guest/" style="margin-left:auto">游客模式试试 →</a>'
     : '<button class="btn sm" id="helpClose" style="margin-left:auto">知道了</button>';
 
   openSheet({
@@ -47416,7 +47468,12 @@ function openHelp() {
       </section>`,
     footer: `<span class="hint">之后可以在设置里再看</span>${guestBtn}`,
     onMount(sheet) {
-      sheet.querySelector('#helpGuest')?.addEventListener('click', () => { closeSheet(true); enterGuest(); });
+      sheet.querySelector('#helpGuest')?.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
+        e.preventDefault();
+        closeSheet(true);
+        enterGuest();
+      });
       sheet.querySelector('#helpClose')?.addEventListener('click', () => closeSheet(true));
     },
   });
@@ -47439,7 +47496,7 @@ function enterApp() {
   markBooted();
   // 离线：装到桌面 / 断网也能开。file:// 下没有 service worker，跳过
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    navigator.serviceWorker.register(ASSET_BASE + 'sw.js', { updateViaCache: 'none' })
       .then((reg) => { reg.update().catch(() => {}); })   // 每次开页都问一次：有新版本就装上
       .catch(() => { /* 离线不是必须的 */ });
   }
@@ -47476,6 +47533,12 @@ async function boot() {
   if (lk) {
     markBooted();
     openLook(lk);
+    return;
+  }
+
+  // /guest/ 是唯一不带 # 的页面路由：直接进入游客演示（可被搜索引擎单独收录）
+  if (onGuestPath()) {
+    enterGuest({ restored: false });
     return;
   }
 

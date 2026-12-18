@@ -1,4 +1,13 @@
 // utils.js — small, dependency-free helpers
+/** 静态资源根路径（绝对）：http(s) 下是站点根（/guest/ 页面、pushState 之后都用它）；file:// 单文件版仍是当前目录 */
+export const ASSET_BASE = (() => {
+  try {
+    if (location.protocol === 'file:') return './';
+    const dir = (location.pathname || '/').replace(/[^/]*$/, '');
+    return dir.replace(/guest\/$/i, '');
+  } catch { return './'; }
+})();
+
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
