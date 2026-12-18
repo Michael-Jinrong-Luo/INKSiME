@@ -24,7 +24,7 @@ import { initPreview } from './preview.js';
 import { initFluidSegs } from './fluidseg.js';
 import { lookToken, openLook } from './look.js';
 import { icon } from './icons.js';
-import { $, $$, esc, initial, todayISO, addDays, debounce, withTimeout, isDataImage, stripMd, ASSET_BASE } from './utils.js';
+import { $, $$, esc, initial, todayISO, addDays, debounce, withTimeout, isDataImage, stripMd } from './utils.js';
 import { toast, closeSheet, openSheet, sheetOpen, confirmDialog } from './ui.js';
 import * as SND from './audio.js';
 
@@ -119,8 +119,8 @@ function initTheme() {
   applyLook();
 }
 /** 标签页图标：默认是先生那一版，选「女士」换成另一枚。同时写一份本机缓存，下次启动前就能摆好。 */
-const APP_ICON = { male: ASSET_BASE + 'favicon.ico', female: ASSET_BASE + 'favicon2.ico' };
-const APP_TOUCH = { male: ASSET_BASE + 'icon-180.png', female: ASSET_BASE + 'icon-180-2.png' };
+const APP_ICON = { male: './favicon.ico', female: './favicon2.ico' };
+const APP_TOUCH = { male: './icon-180.png', female: './icon-180-2.png' };
 
 function applyAppIcon(kind) {
   const k = kind === 'female' ? 'female' : 'male';
@@ -194,18 +194,10 @@ function switchGateLang(lang) {
 }
 
 function bindGateCommon() {
-  $$('#gate [data-act="guest"]').forEach((a) => {
-    a.onclick = (e) => {
-      // 中键 / Ctrl+点击 / 右键：交给浏览器在新标签页打开 /guest/
-      if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1)) return;
-      if (e) e.preventDefault();
-      enterGuest();
-    };
-  });
+  $$('#gate [data-act="guest"]').forEach((a) => { a.onclick = () => enterGuest(); });
   $$('#gate [data-act="help"]').forEach((a) => { a.onclick = () => openHelp(); });
   $$('#gate [data-glang]').forEach((b) => { b.onclick = () => switchGateLang(b.dataset.glang); });
 }
-
 /* ---------------------------------------------------------------
    游客模式的"连续性"
    手机上（尤其 iOS）标签页被系统回收 / 手势返回 / 手滑刷新时，
@@ -219,36 +211,10 @@ const setGuestFlag = (on) => {
   try { on ? sessionStorage.setItem(GUEST_FLAG, '1') : sessionStorage.removeItem(GUEST_FLAG); } catch (e) { /* 隐私模式 */ }
 };
 
-/** 当前是不是独立的游客演示页 /guest/（唯一不带 # 的路由，搜索引擎可以直接收录） */
-function onGuestPath() {
-  try {
-    const p = (location.pathname || '/').replace(/index\.html?$/i, '');
-    return /(?:^|\/)guest\/?$/i.test(p);
-  } catch { return false; }
-}
-
-/** 游客页的干净地址：保留 ?lang=zh&notour=1 这类查询与当前 hash，方便刷新和测试 */
-function guestHref() {
-  const base = location.protocol === 'file:' ? './' : ASSET_BASE;
-  return base + 'guest/' + (location.search || '') + (location.hash || '');
-}
-
 async function enterGuest({ restored = false } = {}) {
   try {
     await startGuest();
     setGuestFlag(true);
-    // 从首页点「游客模式」时，把地址栏换成真正的 /guest/（不刷新、保留状态）
-    if (!onGuestPath()) {
-      try {
-        // replaceState 之后文档基地址变成 /guest/；先把图标/manifest 的 href 钉成绝对地址，
-        // 否则浏览器会按新地址去请求 /guest/favicon.ico（404）
-        for (const sel of ['#appFavicon', '#appTouchIcon', 'link[rel="manifest"]']) {
-          const el = document.querySelector(sel);
-          if (el && el.getAttribute('href')) el.setAttribute('href', el.href);
-        }
-        history.replaceState(history.state, '', guestHref());
-      } catch (e) { /* 旧浏览器忽略 */ }
-    }
     enterApp();
     toast(restored ? '回到刚才的游客模式（刷新会清空，记得先导出）' : '游客模式：随便点，什么都不会被保存', 'ok', 3800);
   } catch (e) {
@@ -267,11 +233,6 @@ async function exitGuest() {
   });
   if (!ok) return;
   setGuestFlag(false);
-  if (onGuestPath()) {
-    // 从 /guest/ 退出时不能 reload（会又落回游客页），回到首页的登录 / 连接门
-    location.href = (location.protocol === 'file:' ? '/' : ASSET_BASE) + (location.search || '');
-    return;
-  }
   location.reload();
 }
 
@@ -388,7 +349,7 @@ function gateSetup() {
     </form>
     <div class="gate-foot">
       <a data-act="login">已经有账号，去登录</a>
-      <a data-act="guest" href="/guest/">游客模式 · 随便看看</a>
+      <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
       <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>`);
@@ -466,7 +427,7 @@ function gateRegister() {
     <div class="gate-foot">
       <a data-act="login">已有账号，去登录</a>
       <a data-act="setup">切换存储</a>
-      <a data-act="guest" href="/guest/">游客模式 · 随便看看</a>
+      <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
       <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
@@ -550,7 +511,7 @@ function gateLogin() {
     <div class="gate-foot">
       <a data-act="register">注册新账号</a>
       <a data-act="setup">切换存储</a>
-      <a data-act="guest" href="/guest/">游客模式 · 随便看看</a>
+      <a data-act="guest">游客模式 · 随便看看</a>
       <a data-act="help">使用说明</a>
       <a class="gate-gh" href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>GitHub ↗</a>
     </div>
@@ -1100,7 +1061,7 @@ function maybeAnniversary() {
 /* ============================== help ============================== */
 function openHelp() {
   const guestBtn = !S.ready
-    ? '<a class="btn sm" id="helpGuest" href="/guest/" style="margin-left:auto">游客模式试试 →</a>'
+    ? '<button class="btn sm" id="helpGuest" style="margin-left:auto">游客模式试试 →</button>'
     : '<button class="btn sm" id="helpClose" style="margin-left:auto">知道了</button>';
 
   openSheet({
@@ -1165,12 +1126,7 @@ function openHelp() {
       </section>`,
     footer: `<span class="hint">之后可以在设置里再看</span>${guestBtn}`,
     onMount(sheet) {
-      sheet.querySelector('#helpGuest')?.addEventListener('click', (e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
-        e.preventDefault();
-        closeSheet(true);
-        enterGuest();
-      });
+      sheet.querySelector('#helpGuest')?.addEventListener('click', () => { closeSheet(true); enterGuest(); });
       sheet.querySelector('#helpClose')?.addEventListener('click', () => closeSheet(true));
     },
   });
@@ -1193,7 +1149,7 @@ function enterApp() {
   markBooted();
   // 离线：装到桌面 / 断网也能开。file:// 下没有 service worker，跳过
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register(ASSET_BASE + 'sw.js', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then((reg) => { reg.update().catch(() => {}); })   // 每次开页都问一次：有新版本就装上
       .catch(() => { /* 离线不是必须的 */ });
   }
@@ -1230,12 +1186,6 @@ async function boot() {
   if (lk) {
     markBooted();
     openLook(lk);
-    return;
-  }
-
-  // /guest/ 是唯一不带 # 的页面路由：直接进入游客演示（可被搜索引擎单独收录）
-  if (onGuestPath()) {
-    enterGuest({ restored: false });
     return;
   }
 

@@ -14,12 +14,8 @@
     if (localStorage.getItem('inksime.icon') === 'female') {
       var f = document.getElementById('appFavicon');
       var t = document.getElementById('appTouchIcon');
-      var assetBase = './';
-      if (location.protocol !== 'file:') {
-        assetBase = String(location.pathname || '/').replace(/[^/]*$/, '').replace(/guest\/$/i, '');
-      }
-      if (f) f.href = assetBase + 'favicon2.ico';
-      if (t) t.href = assetBase + 'icon-180-2.png';
+      if (f) f.href = './favicon2.ico';
+      if (t) t.href = './icon-180-2.png';
     }
   } catch (e) { /* 隐私模式 */ }
 

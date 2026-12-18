@@ -6,8 +6,6 @@
 //   3. 不泄露 —— 声音不落盘，也不经过网络。
 // 代价是必须自己捏音色，所以下面每个函数都是一段"配方"，而不是一次播放。
 
-import { ASSET_BASE } from './utils.js';
-
 const AC = window.AudioContext || window.webkitAudioContext || null;
 
 let acx = null;          // AudioContext，第一次有用户手势时才创建
@@ -154,7 +152,7 @@ async function fetchSample(c, id) {
   if (BUNDLED && BUNDLED[id]) {
     return c.decodeAudioData(b64buf(String(BUNDLED[id]).replace(/^data:[^,]*,/, '')));
   }
-  const res = await fetch(ASSET_BASE + 'assets/audio/' + id + '.mp3');
+  const res = await fetch('./assets/audio/' + id + '.mp3');
   if (!res.ok) throw new Error('missing ' + id);
   return c.decodeAudioData(await res.arrayBuffer());
 }
