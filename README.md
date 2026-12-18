@@ -319,8 +319,7 @@ inksime/
 
 ## 附：搜索收录与部署
 
-- 主入口 `https://inksime.jr-l.com/`，游客演示页 `https://inksime.jr-l.com/guest/`（独立路径，不带 `#`，可被搜索引擎单独收录）；`robots.txt`、`sitemap.xml`、`404.html`、`CNAME`、`.nojekyll` 与 `index.html` 的 SEO/分享 meta 都已就位。
-- `guest/index.html` 由 `node build-guest.mjs` 从 `index.html` 生成（改完首页记得重跑一次）。
+- 主入口 `https://inksime.jr-l.com/`；`robots.txt`、`sitemap.xml`、`404.html`、`CNAME`、`.nojekyll` 与 `index.html` 的 SEO/分享 meta 都已就位。
 - 站点默认英文（Google / Bing 先收录）；连接、登录、注册页右上角和设置里可一键切「中文 / English」，选择存在本机。
 - 详细取舍见 [`SEO.md`](./SEO.md)：hash 路由只有首页可收录、客户端语言切换不改变默认索引语言、加密数据与分享链接不进索引、旧域名需 301 到主域名。
 - 搜索「INKSiME」时希望同时出现本站与 GitHub：首页已加 `author`、`rel="me"`、JSON-LD（`WebSite` / `SoftwareApplication` / `Person`，`sameAs` 指向 GitHub 主页与两个仓库）和可见的 GitHub 链接；GitHub 仓库 About 与个人主页也应填上 `INKSiME` 与线上地址，详见 [`SEO.md` §6](./SEO.md)。

@@ -3,22 +3,21 @@
 > 主域名：`https://inksime.jr-l.com/`
 > 这份文档说明站点里与搜索引擎、分享卡片、GitHub Pages 部署有关的文件，以及为什么这样取舍。
 
-## 1. 站点结构：两张可收录页面（首页 + 独立游客页）
+## 1. 站点结构决定了 SEO 只有「一张页面」
 
-INKSiME 主体是**单页应用 + hash 路由**，但**游客演示页 `/guest/` 是真实路径页面**：
+INKSiME 是**单页应用 + hash 路由**：
 
-- 真实 URL 两张：`/`（首页 `index.html`，登录 / 连接门）与 `/guest/`（`guest/index.html`，直接进入游客演示模式）。其余视图仍在 `#/notes`、`#/todos` 这样的 `#` 片段里。
-- 浏览器不会把 `#` 后面的内容发给服务器；搜索引擎也**不会**把 `#/notes` 当成独立页面。所以不再为这些视图各写一条 sitemap；游客页是唯一额外可收录的路由。
-- `/guest/` 从 `index.html` 生成（`node build-guest.mjs`）：同样的应用脚本 + 专属 `title/description/canonical`、`WebPage` JSON-LD、`<noscript>` 简介，静态资源用站点绝对路径（`/assets/…`），所以放在子目录也能跑；`app.js` 检测到路径是 `/guest/` 就自动 `startGuest()`，从首页点「游客模式」也会用 `replaceState` 把地址栏切到 `/guest/`（不刷新、保留查询参数与 `#` hash）。
-- 也正因为其余路由是 hash，GitHub Pages 不需要「把任意路径重写到 index.html」的 SPA fallback；除了 `/guest/` 目录与根路径 `/`，其他未知路径交给 `404.html` 引导回首页。
+- 唯一的真实 URL 是 `/`（`index.html`）。
+- 笔记 / 待办 / 日记 / 剪贴板 / 设置等视图都在 `#/notes`、`#/todos` 这样的 `#` 片段里。
+- 浏览器不会把 `#` 后面的内容发给服务器；搜索引擎也**不会**把 `#/notes` 当成独立页面。所以站点只有一张可收录页面，不需要也不应该给这些视图各写一条 sitemap。
+- 也正因为是 hash 路由，GitHub Pages 不需要「把任意路径重写到 index.html」的 SPA fallback；只有根路径 `/` 有效，其他路径交给 `404.html` 引导回首页。
 
 ## 2. 站点文件（都在 `inksime/` 根目录）
 
 | 文件 | 作用 |
 | --- | --- |
 | `robots.txt` | 允许抓取首页与静态资源；禁止抓取 `inksime-standalone.html`、`_bf.html`、`404.html`；声明 sitemap 地址 |
-| `sitemap.xml` | 列 `https://inksime.jr-l.com/` 与 `https://inksime.jr-l.com/guest/` 两条，带 `lastmod` |
-| `guest/index.html` | 独立游客演示页（`/guest/`）：游客模式直入、独立 SEO meta / canonical / JSON-LD；由 `build-guest.mjs` 从 `index.html` 生成 |
+| `sitemap.xml` | 只列 `https://inksime.jr-l.com/` 一条，带 `lastmod` |
 | `404.html` | GitHub Pages 对未知路径返回的页面：`noindex` + 立刻跳回 `/` |
 | `CNAME` | GitHub Pages 自定义域名：`inksime.jr-l.com` |
 | `.nojekyll` | 关掉 GitHub Pages 的 Jekyll 处理，避免下划线开头的文件被忽略、也避免构建步骤 |
@@ -33,9 +32,9 @@ Google 渲染单页应用时要抓取 `assets/js/*.js`、`assets/css/app.css`、
 - `_bf.html`：开发期的 CSS 3D 小测试页，不是产品内容；
 - `404.html`：错误页，`noindex` 已写明，也用 robots 挡一层。
 
-### sitemap 为什么只有两条 URL
+### sitemap 为什么只有一条 URL
 
-hash 片段不是 URL 的一部分（至少不发给服务器），搜索引擎也不会按片段拆分索引，所以 sitemap 只列两张真实页面：首页 `/` 与游客页 `/guest/`。`lastmod` 在每次正式发布时顺手改成当天即可（不需要每天改）。
+hash 片段不是 URL 的一部分（至少不发给服务器），搜索引擎也不会按片段拆分索引，所以 sitemap 只列主入口。`lastmod` 在每次正式发布时顺手改成当天即可（不需要每天改）。
 
 ### canonical / Open Graph / Twitter Card
 
@@ -52,7 +51,7 @@ hash 片段不是 URL 的一部分（至少不发给服务器），搜索引擎�
 
 ## 4. 发布后要做的一次性动作
 
-1. 在 Google Search Console / Bing Webmaster Tools 添加 `https://inksime.jr-l.com/`，验证域名所有权，提交 `https://inksime.jr-l.com/sitemap.xml`；对 `/` 与 `/guest/` 各点一次「网址检查 → 请求编入索引」。
+1. 在 Google Search Console / Bing Webmaster Tools 添加 `https://inksime.jr-l.com/`，验证域名所有权，提交 `https://inksime.jr-l.com/sitemap.xml`。
 2. 检查旧域名 `inksime.zone.id`（以及保留中的 `inksime.cc.cd`）是否都 301 到主域名；若某条不跳转，搜索引擎会把两边当成两个站点。
 3. 用 `site:inksime.jr-l.com` 看收录是否只有首页；若出现 `inksime-standalone.html`，确认部署的是新版 `robots.txt` 与单文件版 `noindex`。
 4. 每次大改动发布后，在 Search Console 用「网址检查 → 请求编入索引」重新抓一次首页即可。
@@ -91,15 +90,3 @@ hash 片段不是 URL 的一部分（至少不发给服务器），搜索引擎�
 3. **Bing Webmaster Tools**：提交 sitemap，并用 URL Inspection 检查首页与 GitHub 仓库 URL；Bing 对 GitHub 仓库页收录通常较快。
 4. 可选但有效：在 GitHub 仓库加一个小徽章 / 在 README 的第一句话里同时出现 `INKSiME` 与 `inksime.jr-l.com`；在社交或论坛分享时直接贴 GitHub 仓库链接和站点链接，外部反向链接会加速两个 URL 同时出现在品牌词结果里。
 5. 搜索验证：过几天搜 `INKSiME`（以及 `INKSiME journal`、`INKSiME GitHub`），观察结果中是否同时出现 `inksime.jr-l.com` 和 `github.com/Michael-Jinrong-Luo/INKSiME`。搜索引擎收录需要时间，且结果不是站点能完全控制的；以上做的是把能给的信号做到最明确。
-
-
-## 7. 游客页 `/guest/` 与 Bing 收录（2026-12-18）
-
-- **为什么游客页要去掉 `#`**：只有真实路径（`/guest/`）能进 sitemap、能被 Google / Bing 当成独立页面收录；`#/guest` 这种片段不会发给服务器。首页登录门的「游客模式 · 随便看看」与帮助面板的「游客模式试试」都是真 `<a href="/guest/">` 链接，中键 / Ctrl+点击可新标签打开；点击后 `history.replaceState` 把地址栏换成 `/guest/?…`（不刷新、不丢状态）。
-- **页面隔离**：`/guest/` 在 `boot()` 里优先于「读取本地配置 / 恢复会话 / 登录门」判断，直接 `startGuest()`；即使本机有真实记录馆，游客页也只跑内存示例数据，不碰 IndexedDB 会话与密钥。退出游客时从 `/guest/` 用 `location.href` 回首页，避免 reload 又落回游客页。
-- **资源路径**：游客页在子目录，HTML 里资源改绝对路径（`/assets/...`、`/manifest.webmanifest`、`/favicon.ico`）；`utils.js` 导出 `ASSET_BASE`（http(s) 下为站点根、`file://` 下为 `./`），录音请求、图标、Service Worker 注册都用它；`replaceState` 前把 `<link rel=icon>/manifest` 的 href 钉成绝对地址，避免浏览器去请求 `/guest/favicon.ico`；Service Worker 缓存 `./guest/` 并在 `guest` 导航离线时优先用游客页回退。
-- **Bing URL Inspection 报错排查**（2026-12-18）：实测 `https://inksime.jr-l.com/` 对 `bingbot` User-Agent 返回 200（`Content-Type: text/html`、`server: cloudflare`），`robots.txt` 返回 200 且允许 `/` 与 `/guest/`，页面 meta 为 `index,follow`，`x-robots-tag` 无。DNS 解析到 Cloudflare Anycast IP（172.67.192.186 / 104.21.x.x），响应同时带 `server: cloudflare` + `cf-ray` 与 GitHub Pages 源站头（`x-github-request-id`、`via: 1.1 varnish`、`x-served-by`），说明域名在 Cloudflare 开了**橙色云代理**，再回源到 GitHub Pages。Bing 的「Live URL Tested page」能拿到 200 但 URL Inspection 报 `Error encountered while inspecting Live URL` 时，优先排查：
-  1. 在 Cloudflare DNS 把 `inksime` 的 CNAME 改成 **DNS only（灰云）** 让流量直达 GitHub Pages（GitHub Pages 本身有 Fastly CDN + 证书，双 CDN 容易让 Bing / 验证器出问题，也可能影响 GitHub 自定义域名证书续期）；若必须代理，关闭 Bot Fight Mode / JS Challenge 对已验证 Bingbot 的拦截，并关闭 Rocket Loader、Auto Minify（避免改写 HTML/JS 与 JSON-LD 哈希）。
-  2. 在 Bing Webmaster Tools 重新点 Retry / 重新验证站点、提交 sitemap，并对 `/` 与 `/guest/` 用 URL Submission；等几分钟到几小时。
-  3. 报错若是瞬时的，Live URL 测试 200 说明站点本身没问题；可隔一会儿再试。
-- **robots.txt** 明确写了 `User-agent: Bingbot / Allow: /` 与 `Allow: /guest/`；`sitemap.xml` 两条 URL 都带 `lastmod`。

@@ -1,17 +1,11 @@
 # INKSiME · 私人记录馆 · https://inksime.jr-l.com/
-# 可收录页面两张：首页 / 与独立游客演示页 /guest/（唯一不带 # 的页面路由）。
-# 其余视图仍走 #/ 片段，片段不会发到服务器，也不是独立 URL。
+# 页面只有首页这一张（其余视图走 #/ 片段，片段不会发到服务器，也不是独立 URL）。
 # 私人记录不在网页里：它们加密后保存在每个用户自己的 GitHub 仓库。
 
 User-agent: *
 Allow: /
-Allow: /guest/
 Disallow: /inksime-standalone.html
 Disallow: /_bf.html
 Disallow: /404.html
-
-# 明确欢迎 Bingbot（Bing 收录与 URL 检查用）
-User-agent: Bingbot
-Allow: /
 
 Sitemap: https://inksime.jr-l.com/sitemap.xml
