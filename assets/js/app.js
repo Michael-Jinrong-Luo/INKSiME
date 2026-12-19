@@ -198,6 +198,7 @@ function bindGateCommon() {
   $$('#gate [data-act="help"]').forEach((a) => { a.onclick = () => openHelp(); });
   $$('#gate [data-glang]').forEach((b) => { b.onclick = () => switchGateLang(b.dataset.glang); });
 }
+
 /* ---------------------------------------------------------------
    游客模式的"连续性"
    手机上（尤其 iOS）标签页被系统回收 / 手势返回 / 手滑刷新时，

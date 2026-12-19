@@ -447,7 +447,6 @@ html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24
 }
 .guest-bar .gb-cta:hover{color:var(--ink);border-color:var(--ink-4)}
 
-
 /* ---------- help ---------- */
 .help-sec{padding:15px 0;border-bottom:1px solid var(--line-2)}
 .help-sec:first-child{padding-top:0}
