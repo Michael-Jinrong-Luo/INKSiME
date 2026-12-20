@@ -6,6 +6,7 @@ import { openSheet, closeSheet, finishTodo, toast } from './ui.js';
 import { noteHtml, downloadHtmlFile, printDoc } from './exportdoc.js';
 import { buildShareHtml, downloadShare } from './share.js';
 import * as SND from './audio.js';
+import { isEn } from './i18n.js';
 
 function insightHead(eyebrow, title, actions = '') {
   return `<div class="page-head"><div class="ph-main"><div class="eyebrow">${esc(eyebrow)}</div>`
@@ -69,7 +70,9 @@ export function renderCalendar(ctx) {
   if (!weekCursor) weekCursor = today;
   const wStart = addDays(weekCursor, -parseISO(weekCursor).getDay());
   const wDays = Array.from({ length: 7 }, (_, i) => addDays(wStart, i));
-  const wLabel = `${wStart.slice(2, 4)}.${wStart.slice(5).replace('-', '.')} – ${wDays[6].slice(2, 4)}.${wDays[6].slice(5).replace('-', '.')}`;
+  const wLabel = isEn()
+    ? `${Number(wStart.slice(5, 7))}/${Number(wStart.slice(8))} – ${Number(wDays[6].slice(5, 7))}/${Number(wDays[6].slice(8))}`
+    : `${wStart.slice(2, 4)}.${wStart.slice(5).replace('-', '.')} – ${wDays[6].slice(2, 4)}.${wDays[6].slice(5).replace('-', '.')}`;
 
   const ym = `${calCursor.y}-${pad(calCursor.m + 1)}`;
   let daysWithJournal = 0;
@@ -147,7 +150,7 @@ export function renderCalendar(ctx) {
         }).join('')}
       </div>
       <p class="hint" style="margin:10px 2px 0">把一条待办拖到另一天，截止日期就跟着改；点日期头上的数字看那天的全部记录。</p>`
-      : `<div class="cb-head">${WEEK_CN.map((w) => `<span>${w}</span>`).join('')}</div>
+      : `<div class="cb-head">${WEEK_CN.map((w) => `<span${w === '日' ? ' data-i18n-en="S"' : ''}>${w}</span>`).join('')}</div>
       <div class="calbig">${cells.map(cell).join('')}</div>
       <div class="cb-legend">
         <span><i class="d-j"></i>日记</span>

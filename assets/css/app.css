@@ -8395,8 +8395,11 @@ html[data-theme="dark"] .mp-src-card:hover{box-shadow:0 8px 18px rgba(0,0,0,.4)}
 .seg2 .btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 
 html.lang-en .brand-sub{letter-spacing:.14em;font-size:8px;text-transform:uppercase}
-html.lang-en .sidebar{width:232px}
-html.lang-en .app{grid-template-columns:232px minmax(0,1fr)}
+/* 侧栏宽度只在桌面版生效；手机上侧栏是抽屉，不能覆盖 .app 的单列栅格（否则英文界面内容被压成 232px） */
+@media (min-width:981px){
+  html.lang-en .sidebar{width:232px}
+  html.lang-en .app{grid-template-columns:232px minmax(0,1fr)}
+}
 html.lang-en .nav-item{font-size:12px;letter-spacing:.01em;gap:9px}
 html.lang-en .nav-label{letter-spacing:.16em}
 html.lang-en .page-title{letter-spacing:-.015em;font-size:25px}
@@ -8417,3 +8420,72 @@ html.lang-en .tu-card p{line-height:1.65}
 html.lang-en .mp-src-main b{letter-spacing:.01em}
 html.lang-en .ach-card b, html.lang-en .ac-main b{letter-spacing:.01em}
 html.lang-en .settings .field .lab{letter-spacing:.08em}
+
+/* ==========================================================================
+   2026-12-20 · 英文界面 · 手机端与新功能适配（只影响 html.lang-en，不动中文版）
+   ========================================================================== */
+/* 弹层标题下的英文副标题 / 说明：允许换行，不再 nowrap 截断 */
+html.lang-en .sheet-head{flex-wrap:wrap;row-gap:2px}
+html.lang-en .sheet-head .hint{white-space:normal;overflow:visible;text-overflow:clip;flex:1 1 auto;line-height:1.45}
+html.lang-en .sheet-foot > .hint{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+
+/* 命令面板左侧类别（GO TO / ACTIONS）英文更长，留够宽度不压到标题 */
+html.lang-en .pr .pr-kind{width:54px;letter-spacing:.08em}
+
+/* 快速添加行里的优先级下拉：中文两个字 92px 够用，英文 Normal 需要按内容宽 */
+.cap-pri{width:92px;flex:0 0 auto}
+html.lang-en .cap-pri{width:auto;min-width:104px}
+html.lang-en .cap-pri .selwrap{min-width:104px}
+
+/* 这周视图：Wednesday / Thursday 比“周三”长，窄屏把日期列加宽，避免压到正文 */
+@media (max-width:640px){
+  html.lang-en .wk-day{grid-template-columns:88px minmax(0,1fr);gap:8px}
+  html.lang-en .wk-date b{font-size:10.5px;line-height:1.3;letter-spacing:0}
+}
+
+/* 剪贴板顶栏：英文按钮更长，窄屏改成两行（第一行返回+标题，第二行工具），按钮不再被裁掉 */
+@media (max-width:760px){
+  html.lang-en .board-bar{height:auto;min-height:44px;flex-wrap:wrap;padding:6px 8px;row-gap:4px}
+  html.lang-en .board-bar .board-tools{flex:1 1 100%;margin-left:0;justify-content:flex-end;order:5}
+  html.lang-en .board-bar .board-name{max-width:56vw}
+}
+
+/* 关系图里右下角的悬浮 Instant Window：原来 left:calc(50% - 215px) 在 390 宽手机上会跑到屏幕外，
+   改成左右 0 + 自动外边距，始终居中且留出边距（中英文都受益）。 */
+.iw-wrap.is-float .iw-card{left:0;right:0;margin:0 auto;width:min(430px,calc(100vw - 24px))}
+
+/* 英文界面的按钮 / 标签：容易挤坏的小胶囊允许略小字号，避免撑出容器 */
+html.lang-en .chip{letter-spacing:0}
+
+/* 关系图时间切片：「From / To」比「起 / 止」宽，首列 16px 不够会溢出；英文下加宽 */
+html.lang-en .gx-slice label{grid-template-columns:28px minmax(0,1fr) 48px}
+
+/* 账目主行：1965 行那条 6 列桌面栅格写在 980px 媒体查询之后，把手机的两列覆盖掉了，
+   导致窄屏内容撑到 ~640px、整个页面被浏览器缩成 0.6 倍。这里在窄屏重新压回两列。 */
+@media (max-width:980px){
+  .led-form{grid-template-columns:1fr 1fr;gap:9px}
+  .led-form .seg{grid-column:span 2}
+  .led-form #lGo{grid-column:span 2}
+}
+
+/* 日历周视图（英文）：标题变长后把月份/周区间单独放一行，上一周 / 下一周留在第一行，回到今天 + 月/周 放第二行 */
+@media (max-width:640px){
+  html.lang-en .cal-head{flex-wrap:wrap;row-gap:8px}
+  html.lang-en .cal-head > .btn.icon:first-child{order:0}
+  html.lang-en .cal-head .m{order:1;flex:0 1 auto;min-width:0;max-width:calc(100% - 96px);font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.lang-en .cal-head #calNext{order:2;margin-left:0}
+  html.lang-en .cal-head #calToday{order:3;margin-left:0}
+  html.lang-en .cal-head .cal-view{order:4;margin-left:auto}
+  html.lang-en .week-grid{-webkit-overflow-scrolling:touch}
+}
+
+/* 320px 窄屏（老 iPhone SE 等）：英文顶栏按钮更长，会顶破 360px 布局视口，这里收紧并隐藏背景声文字 */
+@media (max-width:360px){
+  html.lang-en .topbar{padding:0 10px;gap:6px}
+  html.lang-en .top-actions{gap:3px}
+  html.lang-en .np-off{padding:0 8px}
+  html.lang-en .np-off span{display:none}
+  html.lang-en #view .li .li-title{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+}
+/* 安静模式：英文 placeholder 两行，给够高度（原来 rows=1 只能看到一行半） */
+html.lang-en .quiet-mode textarea{min-height:3.9em}

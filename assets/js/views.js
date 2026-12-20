@@ -2368,7 +2368,7 @@ export function renderTodos(ctx) {
     <div class="capture split">
       <input id="tInput" placeholder="要做的事… 回车添加" data-autofocus aria-label="新待办">
       <input type="date" id="tDue" class="boxed" style="width:132px;height:32px;font-size:12px;border-color:var(--line);border-bottom:1px solid var(--line)" aria-label="截止日期">
-      <div style="width:92px;flex:0 0 auto">${uiSelect({
+      <div class="cap-pri">${uiSelect({
         id: 'tPri', value: '0', cls: 'sm boxed',
         options: [{ value: '0', label: '普通' }, { value: '1', label: '重要' }, { value: '2', label: '紧急' }],
       })}</div>
@@ -2689,7 +2689,7 @@ export function renderJournal(ctx) {
         </div>
         ${terms.length ? `<div class="cal-terms">${terms.map((t) => `${t.name} ${jCursor.m + 1}/${t.day}`).join('　·　')}</div>` : ''}
         <div class="cal" id="cal">
-          ${WEEK_CN.map((w) => `<div class="dow">${w}</div>`).join('')}
+          ${WEEK_CN.map((w) => `<div class="dow"${w === '日' ? ' data-i18n-en="S"' : ''}>${w}</div>`).join('')}
           ${cells.map((iso) => {
             const e = iso && byDate.get(iso);
             const has = e && (e.body || '').trim();
@@ -3209,7 +3209,7 @@ function openHabitDetail(habit, ctx) {
       </div>
 
       <div class="cal">
-        ${WEEK_CN.map((w) => `<div class="dow">${w}</div>`).join('')}
+        ${WEEK_CN.map((w) => `<div class="dow"${w === '日' ? ' data-i18n-en="S"' : ''}>${w}</div>`).join('')}
         ${cells.map((iso) => {
           if (!iso) return `<div class="cal-cell out"></div>`;
           const n = habitCountOn(cur, iso);
@@ -4761,7 +4761,7 @@ async function collectItems(rawQ, tag) {
   });
   if (want('ledger')) list('ledger').forEach((e) => {
     if (!dateOk(e.date)) return;
-    if (hit(e.note) || hit(e.category)) items.push({ kind: '账目', title: `${e.category} ${money(e.amount)}`, sub: e.date, raw: e.note || '', href: '#/ledger', ledger: e });
+    if (hit(e.note) || hit(e.category)) items.push({ kind: '账目', title: `${trName(e.category)} ${money(e.amount)}`, sub: e.date, raw: e.note || '', href: '#/ledger', ledger: e });
   });
   if (want('habit')) list('habits').forEach((h) => {
     if (hit(h.name)) items.push({ kind: '打卡', title: h.name, sub: `连续 ${habitStreak(h)} 天`, raw: '', href: '#/habits' });

@@ -74,9 +74,9 @@ const BORDERS = [
   { id: 'dashed', label: '虚线' },
 ];
 const SIZES = [
-  { id: 0, label: '小' },
-  { id: 1, label: '中' },
-  { id: 2, label: '大' },
+  { id: 0, label: '小', en: 'Small' },
+  { id: 1, label: '中', en: 'Medium' },
+  { id: 2, label: '大', en: 'Large' },
 ];
 const LEADS = [
   { id: 0, label: '紧凑' },
@@ -4645,7 +4645,7 @@ const linkTouches = (l, id) => l.from === id || targetsOf(l).includes(id);
 
   const segBtns = (items, cur, attr) => items.map((it) => {
     const on = String(cur) === String(it.id);
-    return `<button type="button" class="po-seg${on ? ' on' : ''}" data-${attr}="${it.id}">${it.label}</button>`;
+    return `<button type="button" class="po-seg${on ? ' on' : ''}" data-${attr}="${it.id}"${it.en ? ` data-i18n-en="${it.en}"` : ''}>${it.label}</button>`;
   }).join('');
 
   /* ---------- 工具条 ---------- */
@@ -6981,8 +6981,8 @@ const linkTouches = (l, id) => l.from === id || targetsOf(l).includes(id);
       <div class="po-ink-row">${DOODLE_INKS.map((k) => `<button type="button" class="po-ink${k.id === penInk() ? ' on' : ''}" data-pi="${k.id}"
         style="--c:${k.c}" title="${k.label}"></button>`).join('')}</div>
       <div class="po-h">粗细</div>
-      <div class="po-seg-row">${[['细', 1.4], ['中', 2.4], ['粗', 4.2], ['马克', 8]].map(([t, v]) =>
-        `<button type="button" class="po-seg${Math.abs(penW() - v) < .2 ? ' on' : ''}" data-pw="${v}">${t}</button>`).join('')}</div>
+      <div class="po-seg-row">${[['细', 1.4, 'Fine'], ['中', 2.4, 'Medium'], ['粗', 4.2, 'Thick'], ['马克', 8, 'Marker']].map(([t, v, en]) =>
+        `<button type="button" class="po-seg${Math.abs(penW() - v) < .2 ? ' on' : ''}" data-pw="${v}" data-i18n-en="${en}">${t}</button>`).join('')}</div>
       <div class="po-act-row">
         <button type="button" class="po-act" data-pa="undo">${icon('undo', 12)} 撤销一笔</button>
         <button type="button" class="po-act" data-pa="hide">${icon(st.doodleShow ? 'mute' : 'pen', 12)} ${st.doodleShow ? '藏起批注' : '显示批注'}</button>

@@ -83,6 +83,9 @@ function decorate(el) {
       if (raw < 1) { st.raf = requestAnimationFrame(step); return; }
       paint(t.x, t.y, t.w, t.h, 1);
       st.busy = false;
+      // 动画期间文案可能变了（如中英文切换后按钮变宽）：结束后再对一次尺寸
+      const t2 = targetOf();
+      if (t2 && (Math.abs(t2.x - st.x) > 0.5 || Math.abs(t2.w - st.w) > 0.5)) snap();
     };
     st.raf = requestAnimationFrame(step);
   };
@@ -125,6 +128,8 @@ function decorate(el) {
       if (Math.abs(t.x - st.x) > 0.5 || Math.abs(t.w - st.w) > 0.5) snap();
     });
     ro.observe(el);
+    // 按钮自己的宽度变了也要重新对准（中文→英文后 Month / Week 更长）
+    btns.forEach((b) => ro.observe(b));
   }
 
   // 重渲染续动画：新控件和刚点过的那组标签一致，就从旧位置滑过去

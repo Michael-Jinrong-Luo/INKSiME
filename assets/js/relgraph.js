@@ -9,6 +9,7 @@ import { list, find, visibleNotes, put, makeRecord } from './store.js';
 import { skinRange } from './rangeskin.js';
 import { icon } from './icons.js';
 import { esc, isoOf, todayISO } from './utils.js';
+import { trName, tr } from './i18n.js';
 import { toast, contextMenu } from './ui.js';
 import { qrMatrix } from './qr.js';
 import { openInstant } from './preview.js';
@@ -114,7 +115,7 @@ function gxSetWeight(key, pct) {
 const gxTitle = (kind, r) => {
   if (!r) return '';
   if (kind === 'journal') return r.date ? `${r.date.slice(5, 7)}/${r.date.slice(8)} 的日记` : '一篇日记';
-  if (kind === 'ledger') return `${r.category || '一笔'} ${r.type === 'income' ? '+' : '-'}${r.amount}`;
+  if (kind === 'ledger') return `${trName(r.category || '一笔')} ${r.type === 'income' ? '+' : '-'}${r.amount}`;
   return String(r.title || r.name || gxText(r).slice(0, 20) || '未命名').slice(0, 40);
 };
 
@@ -523,7 +524,7 @@ export function renderGraph(ctx) {
                   <div class="gx-weights">
                     ${['ref', 'tag', 'place', 'day'].map((wk, wi) => { const p = gxWeightPct()[wi]; const label = GX_W_LABEL[wk]; return `
                       <label><span>${label}</span>
-                        <input type="range" data-w="${wk}" min="0" max="100" step="1" value="${p}" aria-label="${label}占多少">
+                        <input type="range" data-w="${wk}" min="0" max="100" step="1" value="${p}" aria-label="${esc(label)}占多少">
                         <b class="mono" data-wv="${wk}">${p}%</b></label>`; }).join('')}
                   </div>
                   <div class="gx-wbar" id="gxWBar"></div>
@@ -1029,7 +1030,7 @@ function mountGraph(root, ctx, firstData) {
   };
 
   const a11y = (n, it) => {
-    n.el.title = `${GX_K[it.kind]} · ${it.title}${it.reasons && it.reasons.length ? `\n${it.reasons.join(' · ')}` : ''}`;
+    n.el.title = `${tr(GX_K[it.kind]) || GX_K[it.kind]} · ${tr(it.title) || it.title}${it.reasons && it.reasons.length ? `\n${it.reasons.map((x) => tr(x) || x).join(' · ')}` : ''}`;
   };
 
   let lastHub = '';
@@ -2518,7 +2519,7 @@ function mountGraph(root, ctx, firstData) {
     prevEl.innerHTML = `
       <header><h4>${GX_K[item.kind]}</h4><span class="gx-mini">${esc(item.day || '')}</span></header>
       <p class="gx-prev-t">${esc(item.title)}</p>
-      <p class="gx-prev-w">${(item.reasons || []).map((r) => esc(r)).join(' · ')}${item.note ? ` · ${esc(item.note)}` : ''}</p>
+      <p class="gx-prev-w">${(item.reasons || []).map((r) => esc(tr(r) || r)).join(' · ')}${item.note ? ` · ${esc(tr(item.note) || item.note)}` : ''}</p>
       <p class="gx-prev-d">这张纸旁边有 ${deg} 条线</p>
       <div class="gx-prev-act">
         <button class="btn ghost sm" data-gxopen="${item.kind}:${item.id}">打开</button>
