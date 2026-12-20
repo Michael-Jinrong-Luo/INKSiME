@@ -321,6 +321,12 @@ inksime/
 
 - 主入口 `https://inksime.jr-l.com/`；`robots.txt`、`sitemap.xml`、`404.html`、`CNAME`、`.nojekyll` 与 `index.html` 的 SEO/分享 meta 都已就位。
 - 站点默认英文（Google / Bing 先收录）；连接、登录、注册页右上角和设置里可一键切「中文 / English」，选择存在本机。
+- **英文界面开放窗口（2026-12-20 起）**：新功能不用改 `assets/js/i18n.js`，在自己模块里登记即可——
+  `import { registerStrings, registerPatterns } from './i18n.js';`
+  `registerStrings('en', { '中文原文': 'English' })` / `registerPatterns('en', [[/^还有 (\d+) 条$/, (m) => `${m[1]} more`]])`；
+  页面脚本里等价的入口是 `window.INKSiME.i18n`。同一个词在不同位置意思不同（如「中」：对齐 = Center、字号 = Medium）时，
+  给元素写 `data-i18n-en="Medium"`；英文比中文长的按钮 / 标题在 `app.css` 里用 `html.lang-en ...` 覆盖（窄屏再套 `@media`），中文样式不动。
+  用户内容（笔记正文、标题、示例数据）不翻；系统块要跳过翻译加 `data-no-i18n`。
 - 详细取舍见 [`SEO.md`](./SEO.md)：hash 路由只有首页可收录、客户端语言切换不改变默认索引语言、加密数据与分享链接不进索引、旧域名需 301 到主域名。
 - 搜索「INKSiME」时希望同时出现本站与 GitHub：首页已加 `author`、`rel="me"`、JSON-LD（`WebSite` / `SoftwareApplication` / `Person`，`sameAs` 指向 GitHub 主页与两个仓库）和可见的 GitHub 链接；GitHub 仓库 About 与个人主页也应填上 `INKSiME` 与线上地址，详见 [`SEO.md` §6](./SEO.md)。
 
