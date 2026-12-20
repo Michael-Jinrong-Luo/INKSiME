@@ -26,6 +26,7 @@
 <meta name="color-scheme" content="light dark"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self' blob:"/>
 <meta name="theme-color" content="#f7f4ed"/>
+<noscript><style>#boot{display:none}</style></noscript>
 <link rel="icon" id="appFavicon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
 <link rel="apple-touch-icon" id="appTouchIcon" href="./icon-180.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -357,7 +358,7 @@ input[type="date"]::-webkit-datetime-edit{color:var(--ink-2)}
 .gate-left{
   background:#15130f;color:#e9e2d3;padding:44px 46px;
   display:flex;flex-direction:column;justify-content:space-between;
-  position:relative;overflow:hidden;
+  position:sticky;top:0;align-self:start;height:100vh;overflow:hidden;
 }
 html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24221e}
 .gate-left::after{
@@ -380,8 +381,21 @@ html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24
 .gate-src a{color:#e9e2d3;border-bottom:1px solid rgba(233,226,211,.34);padding-bottom:1px;transition:color .16s var(--ease),border-color .16s var(--ease)}
 .gate-src a:hover{color:#d98a6e;border-color:#d98a6e}
 .gate-foot a.gate-gh{border-bottom-style:dashed}
-.gate-right{display:flex;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
+.gate-right{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
 .gate-card{width:100%;max-width:412px}
+/* 首页静态正文（#gateAbout）：直接写在 index.html 里，没有 JS 也读得到；字重和节奏比卡片轻一档 */
+.gate-about{width:100%;max-width:412px;margin-top:58px;padding-top:36px;border-top:1px solid var(--line-2);color:var(--ink-2);font-size:13px;line-height:1.95}
+.gate-about h2{font-family:var(--f-serif);font-weight:400;font-size:25px;line-height:1.38;letter-spacing:-.005em;color:var(--ink);margin:0 0 14px}
+.gate-about h3{font-family:var(--f-serif);font-weight:500;font-size:16.5px;line-height:1.5;color:var(--ink);margin:26px 0 10px}
+.gate-about p{margin:0 0 12px}
+.gate-about .ga-lead{font-family:var(--f-serif);font-size:16px;line-height:1.8;color:var(--ink)}
+.gate-about .ga-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.gate-about .ga-list li{position:relative;padding-left:17px}
+.gate-about .ga-list li::before{content:"";position:absolute;left:1px;top:.92em;width:7px;height:1px;background:var(--accent);opacity:.75}
+.gate-about .ga-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin:18px 0 0;font-size:12.5px;line-height:1.7}
+.gate-about .ga-links a{color:var(--ink-2);border-bottom:1px solid var(--line);padding-bottom:1px;text-decoration:none;transition:color .16s var(--ease),border-color .16s var(--ease)}
+.gate-about .ga-links a:hover{color:var(--accent);border-color:var(--accent)}
+.gate-about .ga-links span{color:var(--ink-4)}
 /* 语言切换沿用全局 .seg 的会滑墨块（fluidseg.js）：回弹、按压、焦点都和别处一致 */
 .gate-right .gate-lang{position:absolute;top:20px;right:24px;z-index:3}
 @media (max-width:720px){.gate-right .gate-lang{top:14px;right:14px}}
@@ -1300,11 +1314,13 @@ mark.hl{background:var(--accent-2);color:inherit;padding:0 1px;border-radius:2px
   .scrim{position:fixed;inset:0;background:rgba(18,16,13,.34);z-index:65;animation:fade .2s}
   .only-mobile{display:inline-flex}
   .gate{grid-template-columns:1fr}
-  .gate-left{padding:26px 24px;min-height:auto}
+  .gate-left{position:relative;top:auto;height:auto;align-self:auto;padding:26px 24px;min-height:auto}
   .gate-quote p{font-size:20px}
   .gate-notes{display:none}
   .gate-quote p{font-size:19px}
   .gate-right{padding:32px 22px 56px;align-items:flex-start}
+  .gate-about{margin-top:40px;padding-top:28px}
+  .gate-about h2{font-size:22px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat:nth-child(2){border-right:0}
   .stat:nth-child(3),.stat:nth-child(4){border-top:1px solid var(--line-2)}
@@ -8793,7 +8809,45 @@ html.lang-en .quiet-mode textarea{min-height:3.9em}
 
 </script>
 
-<div class="gate" id="gate" hidden></div>
+<!-- 登录门骨架是直接写在静态 HTML 里的：不执行 JS 的爬虫 / 读屏器 / 纯文本浏览器也能读到正文。
+     中文是源语言，英文由 i18n.js 的 DICT_EN「首页静态正文」批次按 data / 整段文本替换；
+     app.js 每次重画登录门都会先还原这份原稿，再按当前语言翻译（见 gateShell / GATE_SKELETON）。 -->
+<div class="gate" id="gate">
+  <div class="gate-left">
+    <div class="gate-brand"><b>INKS<span class="bi">ı<span class="idot"></span></span>ME</b><i class="accent">·</i><span class="brand-sub">记录馆</span></div>
+    <div class="gate-quote">
+      <p>记录，是对抗遗忘<br>最温柔的方式。</p>
+      <footer>End-to-end encrypted · <span id="gateYear">2026</span></footer>
+    </div>
+    <div class="gate-notes">
+      <b>数据存在哪里？</b> 加密之后，存进你自己的 GitHub 私有仓库。<br>
+      <b>谁能读到？</b> 只有掌握主密码的你。密钥从不离开这台设备。
+      <p class="gate-src"><a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>INKSiME on GitHub ↗</a></p>
+    </div>
+  </div>
+  <div class="gate-right">
+    <div class="gate-lang seg" role="group" aria-label="Language" data-fluid-key="gate-lang">
+      <button type="button" data-glang="zh">中文</button>
+      <button type="button" data-glang="en" class="on" aria-pressed="true">English</button>
+    </div>
+    <div class="gate-card" id="gateCard"></div>
+    <section class="gate-about" id="gateAbout" aria-labelledby="gaTitle">
+      <h2 id="gaTitle">一个只属于你的记录馆</h2>
+      <p class="ga-lead">INKSiME 是一个端到端加密的私人记录馆。笔记、待办、日记、时间胶囊、打卡、账目、收藏、健康与剪贴板，连同总览、日历、统计和关系图，都收在同一张安静的书桌上。</p>
+      <p>它没有服务器，也没有账号系统。打开网页，输入只有你知道的主密码，写下的每个字都会先在这台设备上加密，再把密文送进你自己的 GitHub 私有仓库；网站本身看不到，也存不下任何明文。</p>
+      <p>每天可以打开安静模式随手扔下一句话，在日历和关系图里回头看；也可以什么都不管，只写一篇日记。它不催你打卡，不排名，也不打扰你。</p>
+      <h3>写下的字，怎么被保护</h3>
+      <ul class="ga-list">
+        <li>端到端加密：主密码只在这台设备上用来派生密钥（PBKDF2-SHA-256，600,000 轮），从不上传；每一条记录各自用 AES-256-GCM 加密，密文只认你的密钥。</li>
+        <li>数据属于你：密文只写进你自己的 GitHub 私有仓库，或者只留在这台浏览器里（先在本机试用）；换一台设备，输入同一个主密码就能读回来。</li>
+        <li>没有后门，也没有找回：没有统计脚本，没有 Cookie 追踪，没有广告；主密码一旦忘记，没有人能恢复你的数据——这是加密的代价，也是它的承诺。</li>
+      </ul>
+      <h3>断网也能写，代码完全开放</h3>
+      <p>把单文件版 inksime-standalone.html 拷进 U 盘，双击就能离线打开，数据只存在本机。源码以 GPLv3 开放，站点与浏览器扩展都放在 GitHub 上，作者是 Michael J. Luo。</p>
+      <p class="ga-links"><a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me">INKSiME 源码 ↗</a><span aria-hidden="true">·</span><a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins" target="_blank" rel="noopener">浏览器扩展 ↗</a><span aria-hidden="true">·</span><a href="https://github.com/Michael-Jinrong-Luo" target="_blank" rel="noopener me">作者 GitHub ↗</a></p>
+    </section>
+  </div>
+</div>
 
 <div class="app" id="app" hidden>
   <aside class="sidebar" id="sidebar"></aside>
@@ -11910,6 +11964,32 @@ I18N_PATTERNS.unshift(
 Object.assign(DICT_EN, { '一级标题': 'Heading 1', '二级标题': 'Heading 2', '三级标题': 'Heading 3', '四级标题': 'Heading 4', '五级标题': 'Heading 5', '六级标题': 'Heading 6', '富文本': 'Rich text', '主动打卡': 'Ad-hoc check-in', '加待办': 'Add task', '封胶囊': 'Seal a capsule', '签到': 'Check in' });
 
 Object.assign(DICT_EN, { '一句话也可以。回车收进「收件箱」，回头再整理。': 'Just a line. Enter drops it into Inbox.', '收进收件箱': 'to Inbox', '换行': 'new line' });
+
+/* ---- 首页静态正文（2026-12-21）：index.html 的 #gateAbout 里直接写的段落 / 标题 / 链接。
+   约定：一段话一个文本节点、整段作 key（translateDom 会把空白折成单空格）；
+   以后往首页加段落：先在 index.html 写中文，再来这里加一行英文；新模块自己的文案也可以走 registerStrings('en', {...}) 追加。 */
+Object.assign(DICT_EN, {
+  '一个只属于你的记录馆': 'A private journal that belongs only to you',
+  'INKSiME 是一个端到端加密的私人记录馆。笔记、待办、日记、时间胶囊、打卡、账目、收藏、健康与剪贴板，连同总览、日历、统计和关系图，都收在同一张安静的书桌上。':
+    'INKSiME is an end-to-end encrypted private journal. Notes, tasks, journal entries, time capsules, habits, ledger, reading shelf, health and boards — with overview, calendar, stats and a relation graph — all live on one quiet desk.',
+  '它没有服务器，也没有账号系统。打开网页，输入只有你知道的主密码，写下的每个字都会先在这台设备上加密，再把密文送进你自己的 GitHub 私有仓库；网站本身看不到，也存不下任何明文。':
+    'There is no server and no account system. Open the page, type the master password only you know, and every word is encrypted on this device before the ciphertext is sent to your own private GitHub repository. The site itself never sees your plaintext, and cannot store it.',
+  '每天可以打开安静模式随手扔下一句话，在日历和关系图里回头看；也可以什么都不管，只写一篇日记。它不催你打卡，不排名，也不打扰你。':
+    'On any given day, open quiet mode to drop a quick line, look back through the calendar and the relation graph — or ignore all of it and just write a journal entry. It does not nag you to check in, does not rank you, and does not interrupt.',
+  '写下的字，怎么被保护': 'How your words are protected',
+  '端到端加密：主密码只在这台设备上用来派生密钥（PBKDF2-SHA-256，600,000 轮），从不上传；每一条记录各自用 AES-256-GCM 加密，密文只认你的密钥。':
+    'End-to-end encryption: the master password derives your key on this device only (PBKDF2-SHA-256, 600,000 rounds) and is never uploaded. Each record is sealed on its own with AES-256-GCM, and only your key opens it.',
+  '数据属于你：密文只写进你自己的 GitHub 私有仓库，或者只留在这台浏览器里（先在本机试用）；换一台设备，输入同一个主密码就能读回来。':
+    'The data is yours: ciphertext is written only to your own private GitHub repository, or kept in this browser alone if you try it locally first. On another device, the same master password brings it back.',
+  '没有后门，也没有找回：没有统计脚本，没有 Cookie 追踪，没有广告；主密码一旦忘记，没有人能恢复你的数据——这是加密的代价，也是它的承诺。':
+    'No back doors, and no recovery: no analytics scripts, no cookie tracking, no ads. If the master password is forgotten, nobody can recover your data — the price of encryption, and its promise.',
+  '断网也能写，代码完全开放': 'Write offline, read the code',
+  '把单文件版 inksime-standalone.html 拷进 U 盘，双击就能离线打开，数据只存在本机。源码以 GPLv3 开放，站点与浏览器扩展都放在 GitHub 上，作者是 Michael J. Luo。':
+    'Copy the single-file build inksime-standalone.html onto a USB drive and open it offline — data stays on that machine. The source is released under GPLv3; the site and its browser extension live on GitHub; the author is Michael J. Luo.',
+  'INKSiME 源码 ↗': 'INKSiME source ↗',
+  '浏览器扩展 ↗': 'Browser extension ↗',
+  '作者 GitHub ↗': 'Author on GitHub ↗',
+});
 
 
 /* ==================== journalprompts.js ==================== */
@@ -47682,6 +47762,9 @@ window.__inksimeLoaded = true;
 setAssetLookup((id) => getAsset(id));
 
 const gateEl = $('#gate');
+/* 登录门骨架：index.html 里直接写好的静态正文（不跑 JS 的爬虫 / 读屏器也能读到）。
+   translateDom 会就地改写文本节点，所以先在这里留一份中文原稿；每次重画门都还原它，再交给翻译。 */
+const GATE_SKELETON = gateEl ? gateEl.innerHTML : '';
 const appEl = $('#app');
 const viewEl = $('#view');
 const sideEl = $('#sidebar');
@@ -47797,7 +47880,20 @@ const GATE_KEEP_FIELDS = ['u', 'd', 'p', 'p2', 'tk', 'repo', 'branch', 'token', 
 
 function gateShell(inner) {
   const lang = getLang() === 'en' ? 'en' : 'zh';
-  gateEl.innerHTML = `
+  if (GATE_SKELETON) {
+    gateEl.innerHTML = GATE_SKELETON;                       // 还原静态骨架（中文原稿）
+    const card = $('#gateCard', gateEl);
+    if (card) card.innerHTML = inner;                        // 只换右侧卡片，静态正文保持不动
+    const yr = $('#gateYear', gateEl);
+    if (yr) yr.textContent = String(new Date().getFullYear());
+    $$('[data-glang]', gateEl).forEach((b) => {
+      const on = b.dataset.glang === lang;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  } else {
+    // 兜底：极旧缓存里的 index.html 没有静态骨架，沿用整块模板
+    gateEl.innerHTML = `
     <div class="gate-left">
       <div class="gate-brand"><b>INKS<span class="bi">ı<span class="idot"></span></span>ME</b><i class="accent">·</i><span class="brand-sub">记录馆</span></div>
       <div class="gate-quote">
@@ -47817,6 +47913,7 @@ function gateShell(inner) {
       </div>
       <div class="gate-card">${inner}</div>
     </div>`;
+  }
   gateEl.hidden = false;
   appEl.hidden = true;
   bindGateCommon();

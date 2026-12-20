@@ -264,7 +264,7 @@ input[type="date"]::-webkit-datetime-edit{color:var(--ink-2)}
 .gate-left{
   background:#15130f;color:#e9e2d3;padding:44px 46px;
   display:flex;flex-direction:column;justify-content:space-between;
-  position:relative;overflow:hidden;
+  position:sticky;top:0;align-self:start;height:100vh;overflow:hidden;
 }
 html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24221e}
 .gate-left::after{
@@ -287,8 +287,21 @@ html[data-theme="dark"] .gate-left{background:#0b0a09;border-right:1px solid #24
 .gate-src a{color:#e9e2d3;border-bottom:1px solid rgba(233,226,211,.34);padding-bottom:1px;transition:color .16s var(--ease),border-color .16s var(--ease)}
 .gate-src a:hover{color:#d98a6e;border-color:#d98a6e}
 .gate-foot a.gate-gh{border-bottom-style:dashed}
-.gate-right{display:flex;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
+.gate-right{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 26px;background:var(--paper);position:relative}
 .gate-card{width:100%;max-width:412px}
+/* 首页静态正文（#gateAbout）：直接写在 index.html 里，没有 JS 也读得到；字重和节奏比卡片轻一档 */
+.gate-about{width:100%;max-width:412px;margin-top:58px;padding-top:36px;border-top:1px solid var(--line-2);color:var(--ink-2);font-size:13px;line-height:1.95}
+.gate-about h2{font-family:var(--f-serif);font-weight:400;font-size:25px;line-height:1.38;letter-spacing:-.005em;color:var(--ink);margin:0 0 14px}
+.gate-about h3{font-family:var(--f-serif);font-weight:500;font-size:16.5px;line-height:1.5;color:var(--ink);margin:26px 0 10px}
+.gate-about p{margin:0 0 12px}
+.gate-about .ga-lead{font-family:var(--f-serif);font-size:16px;line-height:1.8;color:var(--ink)}
+.gate-about .ga-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.gate-about .ga-list li{position:relative;padding-left:17px}
+.gate-about .ga-list li::before{content:"";position:absolute;left:1px;top:.92em;width:7px;height:1px;background:var(--accent);opacity:.75}
+.gate-about .ga-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;margin:18px 0 0;font-size:12.5px;line-height:1.7}
+.gate-about .ga-links a{color:var(--ink-2);border-bottom:1px solid var(--line);padding-bottom:1px;text-decoration:none;transition:color .16s var(--ease),border-color .16s var(--ease)}
+.gate-about .ga-links a:hover{color:var(--accent);border-color:var(--accent)}
+.gate-about .ga-links span{color:var(--ink-4)}
 /* 语言切换沿用全局 .seg 的会滑墨块（fluidseg.js）：回弹、按压、焦点都和别处一致 */
 .gate-right .gate-lang{position:absolute;top:20px;right:24px;z-index:3}
 @media (max-width:720px){.gate-right .gate-lang{top:14px;right:14px}}
@@ -1207,11 +1220,13 @@ mark.hl{background:var(--accent-2);color:inherit;padding:0 1px;border-radius:2px
   .scrim{position:fixed;inset:0;background:rgba(18,16,13,.34);z-index:65;animation:fade .2s}
   .only-mobile{display:inline-flex}
   .gate{grid-template-columns:1fr}
-  .gate-left{padding:26px 24px;min-height:auto}
+  .gate-left{position:relative;top:auto;height:auto;align-self:auto;padding:26px 24px;min-height:auto}
   .gate-quote p{font-size:20px}
   .gate-notes{display:none}
   .gate-quote p{font-size:19px}
   .gate-right{padding:32px 22px 56px;align-items:flex-start}
+  .gate-about{margin-top:40px;padding-top:28px}
+  .gate-about h2{font-size:22px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat:nth-child(2){border-right:0}
   .stat:nth-child(3),.stat:nth-child(4){border-top:1px solid var(--line-2)}

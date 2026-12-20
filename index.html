@@ -26,6 +26,7 @@
 <meta name="color-scheme" content="light dark"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6H2AKlEQP7VzULC/X3Z0tvfDx1f3kjZuiFFkTG5OqsA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self' blob:"/>
 <meta name="theme-color" content="#f7f4ed"/>
+<noscript><style>#boot{display:none}</style></noscript>
 <link rel="icon" id="appFavicon" href="./favicon.ico" sizes="16x16 32x32 48x48 64x64"/>
 <link rel="apple-touch-icon" id="appTouchIcon" href="./icon-180.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -90,7 +91,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="./assets/css/app.css?v=20261220a"/>
+<link rel="stylesheet" href="./assets/css/app.css?v=20261221a"/>
 </head>
 <body>
 
@@ -103,9 +104,47 @@
   </div>
 </div>
 
-<script src="./assets/js/boot.js?v=20261220a"></script>
+<script src="./assets/js/boot.js?v=20261221a"></script>
 
-<div class="gate" id="gate" hidden></div>
+<!-- 登录门骨架是直接写在静态 HTML 里的：不执行 JS 的爬虫 / 读屏器 / 纯文本浏览器也能读到正文。
+     中文是源语言，英文由 i18n.js 的 DICT_EN「首页静态正文」批次按 data / 整段文本替换；
+     app.js 每次重画登录门都会先还原这份原稿，再按当前语言翻译（见 gateShell / GATE_SKELETON）。 -->
+<div class="gate" id="gate">
+  <div class="gate-left">
+    <div class="gate-brand"><b>INKS<span class="bi">ı<span class="idot"></span></span>ME</b><i class="accent">·</i><span class="brand-sub">记录馆</span></div>
+    <div class="gate-quote">
+      <p>记录，是对抗遗忘<br>最温柔的方式。</p>
+      <footer>End-to-end encrypted · <span id="gateYear">2026</span></footer>
+    </div>
+    <div class="gate-notes">
+      <b>数据存在哪里？</b> 加密之后，存进你自己的 GitHub 私有仓库。<br>
+      <b>谁能读到？</b> 只有掌握主密码的你。密钥从不离开这台设备。
+      <p class="gate-src"><a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me" data-no-i18n>INKSiME on GitHub ↗</a></p>
+    </div>
+  </div>
+  <div class="gate-right">
+    <div class="gate-lang seg" role="group" aria-label="Language" data-fluid-key="gate-lang">
+      <button type="button" data-glang="zh">中文</button>
+      <button type="button" data-glang="en" class="on" aria-pressed="true">English</button>
+    </div>
+    <div class="gate-card" id="gateCard"></div>
+    <section class="gate-about" id="gateAbout" aria-labelledby="gaTitle">
+      <h2 id="gaTitle">一个只属于你的记录馆</h2>
+      <p class="ga-lead">INKSiME 是一个端到端加密的私人记录馆。笔记、待办、日记、时间胶囊、打卡、账目、收藏、健康与剪贴板，连同总览、日历、统计和关系图，都收在同一张安静的书桌上。</p>
+      <p>它没有服务器，也没有账号系统。打开网页，输入只有你知道的主密码，写下的每个字都会先在这台设备上加密，再把密文送进你自己的 GitHub 私有仓库；网站本身看不到，也存不下任何明文。</p>
+      <p>每天可以打开安静模式随手扔下一句话，在日历和关系图里回头看；也可以什么都不管，只写一篇日记。它不催你打卡，不排名，也不打扰你。</p>
+      <h3>写下的字，怎么被保护</h3>
+      <ul class="ga-list">
+        <li>端到端加密：主密码只在这台设备上用来派生密钥（PBKDF2-SHA-256，600,000 轮），从不上传；每一条记录各自用 AES-256-GCM 加密，密文只认你的密钥。</li>
+        <li>数据属于你：密文只写进你自己的 GitHub 私有仓库，或者只留在这台浏览器里（先在本机试用）；换一台设备，输入同一个主密码就能读回来。</li>
+        <li>没有后门，也没有找回：没有统计脚本，没有 Cookie 追踪，没有广告；主密码一旦忘记，没有人能恢复你的数据——这是加密的代价，也是它的承诺。</li>
+      </ul>
+      <h3>断网也能写，代码完全开放</h3>
+      <p>把单文件版 inksime-standalone.html 拷进 U 盘，双击就能离线打开，数据只存在本机。源码以 GPLv3 开放，站点与浏览器扩展都放在 GitHub 上，作者是 Michael J. Luo。</p>
+      <p class="ga-links"><a href="https://github.com/Michael-Jinrong-Luo/INKSiME" target="_blank" rel="noopener me">INKSiME 源码 ↗</a><span aria-hidden="true">·</span><a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins" target="_blank" rel="noopener">浏览器扩展 ↗</a><span aria-hidden="true">·</span><a href="https://github.com/Michael-Jinrong-Luo" target="_blank" rel="noopener me">作者 GitHub ↗</a></p>
+    </section>
+  </div>
+</div>
 
 <div class="app" id="app" hidden>
   <aside class="sidebar" id="sidebar"></aside>
@@ -135,6 +174,6 @@
   <p>Live app: <a href="https://inksime.jr-l.com/">https://inksime.jr-l.com/</a> · Source on GitHub: <a href="https://github.com/Michael-Jinrong-Luo/INKSiME">Michael-Jinrong-Luo/INKSiME</a> · Browser extension: <a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins">INKSiME-Plugins</a> · Author: <a href="https://github.com/Michael-Jinrong-Luo">Michael J. Luo</a></p>
 </div></noscript>
 
-<script type="module" src="./assets/js/app.js?v=20261220a"></script>
+<script type="module" src="./assets/js/app.js?v=20261221a"></script>
 </body>
 </html>

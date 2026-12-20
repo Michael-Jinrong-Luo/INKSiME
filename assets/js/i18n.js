@@ -2916,3 +2916,29 @@ I18N_PATTERNS.unshift(
 Object.assign(DICT_EN, { '一级标题': 'Heading 1', '二级标题': 'Heading 2', '三级标题': 'Heading 3', '四级标题': 'Heading 4', '五级标题': 'Heading 5', '六级标题': 'Heading 6', '富文本': 'Rich text', '主动打卡': 'Ad-hoc check-in', '加待办': 'Add task', '封胶囊': 'Seal a capsule', '签到': 'Check in' });
 
 Object.assign(DICT_EN, { '一句话也可以。回车收进「收件箱」，回头再整理。': 'Just a line. Enter drops it into Inbox.', '收进收件箱': 'to Inbox', '换行': 'new line' });
+
+/* ---- 首页静态正文（2026-12-21）：index.html 的 #gateAbout 里直接写的段落 / 标题 / 链接。
+   约定：一段话一个文本节点、整段作 key（translateDom 会把空白折成单空格）；
+   以后往首页加段落：先在 index.html 写中文，再来这里加一行英文；新模块自己的文案也可以走 registerStrings('en', {...}) 追加。 */
+Object.assign(DICT_EN, {
+  '一个只属于你的记录馆': 'A private journal that belongs only to you',
+  'INKSiME 是一个端到端加密的私人记录馆。笔记、待办、日记、时间胶囊、打卡、账目、收藏、健康与剪贴板，连同总览、日历、统计和关系图，都收在同一张安静的书桌上。':
+    'INKSiME is an end-to-end encrypted private journal. Notes, tasks, journal entries, time capsules, habits, ledger, reading shelf, health and boards — with overview, calendar, stats and a relation graph — all live on one quiet desk.',
+  '它没有服务器，也没有账号系统。打开网页，输入只有你知道的主密码，写下的每个字都会先在这台设备上加密，再把密文送进你自己的 GitHub 私有仓库；网站本身看不到，也存不下任何明文。':
+    'There is no server and no account system. Open the page, type the master password only you know, and every word is encrypted on this device before the ciphertext is sent to your own private GitHub repository. The site itself never sees your plaintext, and cannot store it.',
+  '每天可以打开安静模式随手扔下一句话，在日历和关系图里回头看；也可以什么都不管，只写一篇日记。它不催你打卡，不排名，也不打扰你。':
+    'On any given day, open quiet mode to drop a quick line, look back through the calendar and the relation graph — or ignore all of it and just write a journal entry. It does not nag you to check in, does not rank you, and does not interrupt.',
+  '写下的字，怎么被保护': 'How your words are protected',
+  '端到端加密：主密码只在这台设备上用来派生密钥（PBKDF2-SHA-256，600,000 轮），从不上传；每一条记录各自用 AES-256-GCM 加密，密文只认你的密钥。':
+    'End-to-end encryption: the master password derives your key on this device only (PBKDF2-SHA-256, 600,000 rounds) and is never uploaded. Each record is sealed on its own with AES-256-GCM, and only your key opens it.',
+  '数据属于你：密文只写进你自己的 GitHub 私有仓库，或者只留在这台浏览器里（先在本机试用）；换一台设备，输入同一个主密码就能读回来。':
+    'The data is yours: ciphertext is written only to your own private GitHub repository, or kept in this browser alone if you try it locally first. On another device, the same master password brings it back.',
+  '没有后门，也没有找回：没有统计脚本，没有 Cookie 追踪，没有广告；主密码一旦忘记，没有人能恢复你的数据——这是加密的代价，也是它的承诺。':
+    'No back doors, and no recovery: no analytics scripts, no cookie tracking, no ads. If the master password is forgotten, nobody can recover your data — the price of encryption, and its promise.',
+  '断网也能写，代码完全开放': 'Write offline, read the code',
+  '把单文件版 inksime-standalone.html 拷进 U 盘，双击就能离线打开，数据只存在本机。源码以 GPLv3 开放，站点与浏览器扩展都放在 GitHub 上，作者是 Michael J. Luo。':
+    'Copy the single-file build inksime-standalone.html onto a USB drive and open it offline — data stays on that machine. The source is released under GPLv3; the site and its browser extension live on GitHub; the author is Michael J. Luo.',
+  'INKSiME 源码 ↗': 'INKSiME source ↗',
+  '浏览器扩展 ↗': 'Browser extension ↗',
+  '作者 GitHub ↗': 'Author on GitHub ↗',
+});

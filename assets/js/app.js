@@ -31,6 +31,9 @@ import * as SND from './audio.js';
 setAssetLookup((id) => getAsset(id));
 
 const gateEl = $('#gate');
+/* 登录门骨架：index.html 里直接写好的静态正文（不跑 JS 的爬虫 / 读屏器也能读到）。
+   translateDom 会就地改写文本节点，所以先在这里留一份中文原稿；每次重画门都还原它，再交给翻译。 */
+const GATE_SKELETON = gateEl ? gateEl.innerHTML : '';
 const appEl = $('#app');
 const viewEl = $('#view');
 const sideEl = $('#sidebar');
@@ -146,7 +149,20 @@ const GATE_KEEP_FIELDS = ['u', 'd', 'p', 'p2', 'tk', 'repo', 'branch', 'token', 
 
 function gateShell(inner) {
   const lang = getLang() === 'en' ? 'en' : 'zh';
-  gateEl.innerHTML = `
+  if (GATE_SKELETON) {
+    gateEl.innerHTML = GATE_SKELETON;                       // 还原静态骨架（中文原稿）
+    const card = $('#gateCard', gateEl);
+    if (card) card.innerHTML = inner;                        // 只换右侧卡片，静态正文保持不动
+    const yr = $('#gateYear', gateEl);
+    if (yr) yr.textContent = String(new Date().getFullYear());
+    $$('[data-glang]', gateEl).forEach((b) => {
+      const on = b.dataset.glang === lang;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  } else {
+    // 兜底：极旧缓存里的 index.html 没有静态骨架，沿用整块模板
+    gateEl.innerHTML = `
     <div class="gate-left">
       <div class="gate-brand"><b>INKS<span class="bi">ı<span class="idot"></span></span>ME</b><i class="accent">·</i><span class="brand-sub">记录馆</span></div>
       <div class="gate-quote">
@@ -166,6 +182,7 @@ function gateShell(inner) {
       </div>
       <div class="gate-card">${inner}</div>
     </div>`;
+  }
   gateEl.hidden = false;
   appEl.hidden = true;
   bindGateCommon();
