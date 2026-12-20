@@ -21,7 +21,7 @@ INKSiME 是**单页应用 + hash 路由**：
 | `404.html` | GitHub Pages 对未知路径返回的页面：`noindex` + 立刻跳回 `/` |
 | `CNAME` | GitHub Pages 自定义域名：`inksime.jr-l.com` |
 | `.nojekyll` | 关掉 GitHub Pages 的 Jekyll 处理，避免下划线开头的文件被忽略、也避免构建步骤 |
-| `index.html` `<head>` | 默认英文静态 HTML：`lang="en"` + `class="lang-en"`、英文 `title`/`description`、`robots: index,follow`、`canonical`、Open Graph / Twitter Card（`og:locale=en_US`，附 `zh_CN`）、`author`、`rel="author"` / `rel="me"`、JSON-LD（`WebSite` + `SoftwareApplication` + `Person`，`sameAs` 指向 GitHub） |
+| `index.html` `<head>` | 默认英文静态 HTML：`lang="en"` + `class="lang-en"`、英文 `title`/`description`、`robots: index,follow`、`canonical`、Open Graph / Twitter Card（`og:locale=en_US`，附 `zh_CN`）、`author`、`rel="author"` / `rel="me"`、JSON-LD（`WebSite` + `SoftwareApplication` + `Person`，`sameAs` 指向 GitHub）；`<body>` 里的登录门骨架（`#gate`）直接写了中英文静态正文 `#gateAbout`，不跑 JS 也能读到 |
 | `inksime-standalone.html` | 离线单文件副本：构建时把 `robots` 改成 `noindex,nofollow`，避免和正式页重复收录 |
 
 ### robots.txt 为什么允许静态资源、只挡那三个文件
@@ -36,9 +36,19 @@ Google 渲染单页应用时要抓取 `assets/js/*.js`、`assets/css/app.css`、
 
 hash 片段不是 URL 的一部分（至少不发给服务器），搜索引擎也不会按片段拆分索引，所以 sitemap 只列主入口。`lastmod` 在每次正式发布时顺手改成当天即可（不需要每天改）。
 
+### 首页静态正文 `#gateAbout`（2026-12-21 起）
+
+以前 `/` 的可见正文几乎全靠 JS 渲染（原始 HTML 里只有启动画面壳），Google 2026-12-20 多次抓取都停在「已抓取 - 尚未编入索引」。现在把产品介绍直接写进 `index.html` 的登录门骨架（`.gate-about#gateAbout`，约 420 个汉字 / 约 300 英文词）：
+
+- **位置**：`#gate` 不再带 `hidden`；正文在 `.gate-right` 里、登录卡片之后。桌面两栏、手机单列时都在卡片下方，不挡住登录。左侧深色栏 `position:sticky`，右侧长文滚动时品牌与说明留在视口内。
+- **中英文**：中文是源语言（直接写在 HTML 里）；英文是 `i18n.js` 末尾「首页静态正文（2026-12-21）」批次的 `DICT_EN` 词条，**一段话一个文本节点、整段作 key**。`translateDom` 会就地改写文本，所以 `app.js` 在模块加载时把中文原稿存进 `GATE_SKELETON`，每次 `gateShell()` 重画门都先还原它再交给翻译；中文模式下直接用原稿。默认 `lang=en`，爬虫渲染后拿到的是整段英文。
+- **没有 JS 时**：`<noscript><style>#boot{display:none}</style></noscript>` 让全屏启动画面不再遮挡，纯静态访客（和读源码的爬虫）能直接看到正文、三条 GitHub 外链与底部 `<noscript>` 简介。
+- **开放窗口**：以后往首页静态正文加段落——先在 `index.html` 的 `#gateAbout` 里写一段中文（单文本节点，别夹 `<b>` 把句子拆碎），再到 `DICT_EN` 同批次加一行英文；新模块自己的文案也可以照常 `registerStrings('en', {...})` / `registerPatterns('en', [...])`（`window.INKSiME.i18n` 等价）。词条缺失时英文模式会保留中文，`test97-home-static` 会逐句检查是否有漏翻。
+- **测试**：`test97-home-static.mjs`（静态源码字数、无 JS 桌面/手机可见与不溢出、桌面英文无中文残留、中英往返、390/320 手机排版、Googlebot Smartphone 渲染文字量、开放窗口、域名收拢）。
+
 ### canonical / Open Graph / Twitter Card
 
-- `canonical` 指向主域名，配合旧域名（`inksime.zone.id` 做 301、`inksime.cc.cd` 暂时保留）把权重集中到一个地址，避免镜像域名被当成重复内容。
+- 站点只保留一个域名 `https://inksime.jr-l.com/`：`canonical`、`og:url`、JSON-LD `@id`、sitemap、robots 与扩展 `shared/sites.js` 全部只写它。`inksime.zone.id`、`inksime.cc.cd` 已不再登记（2026-12-21 收拢）；它们若还在 DNS 里，请在域名服务商处删除解析或 301 到主域名，别让搜索引擎看到第二个镜像站。
 - Open Graph / Twitter Card 决定链接发到聊天软件、社交平台时卡片显示什么标题、简介和图片（用 `icon-512.png`），和搜索收录无关，但影响分享体验。
 
 ## 3. 最近的改动会不会影响收录？
@@ -52,13 +62,14 @@ hash 片段不是 URL 的一部分（至少不发给服务器），搜索引擎�
 ## 4. 发布后要做的一次性动作
 
 1. 在 Google Search Console / Bing Webmaster Tools 添加 `https://inksime.jr-l.com/`，验证域名所有权，提交 `https://inksime.jr-l.com/sitemap.xml`。
-2. 检查旧域名 `inksime.zone.id`（以及保留中的 `inksime.cc.cd`）是否都 301 到主域名；若某条不跳转，搜索引擎会把两边当成两个站点。
+2. 站点只留 `https://inksime.jr-l.com/` 一个域名：`inksime.zone.id`、`inksime.cc.cd` 已从站点与扩展清单里移除；若它们还解析着，去域名服务商删掉解析或设 301 到主域名，否则搜索引擎会把两边当成两个站点。
 3. 用 `site:inksime.jr-l.com` 看收录是否只有首页；若出现 `inksime-standalone.html`，确认部署的是新版 `robots.txt` 与单文件版 `noindex`。
-4. 每次大改动发布后，在 Search Console 用「网址检查 → 请求编入索引」重新抓一次首页即可。
+4. 每次大改动发布后，在 Search Console 用「网址检查 → 请求编入索引」重新抓一次首页即可；**不要连续反复点**——请求收录只影响发现队列，判定「低价值」要靠内容本身改变，改站期间尤其要停手等它重抓。
 
 ## 5. 明确没做的事（以及为什么）
 
-- 没有给每个模块生成静态落地页 / 预渲染 HTML：会增加构建复杂度和维护成本，而这个产品的主页就是登录门，内容天然私密，没有可公开预渲染的列表页。
+- 没有给每个模块生成静态落地页 / 单独静态页（`about.html`、`guide.html` 之类）：用户明确只要首页有静态正文，不再加静态页；需要说明的内容都写在首页 `#gateAbout` 里。
+- 没有把 `#/xxx` 改成 History API 路由：那需要服务端或 GitHub Pages 404 重写配合，且现有分享链接、离线单文件、测试都依赖 hash；为了 SEO 没有内容页可收，不值得动。
 - ~~没有加结构化数据（JSON-LD 内联脚本）~~ → **2026-12-17 已加**：首页 `<head>` 内是唯一的 JSON-LD 块（`WebSite` / `SoftwareApplication` / `Person`），用内容 SHA-256 哈希加进 CSP 的 `script-src`（仍无 `unsafe-inline`），既让浏览器不报 CSP 错误，也让搜索引擎读到站点与 GitHub 的实体关系。
 - 没有把 `#/xxx` 改成 History API 路由：那需要服务端或 GitHub Pages 404 重写配合，且现有分享链接、离线单文件、测试都依赖 hash；为了 SEO 没有内容页可收，不值得动。
 

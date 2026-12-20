@@ -327,6 +327,7 @@ inksime/
   页面脚本里等价的入口是 `window.INKSiME.i18n`。同一个词在不同位置意思不同（如「中」：对齐 = Center、字号 = Medium）时，
   给元素写 `data-i18n-en="Medium"`；英文比中文长的按钮 / 标题在 `app.css` 里用 `html.lang-en ...` 覆盖（窄屏再套 `@media`），中文样式不动。
   用户内容（笔记正文、标题、示例数据）不翻；系统块要跳过翻译加 `data-no-i18n`。
-- 详细取舍见 [`SEO.md`](./SEO.md)：hash 路由只有首页可收录、客户端语言切换不改变默认索引语言、加密数据与分享链接不进索引、旧域名需 301 到主域名。
+- **首页静态正文（2026-12-21 起）**：`index.html` 的 `#gateAbout` 里直接写着中文源稿（约 420 字：产品是什么、加密模型、数据去向、离线单文件、开源与作者），英文由 `i18n.js` 末尾「首页静态正文」批次的 `DICT_EN` 整段替换；不跑 JS 也能读到（`<noscript>` 样式隐藏启动画面）。加段落：先在 `#gateAbout` 写一段中文（单文本节点），再到 `DICT_EN` 加一行英文；细节见 [`SEO.md`](./SEO.md)。
+- 详细取舍见 [`SEO.md`](./SEO.md)：hash 路由只有首页可收录、客户端语言切换不改变默认索引语言、加密数据与分享链接不进索引、**全站只保留一个域名 `https://inksime.jr-l.com/`**（旧 `zone.id` / `cc.cd` 已收拢，不再登记）。
 - 搜索「INKSiME」时希望同时出现本站与 GitHub：首页已加 `author`、`rel="me"`、JSON-LD（`WebSite` / `SoftwareApplication` / `Person`，`sameAs` 指向 GitHub 主页与两个仓库）和可见的 GitHub 链接；GitHub 仓库 About 与个人主页也应填上 `INKSiME` 与线上地址，详见 [`SEO.md` §6](./SEO.md)。
 
