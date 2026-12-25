@@ -1,9 +1,9 @@
 <a id="top"></a>
 
 <p align="center">
-  <img src="icon-512.png" width="108" alt="INKSiME journal icon — a man writing at a desk">
+  <img src="assets/readme/icon-male.png" width="112" height="112" alt="INKSiME journal icon — a man writing at a desk">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="icon-180-2.png" width="108" alt="INKSiME journal icon — a woman writing at a desk">
+  <img src="assets/readme/icon-female.png" width="112" height="112" alt="INKSiME journal icon — a woman writing at a desk">
 </p>
 
 <h1 align="center">INKSiME</h1>
