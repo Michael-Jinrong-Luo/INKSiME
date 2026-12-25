@@ -1,333 +1,632 @@
-# INKSiME · 私人记录馆
+<a id="top"></a>
 
-**在线使用：<https://inksime.jr-l.com/>** · 源码：<https://github.com/Michael-Jinrong-Luo/INKSiME> · 浏览器扩展：[INKSiME-Plugins](https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins) · 作者：[Michael J. Luo](https://github.com/Michael-Jinrong-Luo)
+<h1 align="center">INKSiME</h1>
 
-一个只用静态文件就能跑起来的私人记录应用：笔记、待办、日记、打卡、账目、收藏、剪贴板七个模块，再加日历与统计两张总览。
-所有内容在**你的浏览器里**加密，密文写进**你自己的 GitHub 私有仓库**；没有后端，没有账号服务器，密钥不上传。
+<p align="center"><strong>Write it down. Keep it yours.</strong><br>
+A quiet, end-to-end encrypted desk for notes, tasks, journal pages, habits, spending, books and boards.</p>
 
-> 记录，是对抗遗忘最温柔的方式。
+<p align="center">
+  <a href="https://inksime.jr-l.com/"><img src="https://img.shields.io/badge/OPEN_INKSiME-inksime.jr--l.com-a8422a?style=for-the-badge&logo=googlechrome&logoColor=f6f3ec&labelColor=191713" alt="Open INKSiME"></a>
+  <a href="#privacy--security"><img src="https://img.shields.io/badge/ENCRYPTION-AES--256--GCM-2c4652?style=for-the-badge&logo=letsencrypt&logoColor=f6f3ec&labelColor=191713" alt="Encryption: AES-256-GCM"></a>
+  <a href="#privacy--security"><img src="https://img.shields.io/badge/ARCHITECTURE-NO_SERVER-3f6b52?style=for-the-badge&labelColor=191713" alt="Architecture: no server"></a>
+  <a href="https://github.com/Michael-Jinrong-Luo/INKSiME/blob/main/LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--3.0-a8422a?style=for-the-badge&logo=gnu&logoColor=f6f3ec&labelColor=191713" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/Michael-Jinrong-Luo/INKSiME"><img src="https://img.shields.io/badge/GITHUB-SOURCE-191713?style=for-the-badge&logo=github&logoColor=f6f3ec&labelColor=191713" alt="Source on GitHub"></a>
+  <a href="#deploy-your-own"><img src="https://img.shields.io/badge/PLAIN_STATIC-NO_BUILD_STEP-d8c7a6?style=for-the-badge&logo=html5&logoColor=191713&labelColor=191713" alt="Plain static files: no build step"></a>
+</p>
 
----
+<p align="center">
+  <a href="#english">English</a> · <a href="#zh">中文</a> · <a href="https://inksime.jr-l.com/">Live app ↗</a> · <a href="https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins">Browser extension ↗</a> · <a href="https://github.com/Michael-Jinrong-Luo">Author ↗</a>
+</p>
 
-## 0. 只想先看看效果
-
-**不要直接双击 `index.html`。** 浏览器出于安全限制，禁止从 `file://` 加载 ES module，页面会一直停在启动画面（现在至少会给出提示，而不是白屏）。
-
-三个办法，任选其一：
-
-1. **双击 `inksime-standalone.html`** —— 单文件版，样式和脚本全部内联，双击即可用，本机数据存在浏览器的 IndexedDB 里。
-2. **起一个本地服务器**（推荐，和线上环境一致）：
-
-   ```bash
-   cd folio
-   python -m http.server 8765
-   # 打开 http://localhost:8765
-   ```
-   没有 Python 也可以用 `npx serve .`。
-3. **直接部署到 GitHub Pages**，见下一节。
-
-> `inksime-standalone.html` 由 `build-standalone.mjs` 生成（把 `assets/js` 里的模块按依赖顺序拼进一个 `<script>`）。改了源码后重新跑一次即可。
+<p align="center">
+  <a href="https://inksime.jr-l.com/"><img src="assets/readme/poster-hero.jpg" width="100%" alt="Hand-drawn INKSiME poster: an open notebook, a fountain pen, washi tape and the line 'Write it down. Keep it yours.'"></a>
+</p>
 
 ---
 
-## 1. 部署到 GitHub Pages
+<a id="english"></a>
 
-INKSiME 没有任何构建步骤，纯静态文件。
+## English
+
+**Jump to:** [What it is](#what-it-is) · [A look inside](#a-look-inside) · [What's on the desk](#whats-on-the-desk) · [Privacy & security](#privacy--security) · [Get started](#get-started) · [Deploy your own](#deploy-your-own) · [Small things, thought through](#small-things-thought-through) · [Keyboard shortcuts](#keyboard-shortcuts) · [Repository map](#repository-map) · [Troubleshooting](#troubleshooting) · [Contributing & credits](#contributing--credits) · [中文](#zh)
+
+### What it is
+
+**INKSiME is a small, private place for the things you want to keep.** It puts notes, tasks, a one-page-a-day journal, habit check-ins, a ledger, a shelf of books and films, health logs and a hand-arranged pinboard on one quiet desk. It can resurface an old entry, lay a year out on a single page or draw the threads between two ideas. It will not nag you to check in, rank your days or ask you to perform for an audience.
+
+Under the paper and ink, it is **local-first and end-to-end encrypted**. Every word is sealed in your browser before it is stored. The ciphertext goes into a private GitHub repository you own, or only into this browser's IndexedDB if you choose local mode. There is no INKSiME server, no analytics, no account with us — and the key never leaves your device.
+
+> *Keeping a record is the gentlest way against forgetting.*
+
+**At a glance**
+
+- **7 core tools** — Notes, Tasks, Journal, Habits, Ledger, Shelf and Boards.
+- **4 ways to look back** — Today, Calendar, Stats and the relationship Graph.
+- **More drawers** — Time Capsules, Health, Achievements and Search.
+- **3 ways to try or keep it** — Guest (in memory), local IndexedDB, or your own private GitHub repository.
+- **0 servers** — plain HTML, CSS and JavaScript, released under GPL-3.0.
+
+### A look inside
+
+Every screenshot below comes from the live app's guest mode (English interface; the demo content stays in Chinese). Nothing is mocked.
+
+<p align="center">
+  <a href="https://inksime.jr-l.com/"><img src="assets/readme/screens/board.png" width="100%" alt="INKSiME guest board with pinned yellow, kraft, pink, grid and black paper notes, a checklist and a paper clip"></a>
+</p>
+
+<p align="center"><sub><b>Boards</b> — paper notes, a checklist, a pinned quote and a late-night card, arranged by hand.</sub></p>
+
+| The front door | Today, at a glance |
+| :---: | :---: |
+| [![INKSiME connection screen with a private GitHub repo, local mode, guest entry and guide](assets/readme/screens/landing.png)](https://inksime.jr-l.com/) | [![INKSiME guest Today page with focus timer, tasks, habits, journal and a rediscovered old note](assets/readme/screens/today.png)](https://inksime.jr-l.com/) |
+| Connect a private GitHub repo, stay local, or enter as a guest. | Focus timer, the day's four lines, tasks, habits, journal and a rediscovered old note. |
+
+| Relations, not folders | Notes, in any shape |
+| :---: | :---: |
+| [![INKSiME Graph page with a hub card linked to related notes, tasks and journal entries in vermilion and pale blue ink](assets/readme/screens/graph.png)](https://inksime.jr-l.com/) | [![INKSiME Notes page with a grid of note cards tagged by topic](assets/readme/screens/notes.png)](https://inksime.jr-l.com/) |
+| A 2D map and a 3D paper sphere; linked, same-tag, same-place and same-day threads. | A grid of fragments, long reads, quotes and photographs. |
+
+| A year in ink | Everything, by day |
+| :---: | :---: |
+| [![INKSiME Stats page with a year heatmap, monthly records, frequent tags and mood distribution](assets/readme/screens/stats.png)](https://inksime.jr-l.com/) | [![INKSiME Calendar page showing December 2026 with entries and monthly totals](assets/readme/screens/calendar.png)](https://inksime.jr-l.com/) |
+| Heatmap, streaks, tags, places, moods and the hours when you tend to write. | Journal, tasks, spending, check-ins and notes gathered on one calendar. |
+
+The posters and section icons in this README are original to the repository, drawn from the app's paper, ink and vermilion palette and its own illustrated seal.
+
+### What's on the desk
+
+Seven core tools, four ways to look back, and a few extra drawers. Every module is optional; the app is happy with one sentence a day.
+
+<p align="center">
+  <a href="https://inksime.jr-l.com/"><img src="assets/readme/poster-features.jpg" width="100%" alt="Hand-drawn field-notes poster: 'One quiet desk. Seven ways to remember.' with taped paper notes for Notes, Tasks, Journal, Habits, Ledger, Shelf, Boards and Look back."></a>
+</p>
+
+| | Module | What it does |
+| :---: | --- | --- |
+| <img src="assets/readme/icons/notes.svg" width="34" alt=""> | **Notes** | Fragments and long-form pages with tags, time and place. Write `[[another note]]` to link and collect backlinks. Six starter templates, live split-view Markdown, rich-text styling, outline, find & replace, a version time machine, writing goals, resizable images, and export to Markdown, self-contained HTML or PDF. |
+| <img src="assets/readme/icons/tasks.svg" width="34" alt=""> | **Tasks** | One-line capture with `!` / `!!` priority, natural-language dates, recurring schedules and List / Matrix views. Estimate a task, run a 15 / 25 / 45-minute focus session, and have the real minutes written back when you stop. |
+| <img src="assets/readme/icons/journal.svg" width="34" alt=""> | **Journal** | One page per day with a rotating daily question, mood, weather, place and company. Mark a rest day without breaking your streak, bind a month into a printable zine, and revisit the week at `#/week`. |
+| <img src="assets/readme/icons/habits.svg" width="34" alt=""> | **Habits** | Monthly grids, streaks, rest days, ad-hoc check-ins and freezes earned through achievements. The point is never to miss twice. |
+| <img src="assets/readme/icons/ledger.svg" width="34" alt=""> | **Ledger** | Income and expenses with categories, places, people, accounts and monthly budgets; recurring bills and a 12-month forecast of the ones already scheduled. |
+| <img src="assets/readme/icons/shelf.svg" width="34" alt=""> | **Shelf** | Books, films and music with status, ratings and dates; save excerpts to a board or send a board card back. Finished items gather into a yearbook. |
+| <img src="assets/readme/icons/boards.svg" width="34" alt=""> | **Boards** | An endless pinboard of sticky notes, checklists, quotes, photos, QR cards, countdowns, mini Gantt charts and more. Eight paper styles, pins, tape, clips, hand annotations, arrows, inbox, reading order, tags, cross-board links, versions, Kanban and Present mode. Share a read-only HTML page, a passphrase-encrypted link, PNG, Markdown or PDF. |
+| <img src="assets/readme/icons/graph.svg" width="34" alt=""> | **Look back** | **Today** gathers focus, tasks, habits, the journal and a rediscovered old entry. **Calendar** collects everything by day. **Stats** charts a year's heatmap, streaks, tags, places, moods and recorded hours. **Graph** maps four relationship types in 2D or on a rotating 3D paper sphere, with time slicing, path finding, clusters, tags, auto-roam and A3 poster export. |
+
+**A few drawers off the main desk**
+
+- **Time Capsules** — letters to later. Seal a note until a chosen date; until then it is absent from lists, search and calendar.
+- **Health** — weight, sleep and exercise trends, one optional line a day. No calorie counting.
+- **Achievements** — 49 achievements with points, hidden clues you can unlock and rest-day freezes you can spend on a habit.
+- **Search** — titles, bodies, places, tags, ledger notes, journal entries and cards; tag filters, highlighted matches and recent searches. Press `Ctrl/⌘ + K` anywhere.
+- **Settings** — five accent colours, three reading sizes, light / dark / system theme, ambient sound, auto-lock, reminders, backups, a record checkup and the guided tour.
+
+### Privacy & security
+
+INKSiME does not ask you to trust a server with your diary. The browser is the only place where plaintext exists.
+
+<p align="center">
+  <a href="#privacy--security"><img src="assets/readme/poster-privacy.jpg" width="100%" alt="Dark hand-drawn privacy poster: a sealed letter with a wax seal and key, and the line 'Your words stay yours.'"></a>
+</p>
+
+Encryption at rest is the beginning of the model, not the whole of it. Here is exactly what happens to a sentence between your keyboard and your repo.
+
+| Layer | What INKSiME does |
+| --- | --- |
+| Master password | 12–256 characters, with uppercase, lowercase, digit and special character. Common, repeated and sequential passwords are rejected when you sign up or change it. |
+| Key derivation | PBKDF2-HMAC-SHA256, **600,000 iterations**, with a random 32-byte salt per vault. Legacy 310k / 16-byte vaults are re-derived and upgraded on the next sign-in. |
+| Record encryption | v2: **AES-256-GCM per record**, with a fresh random 96-bit nonce on every save. AAD binds the version, uid, collection, record ID, `rev` and `updatedAt`, so ciphertext cannot be moved between records, collections or users. |
+| Storage layout | A plaintext KDF header at `inksime/crypto/<uid>.json`; encrypted metadata at `inksime/v2/<uid>/meta.enc`; one encrypted file per collection; one ciphertext file per board. Local mode uses IndexedDB with the same format. |
+| Keys & tokens | `CryptoKey` is non-extractable. It is persisted only when **Remember this device** is ticked. GitHub tokens stay in `sessionStorage` + memory by default, and can be cleared with one click. Auto-lock after 5 / 15 / 30 idle minutes. |
+| Network surface | **No backend.** Only GitHub's API receives ciphertext. A strict CSP allows same-origin scripts and connections only to `self` and `https://api.github.com`; no third-party JS, only Google Fonts for type. |
+
+**What this does not promise**
+
+- **A lost master password is gone.** There is no reset, no support desk and no backdoor. The key exists only in your password; keep it in a password manager.
+- **PBKDF2 raises the cost of guessing; it cannot rescue a weak password.** That is why the password rules exist. Offline attacks against a weak password are still possible.
+- **A token is a real-world secret.** Malicious code running in the page could read it from memory. Use a fine-grained, single-repo, expiring token and avoid untrusted scripts or browser extensions.
+- **Git history remembers old ciphertext.** Every sync is a commit. If you change your password, old ciphertext from the earlier password still lives in history; start a fresh vault or clean history if that matters to you.
+- **Some metadata is visible.** Record IDs, `rev`, `updatedAt`, KDF parameters and a 24-hex-character hash of the username can be seen; titles, bodies, tags, amounts and images cannot.
+- **Your device is still part of the model.** Encryption at rest does not protect a compromised, unlocked machine. Use auto-lock and a trusted browser profile.
+
+Sticker images accept only `data:image/...` URIs; paper, pin and font choices use whitelists. Plaintext never reaches a server; guest mode never writes vault data to disk.
+
+### Get started
+
+**Nothing to install.** [Open inksime.jr-l.com ↗](https://inksime.jr-l.com/). At the front door, pick one of three routes:
+
+| Route | What it stores | Good for |
+| --- | --- | --- |
+| **Guest · just looking** | Sample data stays in memory — the guest storage writes nothing to IndexedDB or localStorage and makes no data requests. Reloading resets it. | A look around before committing. |
+| **Try locally first** | Encrypted data in this browser's IndexedDB; you can switch to GitHub later in Settings. | One browser, no GitHub account. |
+| **Private GitHub repo** | Ciphertext in a repository you own; metadata encrypted too. | Reading and writing across devices. |
+
+**Use it with your own private GitHub repo**
+
+1. Create a **private** repository for your vault, for example `inksime-vault`, and tick **Add a README** when creating it. → <https://github.com/new>
+2. Create a **fine-grained token** limited to that repository, give it **Contents: Read and write**, and set an expiry. → <https://github.com/settings/personal-access-tokens/new>
+3. Enter `owner/repo`, the branch (`main` by default) and the token, then choose **Connect and continue**.
+4. Choose a username and master password — 12–256 characters, all four character classes. Create your journal.
+5. On another device, use the same username and password and mint a fresh token. Re-authorizing never resets the password or the data.
+
+> Keep the website and the vault separate: the Pages repository can be public; the repository holding ciphertext should be private.
+>
+> **Remember this device** is off by default. Without it, the token lives only in `sessionStorage` + memory and dies with the tab; the key needs your password again after a reload.
+>
+> There is no password recovery. Put the master password somewhere safe before you write anything you care about.
+
+**Prefer offline?** Download [`inksime-standalone.html`](./inksime-standalone.html) and open it directly. It carries its styles and scripts inline and keeps data in this browser's IndexedDB. Do not double-click `index.html`: the modular app needs `http://` or `https://` for ES modules and Web Crypto. Use the standalone file or a local server.
+
+### Deploy your own
+
+INKSiME is plain static files. No bundler, no package manager, no build step for the main app.
 
 ```bash
-# 1. 新建一个仓库（Pages 站点用，公开也没关系，但要放密文请用私有仓库）
-git init
-cp -r inksime/* .          # 把 inksime 目录里的文件放到仓库根目录
-git add -A
-git commit -m "init folio"
-git push
-```
-
-然后在 GitHub 仓库页面：
-
-1. **Settings → Pages**
-2. Source 选择 **Deploy from a branch**
-3. Branch 选 `main`，目录选 `/ (root)`，保存
-4. 一两分钟后访问 `https://<你的用户名>.github.io/<仓库名>/`
-
-> 目录结构必须是 `index.html` 在根目录，`assets/` 与它同级。
-
-### 更新已部署的版本
-
-`sw.js` 是**网络优先**的：联网时每个文件都走一次条件请求（没变就是 304），所以部署完刷新一下就是新版；断网才用缓存。缓存桶名取自 `index.html` 的 ETag，部署一次自动换一个桶，不会出现"旧脚本配新脚本"的拼盘。
-
-> 唯一不可控的是 CDN 边缘缓存：静态资源带 `Cache-Control: max-age=14400`，新版本在边缘节点上最多要 4 小时才全员生效。急着看效果就在 CDN 后台 purge 一次。
-> 万一浏览器里已经卡住：页面的失败页有「修复缓存并重载」，或者 `F12 → Application → Storage → Clear site data`（本机数据在 IndexedDB 里，清缓存不会丢，除非你也勾了它）。
-
-### 本地预览
-
-```bash
-cd folio
+git clone https://github.com/Michael-Jinrong-Luo/INKSiME.git
+cd INKSiME
 python -m http.server 8765
-# 打开 http://127.0.0.1:8765
+# open http://localhost:8765
 ```
 
-必须通过 `http://localhost` 或 `https://` 访问 —— 加密依赖 Web Crypto，浏览器只在安全上下文中提供它。
+No Python? `npx serve .` works too. Web Crypto requires `localhost` or HTTPS.
+
+**GitHub Pages**
+
+1. Push the repository (or a fork) to GitHub.
+2. Open **Settings → Pages** and choose **Deploy from a branch**.
+3. Select `main` and `/ (root)`, then save.
+4. In a minute or two, open `https://<your-username>.github.io/<repo>/`.
+
+The included `CNAME` points at `inksime.jr-l.com`; keep it and configure DNS if you want that domain, or replace it with your own.
+
+**Updating**
+
+`sw.js` is network-first: online requests revalidate and unchanged files return 304; offline, the cache takes over. The cache bucket is derived from `index.html`'s ETag, so a deployment does not pair old scripts with new ones. The one delay you cannot control is the CDN edge cache: static assets carry `Cache-Control: max-age=14400`, so a new build can take up to four hours to reach everyone. Purge your CDN if you are in a hurry.
+
+`inksime-standalone.html` is the single-file edition checked into the repository. The modular sources under `assets/` are what `index.html` serves; keep the standalone copy in sync if you edit them.
+
+### Small things, thought through
+
+<details>
+<summary><b>Writing & thinking</b> — Markdown, wiki-links, version history, quiet capture, time capsules</summary>
+
+- Notes can carry an optional time and place; the editor has a **This moment** button that fills in the current time.
+- Six note templates: blank, meeting notes, weekly report, reading notes, retrospective and idea.
+- Markdown mode splits source and live preview. It covers headings, setext headings, nested lists, task lists, tables, fenced code with language labels, `==highlight==`, quotes, footnotes, definition lists, `[TOC]`, `> [!NOTE]` callouts, superscript / subscript, math, reference links and autolinks.
+- Rich-text styling and Markdown share one body: right-click a selection for bold, italic, underline, strike-through, highlight, font size, colour, alignment, headings, quotes and inline code. Switching modes does not lose either.
+- `[[wiki-links]]` autocomplete as you type; backlinks show “mentioned by N notes”. An outline tab tracks headings 1–6 (ignoring `#` inside code fences) and highlights the current one while you scroll.
+- Find and replace (`Ctrl/⌘ + F`) shows `3/12`, and supports case-sensitive, whole-word and regex searches plus `$1` replacement groups in both rich-text and Markdown modes.
+- Version time machine: a snapshot when you press Done, optional timed or word-count snapshots, preview, restore, clear, and an adjustable cap.
+- Floating and fullscreen editors with FLIP transitions; extra toolbar tools grow in at wider widths, and `prefers-reduced-motion` switches animation off.
+- Resizable inline images with corner handles; paste clean-up (text only, or cleaned formatting, plus HTML → Markdown); code highlighting in light and dark.
+- Writing goals: set a target in the footer and watch `129 / 800 words` and a progress bar.
+- Export a note as Markdown, a self-contained HTML file, or print / PDF. Encrypted share exports a passphrase-protected HTML file, or a share link whose ciphertext sits after `#` and never touches a server.
+- Quiet capture (`Alt+Q`): a single-line panel; Enter files the line into Inbox and returns you to what you were doing.
+- Time Capsules: seal a note until a future date; before then it is absent from lists, search and calendar. Manage or unseal from Settings.
+- Rediscover hands you one old record a day, chosen by how long it has been since you looked. Four Lines draws a short biography from the day's journal, tasks, ledger and check-ins — edit it and it stays as you wrote it.
+</details>
+
+<details>
+<summary><b>Journal, habits & focus</b> — one page a day, weekly pages, rest days, focus time</summary>
+
+- A daily question rotates with the date or can be fixed to your own line. Journal pages also carry mood, weather, place and company.
+- **Rest day** marks a hollow dot on the calendar and keeps the streak alive.
+- **Bind** turns a month into a booklet with a cover and one section per day, ready to print or save as PDF.
+- The weekly page (`#/week` or `#/week/YYYY-MM-DD`) lays seven days in rows with four numbers, what you finished this week and what is already scheduled for next week; export it as HTML or print to PDF.
+- Habits: monthly grids per habit, current and longest streak, monthly and all-time counts, ad-hoc check-ins, and freezes awarded by achievements. Spend a freeze to mark yesterday as a rest day without breaking a streak.
+- Focus timer: 15 / 25 / 45-minute rounds; choose a task, pause, resume or stop. When a round ends, the real minutes are written to the task's actual time and appear in the estimate-vs-actual chart.
+- Recurring tasks: daily, weekly or monthly; completing one schedules the next occurrence. Dates that do not exist fall back to the last day of the month.
+- Budgets per ledger category; an overspent row turns red. The “next 12 months” view forecasts recurring bills without writing them.
+- The Today page's **four lines** are drawn from journal, tasks, ledger and habits; **Rediscover** gives an older record a second look.
+
+</details>
+
+<details>
+<summary><b>Boards & the relation graph</b> — the tactile canvas, cross-board links, 2D / 3D graph</summary>
+
+- Boards are an endless canvas. Pan, zoom, pinch on touch screens, long-press for a context menu; drag, rotate and scale stickers; hold Shift to snap rotation to 15°. Empty-space drag pans; `Ctrl/⌘ + wheel` zooms.
+- Eight paper styles, four fastenings (pin, tape, clip, none), several typefaces and z-order controls. Templates: to-do list, today's three things, one line, shopping, idea, weekly plan, night note and blank.
+- Checklist cards are real checklists: tick an item and the line is struck through; Enter adds a line; Backspace on an empty line removes it. Older typed `□ …` lists become interactive when opened.
+- Annotate directly on the paper; strokes follow the card as it moves, turns or flips. A due flag, archive, inbox tray, reading order (numbers plus dashed connectors), cross-board references, per-sticker versions and search-and-replace all live on the board.
+- A 29-button grouped toolbar: pen & ink, paper, structure, view, export. The table-of-contents card can be created on the spot and each card gets a “back to contents” corner. Extra card types include QR codes, task-progress rings, colour palettes, a board directory, countdowns / anniversaries and a mini Gantt chart.
+- Tags, keyword rules that file new cards automatically, and a timeline ordering. Display toggles: semantic zoom, snap, glow, paper grain, growth rings and a very quiet layer of ambience (rain / paper / clock). Similar cards raise faint echo lines; annotation thickness follows pen speed; paper catches a little light as it is dragged.
+- Mobile: pinch to zoom, long-press for the context menu; when zoomed far out, cards show real content summaries instead of blank rectangles. Guest mode returns to guest if the tab is reclaimed.
+- Export: read-only self-contained HTML with contents, search and zoom; passphrase-encrypted share links; PNG, Markdown and print / PDF; a directory of all boards. **Arrange** by grid, timeline or paper colour and keep a slight hand-placed tilt.
+- **Relation graph:** four relationship types — mutual links, same tag, same place, same day — with sliders that always total 100% and an equalise button. Live or precomputed; flat or a real 3D paper sphere with latitude / longitude, drag inertia, zoom and dimmed backs; time slicing; two-point “widest path” finding; tag galaxies; clusters (Louvain); a relationship file; manual links and hide rules; a checkup for islands, leaves and hubs.
+- Graph extras: auto-roam along the strongest link, a trail of the last eight steps, up to eight view bookmarks, low-motion mode, SVG / 2× PNG export, an A3 poster with legend and QR code, “copy as text”, “save as note” with `@` references, and an intersection view for two centres. Demo data includes 13 notes, 8 journal entries and a set of cross-referenced tasks.
+
+</details>
+
+<details>
+<summary><b>Data, trust & comfort</b> — backups, record checkup, sharing, appearance, offline</summary>
+
+- **Offline backup bundle:** Settings → Offline backup → Export writes the whole vault (including boards) into one `.inksime` file encrypted with its own passphrase. Restore can merge or replace; it does not depend on GitHub or your master password.
+- **Record checkup:** finds empty notes, notes untouched for six months, empty boards, overcrowded boards, tasks overdue by two weeks and tags that differ only by case. Empty notes can be cleaned in one click.
+- **Export / import:** plaintext JSON export includes every board (fetched and decrypted one at a time); import merges by time and never overwrites newer records.
+- **Encrypted sharing:** a note can be shared as a self-contained HTML file protected by a passphrase; the file itself contains only ciphertext. Share links put ciphertext after `#`; the passphrase is given separately.
+- **Reminders:** optional browser notifications when a task is due, while the page is open. No push server.
+- **Guest mode:** its storage backend writes nothing to IndexedDB or localStorage and makes no data requests. Refresh resets it; edits are free to make and disappear.
+- **Appearance:** five accent colours, three reading sizes, system / light / dark theme; settings stay on the device. Reduced-motion preferences are respected, and the graph has its own low-motion switch.
+- **Installable PWA:** `manifest.webmanifest` and `sw.js` give it an app icon and offline shell after the first visit.
+- **Locking:** auto-lock after 5 / 15 / 30 idle minutes; a one-click lock-and-clear action removes the key and token from memory.
+- **Search:** titles, bodies, places, tags, ledger notes, journal entries and board cards; tag filter, match highlighting, search history and a command palette (`Ctrl/⌘ + K`).
+- **Keyboard-friendly:** arrow keys move between graph cards (Enter re-centres, Backspace goes back), arrow keys move a selected board sticker, and most actions have visible labels and titles.
+
+</details>
+
+### Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl/⌘ + K` | Command palette: search everything and jump |
+| `Ctrl/⌘ + Enter` | Save in an editor |
+| `Ctrl/⌘ + F` | Find and replace in a note or journal page |
+| `Alt + Q` | Open Quiet capture; Enter files the line into Inbox |
+| `Esc` | Close a panel, collapse the sidebar or leave fullscreen |
+| `Enter` | Submit a task, habit check-in or capture line |
+| `← / →` | Previous / next journal day |
+| `Ctrl/⌘ + wheel` | Zoom a board |
+| `Shift` while rotating | Snap a sticker to 15° |
+| `Delete` / arrow keys | Delete or nudge a selected board sticker |
+| `B` / `E` on a board | Annotation pen / eraser |
+
+### Repository map
+
+```text
+.
+├─ index.html                  app shell and static front door
+├─ inksime-standalone.html     single-file offline edition
+├─ sw.js                       network-first service worker
+├─ manifest.webmanifest        PWA manifest
+├─ assets/
+│  ├─ css/app.css              the paper-and-ink design system
+│  ├─ js/                      53 dependency-free ES modules
+│  │  ├─ app.js               boot, gate, router, command palette
+│  │  ├─ views.js             pages and editors
+│  │  ├─ store.js             vault, CRUD, sync and merge
+│  │  ├─ crypto.js            PBKDF2 + AES-256-GCM
+│  │  ├─ backend.js           GitHub and local storage adapters
+│  │  ├─ board.js             infinite-board canvas
+│  │  ├─ relgraph.js          relation graph and 3D paper sphere
+│  │  ├─ insights.js          calendar and stats
+│  │  ├─ tutorial.js          guided tour
+│  │  ├─ i18n.js              English interface strings
+│  │  └─ demo.js              guest sample data
+│  ├─ audio/ · midi/          optional ambience and piano
+│  └─ readme/                 this README's posters, icons and screenshots
+├─ SEO.md                     indexing and language decisions
+└─ LICENSE                    GPL-3.0
+```
+
+Start with [index.html](./index.html), [crypto.js](./assets/js/crypto.js), [store.js](./assets/js/store.js), [backend.js](./assets/js/backend.js), [board.js](./assets/js/board.js) or [relgraph.js](./assets/js/relgraph.js). The language and search-index decisions are written up in [SEO.md](./SEO.md); audio and MIDI credits live in [assets/audio/CREDITS.md](./assets/audio/CREDITS.md) and [assets/midi/CREDITS.md](./assets/midi/CREDITS.md).
+
+### Troubleshooting
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| Stuck on the boot screen | Opened `index.html` from `file://` | Open `inksime-standalone.html` or serve the folder over HTTP. |
+| `does not provide an export named …` | Old and new modules mixed in the cache | The app tries one clean reload; if not, use **Repair cache and reload** on the failure screen, or clear site data. IndexedDB survives unless you also tick it. |
+| A fresh deploy still looks old | CDN edge cache (up to four hours) | Refresh; purge the CDN if you need it sooner. |
+| “Could not start · startup timed out” | A hung cloud request or blocked browser storage | Retry; check network / proxy and the browser console. |
+| “Cloud read timed out” after sign-in | GitHub API unreachable | Check the token and network. Your data is still in the repository. |
+| Spinner never stops | Very large vault or slow connection | It returns to the sign-in page after at most nine seconds. |
+| Forgot the master password | No recovery exists by design | It cannot be reset. Restore from an offline `.inksime` backup or JSON export you kept. |
+
+### Contributing & credits
+
+Issues and pull requests are welcome in the [INKSiME repository](https://github.com/Michael-Jinrong-Luo/INKSiME/issues). Please keep changes dependency-free, local-first and quiet by design.
+
+- **Author:** [Michael J. Luo](https://github.com/Michael-Jinrong-Luo)
+- **Browser extension:** [INKSiME-Plugins](https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins)
+- **Built with:** vanilla HTML, CSS and JavaScript; Web Crypto; IndexedDB; a Service Worker. Typefaces: Newsreader, Inter Tight, JetBrains Mono and Noto Serif SC via Google Fonts.
+- **Credits:** [audio](./assets/audio/CREDITS.md) and [MIDI](./assets/midi/CREDITS.md).
+- **License:** [GPL-3.0](./LICENSE).
+- **README artwork:** the hand-drawn posters, section icons and screenshot layout in [`assets/readme/`](./assets/readme/) were made for this repository. Screenshots come from the live guest mode.
+
+The site defaults to English for search indexing; the in-app language can be switched at the gate and in Settings. The reasoning is in [SEO.md](./SEO.md).
+
+<p align="right"><a href="#top">Back to top ↑</a></p>
 
 ---
 
-## 2. 第一次使用
+<a id="zh"></a>
 
-打开页面后会看到「连接你的存储」：
+## 中文
 
-1. **新建一个私有仓库**用来放密文（例如 `inksime-vault`），初始化时勾选 *Add a README*。
-   https://github.com/new
-2. **生成细粒度令牌**：只授权上面那个仓库，权限勾 **Contents: Read and write**（Metadata 会自动带上只读），并**设置过期时间**。
-   https://github.com/settings/personal-access-tokens/new
-3. 把 `owner/repo`、分支 `main`、令牌填进页面，点「连接并继续」。令牌默认只放在当前标签页，关闭即失效；只有勾选「记住此设备（不推荐公共电脑）」才写 localStorage。
-4. 设置**用户名 + 主密码**，创建记录馆。主密码至少 12 位（建议 16–20 位），必须同时包含大写字母、小写字母、数字与特殊字符。
+**快速跳转：** [它是什么](#它是什么) · [界面一瞥](#界面一瞥) · [书桌上有什么](#书桌上有什么) · [隐私与安全](#隐私与安全) · [开始使用](#开始使用) · [部署自己的 INKSiME](#部署自己的-inksime) · [那些被认真想过的小事](#那些被认真想过的小事) · [快捷键](#快捷键) · [仓库地图](#仓库地图) · [打不开？先看这里](#打不开先看这里) · [参与、致谢与许可](#参与致谢与许可) · [English](#english)
 
-之后每次打开：勾选过「记住此设备」时直接进入；否则需要重新输入主密码。**换设备时，输入同样的用户名 + 主密码，并重新授权 GitHub（重新粘贴一次细粒度令牌）**——重新授权只是再拿一次 GitHub 权限，不需要重新设置主密码，也不会丢笔记。
+### 它是什么
 
-**先看看再说？** 连接页 / 登录页底部有两个入口：
+**INKSiME 是一个安静、只属于你的私人记录馆。** 它把笔记、待办、一天一页的日记、打卡、账目、书影音收藏、健康记录和一块可以随手拼贴的剪贴板，收在同一张书桌上。它会在某天递回一条旧记录，把一年摊开成一页，或者把两个念头之间的线画出来；它不催你打卡，不给日子排名，也不要求你表演给谁看。
 
-- **游客模式 · 随便看看** —— 不注册、不填任何东西，直接载入一份示例数据（含一块示例剪贴板），所有页面都能点。
-  它用一个**只在内存里**的存储后端：不写 IndexedDB、不写 localStorage、不发网络请求，刷新就回到起点。
-- **使用说明** —— 它是什么、数据存在哪、第一次怎么配、六个模块各能做什么、快捷键。设置里也能再打开。
+纸张和墨迹下面，INKSiME 是**本地优先、端到端加密**的。每个字都先在浏览器里加封，再存进你自己的 GitHub 私有仓库，或只留在这台浏览器的 IndexedDB 里。没有 INKSiME 的服务器，没有统计脚本，没有我们这边的账号——密钥始终不离开你的设备。
 
-> 只想在本机长期用？连接页选「先在本机试用」，数据存在当前浏览器的 IndexedDB，之后可在设置里切到 GitHub。
+> *记录，是对抗遗忘最温柔的方式。*
 
----
+**一眼看过**
 
-## 3. 安全模型（请读完）
+- **7 个核心工具** —— 笔记、待办、日记、打卡、账目、收藏、剪贴板。
+- **4 种回看方式** —— 今日、日历、统计、关系图。
+- **更多抽屉** —— 时间胶囊、健康、成就、搜索。
+- **3 种进入方式** —— 游客（只在内存里）、本机 IndexedDB、你自己的 GitHub 私有仓库。
+- **0 台服务器** —— 纯 HTML、CSS、JavaScript，以 GPL-3.0 开放。
+
+### 界面一瞥
+
+以下截图都来自线上版本的游客模式（英文界面，示例内容为中文）。没有摆拍，也没有合成界面。
+
+<p align="center">
+  <a href="https://inksime.jr-l.com/"><img src="assets/readme/screens/board.png" width="100%" alt="INKSiME 游客剪贴板：黄色、牛皮纸、粉色、网格和黑色纸片，一张清单和一枚回形针"></a>
+</p>
+
+<p align="center"><sub><b>剪贴板</b> —— 便签、清单、摘录和深夜纸条，随手贴在一张桌上。</sub></p>
+
+| 门口 | 今天的桌面 |
+| :---: | :---: |
+| [![INKSiME 连接页：私有 GitHub 仓库、本机模式、游客入口与使用说明](assets/readme/screens/landing.png)](https://inksime.jr-l.com/) | [![INKSiME 游客今日页：专注计时、任务、打卡、日记与一条重逢的旧记录](assets/readme/screens/today.png)](https://inksime.jr-l.com/) |
+| 连接私有 GitHub 仓库、先在本机使用，或以游客身份看看。 | 专注计时、四行小传、任务、打卡、日记，以及一条重逢的旧记录。 |
+
+| 关系，而不是文件夹 | 笔记，什么形状都可以 |
+| :---: | :---: |
+| [![INKSiME 关系图：中心卡片用朱砂色和淡蓝墨线连接到相关的笔记、待办与日记](assets/readme/screens/graph.png)](https://inksime.jr-l.com/) | [![INKSiME 笔记页：按主题打标签的笔记卡片网格](assets/readme/screens/notes.png)](https://inksime.jr-l.com/) |
+| 平面图与立体纸球；互相引用、同标签、同地点、同一天的关系都能看见。 | 碎片、长文、摘录和照片，排成一面自己的墙。 |
+
+| 一年的墨迹 | 每一天的全部 |
+| :---: | :---: |
+| [![INKSiME 统计页：年度热力图、每月记录、常用标签与心情分布](assets/readme/screens/stats.png)](https://inksime.jr-l.com/) | [![INKSiME 日历页：2026 年 12 月，格子里有记录，下方有本月小结](assets/readme/screens/calendar.png)](https://inksime.jr-l.com/) |
+| 热力图、连续天数、标签、地点、心情和写作时段。 | 日记、待办、支出、打卡和笔记，都落在同一张日历上。 |
+
+这份 README 里的手绘海报和章节图标是为仓库原创的，沿用应用的纸张、墨色与朱砂配色，也用了它自己的插画印章。
+
+### 书桌上有什么
+
+七个核心工具，四种回看方式，再加几个顺手的小抽屉。每个模块都可以不用；只写一句日记，它也高兴。
+
+<p align="center">
+  <a href="https://inksime.jr-l.com/"><img src="assets/readme/poster-features.jpg" width="100%" alt="手绘便签风海报「One quiet desk. Seven ways to remember.」：笔记、待办、日记、打卡、账目、收藏、剪贴板与回看，各自贴在一张纸上。"></a>
+</p>
+
+| | 模块 | 它能做什么 |
+| :---: | --- | --- |
+| <img src="assets/readme/icons/notes.svg" width="34" alt=""> | **笔记** | 碎片和长文都能放，可加标签、时间与地点。写 `[[另一篇笔记]]` 就成一条双链，被引用的那篇会显示“被 N 篇提到”。六种起手模板、Markdown 源码与实时成稿分屏、富文本排版、大纲、查找替换、版本时光机、写作目标、可拖宽的图片，以及 Markdown、自包含 HTML、打印或 PDF 导出。 |
+| <img src="assets/readme/icons/tasks.svg" width="34" alt=""> | **待办** | 一行记一件事，开头写 `!` / `!!` 表示重要 / 紧急，结尾写“明天”“下周三”会自动排期；支持重复任务和列表 / 四象限视图。可填预计用时，再用 15 / 25 / 45 分钟专注计时，结束时把真正过的分钟数写回待办。 |
+| <img src="assets/readme/icons/journal.svg" width="34" alt=""> | **日记** | 一天一页，有每日一问、心情、天气、地点和同行的人。可以标休息日而不清空连续天数，把一个月装订成可打印的小册子，也可以在 `#/week` 看一周。 |
+| <img src="assets/readme/icons/habits.svg" width="34" alt=""> | **打卡** | 每个项目一张月度格子，连续天数、休息日、临时补记，以及只能由成就发放的豁免。重点是“别连续错过两次”。 |
+| <img src="assets/readme/icons/ledger.svg" width="34" alt=""> | **账目** | 收入与支出，带分类、地点、和谁、账户和月度预算；定期账单会提醒，并推算往后 12 个月要付的账。 |
+| <img src="assets/readme/icons/shelf.svg" width="34" alt=""> | **收藏** | 书、电影、音乐的状态、评分与日期；摘录可以贴到剪贴板，贴纸也能收进收藏。完成的项目会按年份聚成“这一年”。 |
+| <img src="assets/readme/icons/boards.svg" width="34" alt=""> | **剪贴板** | 一块可以无限延伸的板子：便签、清单、摘录、照片、二维码、倒计时、迷你甘特图都在这里。八种纸张，图钉 / 胶带 / 夹子 / 无固定，手写批注、连线、收件箱、阅读顺序、标签、跨板引用、版本、看板和演示模式；还能导出只读 HTML、加密分享链接、PNG、Markdown 或 PDF。 |
+| <img src="assets/readme/icons/graph.svg" width="34" alt=""> | **回看** | **今日**收拢专注、任务、打卡、日记和一条旧记录；**日历**把所有内容按天排好；**统计**画出一年的热力图、连续天数、标签、地点、心情和写作时段；**关系图**用平面或一颗可旋转的 3D 纸球画出四类关系，还能切时间、找路、分团、看标签，并导出 A3 海报。 |
+
+**书桌边上的几个小抽屉**
+
+- **时间胶囊** —— 写给以后的信。封存到某一天，在那之前，它不出现在列表、搜索和日历里。
+- **健康** —— 体重、睡眠、运动的趋势，一天可只记一行；不数卡路里。
+- **成就** —— 49 项成就，带点数和隐藏线索；攒下的豁免可以拿去打卡页补一个休息日。
+- **搜索** —— 标题、正文、地点、标签、账目备注、日记和贴纸都能搜；支持标签筛选、命中高亮、搜索历史和 `Ctrl/⌘ + K` 命令面板。
+- **设置** —— 五种强调色、三档阅读字号、跟随系统 / 亮 / 暗主题、环境声、自动锁定、到期提醒、备份、记录体检和新手引导。
+
+### 隐私与安全
+
+INKSiME 不要求你把日记托付给一台服务器。明文只存在于浏览器里。
+
+<p align="center">
+  <a href="#隐私与安全"><img src="assets/readme/poster-privacy.jpg" width="100%" alt="深色手绘隐私海报：一封盖着蜡封的信和一把钥匙，旁边写着 Your words stay yours."></a>
+</p>
+
+加密只是安全模型的开头，不是全部。下面是一句话从键盘到仓库之间，实际经过的路。
 
 | 环节 | 做法 |
 | --- | --- |
-| 主密码规则 | 12–256 位，必须同时包含大写字母、小写字母、数字、特殊字符；拒绝常见弱口令、重复字符与连续序列。仅在新注册 / 更换密码时校验，老账号登录不受影响 |
-| 密钥派生 | PBKDF2-HMAC-SHA256，**600,000 次**迭代，**32 字节**随机盐（每个仓库独立），由主密码派生；旧版 310k / 16 字节的账号在下次登录时自动升级 |
-| 加密格式 | **v2**：AES-256-GCM，**每条记录各自加密**，每条每次保存都重新生成 **96-bit 随机 nonce（绝不复用）** |
-| 完整性绑定 | AAD 绑定版本号、用户 uid、集合名、记录 ID、`rev`、`updatedAt`；把密文挪到别的记录/集合/用户下会解密失败（防替换、防重放） |
-| 文件布局 | 明文头 `inksime/crypto/<uid>.json` 记录 KDF 参数与版本；`inksime/v2/<uid>/meta.enc` 放元数据；每个集合一个文件（`notes.enc` / `todos.enc` …），里面是逐条密文；剪贴板仍按板子分文件 |
-| 密钥存放 | `CryptoKey` 不可导出（`extractable: false`）；只有勾选「记住此设备」时才以结构化克隆存入 IndexedDB，否则刷新需要重新输入主密码 |
-| 令牌存放 | 默认只在 `sessionStorage` + 内存，关闭标签页即失效；勾选「记住此设备」才写 localStorage；设置里可一键「锁定并清除令牌」，旧版放在 localStorage 配置里的令牌会在读取时自动搬走 |
-| 传输对象 | 只有密文、nonce、盐、迭代次数、明文头与记录 ID/时间戳等最小元数据 |
-| 服务端 | 没有。GitHub 只看到密文文件，看不到任何明文 |
-| 页面自身 | CSP：`script-src 'self'`（无 `unsafe-inline`，启动脚本已外置为 `boot.js`；首页唯一的内联块是 JSON-LD，按内容 SHA-256 哈希单独放行）、`connect-src 'self' https://api.github.com`、`object-src 'none'`、`base-uri 'none'`、`form-action 'none'`；不加载任何第三方 JS，仅从 Google Fonts 取样式与字体 |
-| 自动锁定 | 可设 5/15/30 分钟闲置后自动清掉内存里的密钥 |
+| 主密码 | 12–256 位，必须同时包含大写字母、小写字母、数字和特殊字符。注册或修改密码时，常见弱口令、重复字符和连续序列会被拒绝。 |
+| 密钥派生 | PBKDF2-HMAC-SHA256，**600,000 次**迭代，每个仓库一枚 32 字节随机盐。旧版 310k / 16 字节的账号会在下次登录时自动重新派生并升级。 |
+| 记录加密 | v2：**每条记录各自用 AES-256-GCM 加密**，每次保存重新生成 96-bit 随机 nonce。AAD 绑定版本、uid、集合名、记录 ID、`rev` 和 `updatedAt`，把密文挪到别的记录、集合或用户下会解密失败。 |
+| 存放方式 | `inksime/crypto/<uid>.json` 是明文 KDF 头；`inksime/v2/<uid>/meta.enc` 放加密元数据；每个集合一个密文文件，每块剪贴板也各自一个文件。本机模式使用相同的格式，存在 IndexedDB。 |
+| 密钥与令牌 | `CryptoKey` 不可导出；只有勾选“记住此设备”才会存入 IndexedDB。GitHub 令牌默认只在 `sessionStorage` 与内存里，可一键锁定并清除。闲置 5 / 15 / 30 分钟后可自动锁定。 |
+| 网络边界 | **没有后端。** 只有 GitHub API 会收到密文。严格 CSP 只允许同源脚本，以及到 `self` 和 `https://api.github.com` 的连接；不加载第三方 JS，仅从 Google Fonts 取字体。 |
 
-**明确的边界，不粉饰：**
+**它不承诺什么**
 
-- **主密码丢了就是丢了。** 没有找回、没有客服、没有后门。密钥只由主密码派生，仓库里只有密文；请用密码管理器保存。
-- **离线猜测仍取决于主密码强度。** 600k 次 PBKDF2 只提高每次猜测的成本；弱密码依然可能被离线爆破，所以强制了复杂度规则。以后可以把 KDF 换成 Argon2id 并通过明文头里的版本号平滑升级。
-- **头像与贴纸图片**都只接受 `data:image/...`，贴纸的纸张/图钉/字体走白名单——防止有人把属性塞进 class 或 src。
-- **令牌仍是现实风险。** 即使默认不长期存，打开页面后的 XSS 仍可能读到内存里的令牌；因此不要引入不可信的第三方脚本 / 扩展，并给细粒度令牌设过期时间、只给单仓库 Contents 权限。
-- **提交历史会留下旧密文。** 每次同步都是一个 commit；旧密码时期的密文在仓库历史里仍可被离线爆破，换密码后建议清理历史或新建仓库。
-- **记录 ID、rev 与更新时间是明文元数据。** 它们作为 AAD 的一部分与同步合并的依据，不包含正文、标题、标签等内容。
-- **仓库名与用户名摘要可见。** 目录名是 `sha256("inksime:uid:v1:" + 用户名)` 的前 24 位，不可逆推，但同名会得到同一路径。
-- **本机模式同样加密。** 选「先在本机试用」时密文存在 IndexedDB，格式、KDF 与 v2 布局相同。
+- **主密码丢了就是丢了。** 没有找回、没有客服、没有后门。密钥只由主密码派生，请把它交给密码管理器。
+- **PBKDF2 提高的是猜测成本，救不了一个弱密码。** 弱密码仍可能被离线爆破，所以才有密码规则。
+- **令牌是现实里的秘密。** 页面里一旦运行恶意代码，就可能从内存读到它。请用只授权单仓库、带过期时间的细粒度令牌，也不要引入不可信的脚本或浏览器扩展。
+- **Git 历史会留下旧密文。** 每次同步都是一个 commit；换密码后，旧密码时期的密文仍在历史里。介意的话，换一个新仓库，或清理历史。
+- **有些元数据是可见的。** 记录 ID、`rev`、`updatedAt`、KDF 参数和用户名的 24 位十六进制摘要可以看到；标题、正文、标签、金额和图片看不到。
+- **你的设备仍属于安全模型的一部分。** 静态加密保护不了已经失陷、已解锁的电脑。请打开自动锁定，并使用可信的浏览器配置。
 
----
+贴纸图片只接受 `data:image/...`，纸张、图钉和字体走白名单。明文不会到达服务器；游客模式不把记录写入磁盘。
 
-## 4. 仓库里长什么样
+### 开始使用
 
-```
-inksime/
-  crypto/
-    3f9c1a...c2.json            # 明文头：{ app, version: 2, kdf: { algo, iterations, salt, saltBytes }, cipher, uid, verifier }
-  v2/
-    3f9c1a...c2/
-      meta.enc                  # { v: 2, at, iv, ct } ← profile / settings / trash / assets / boards 等元数据
-      notes.enc                 # { v: 2, col: "notes", records: [{ id, rev, updatedAt, n, c }] }
-      todos.enc                 # 每条记录各自 { n: nonce, c: ciphertext }，AAD 绑定 uid/col/id/rev/updatedAt
-      …
-  boards/
-    3f9c1a...c2/
-      <boardId>.enc             # 每块剪贴板单独一个文件；新写入同样带 v2 AAD（uid + boardId + updatedAt）
-```
+**不用安装。** [打开 inksime.jr-l.com ↗](https://inksime.jr-l.com/)。连接页上有三条路：
 
-旧版 v1（`accounts/<uid>.json` + `data/<uid>.enc` 整库单密文）仍能登录：首次登录时会用新盐 + 600k 次重新派生密钥、按 v2 逐条重写全部模块，**写明文头成功后**才删除旧文件；中途失败旧数据保持原样，可重试。`verifier` 是一段用主密码派生密钥加密的校验块（v2 还绑定了 `verifierAad(uid)`），不含密码，也不含明文用户名。
-
-每条记录解开后还是原来的结构（`notes` / `todos` / `journal` / …）。多设备同时编辑时，同步按模块读写：本地明文指纹没变的模块不重写；遇到 `409/422` 会重新拉取远端该模块、按 `rev` 逐条取较新版本合并（`trash` 墓碑在 `meta.enc` 里，防止记录被"复活"），再推送有变化的模块。
-
-**剪贴板为什么单独存**：一块板子就是一批贴纸的坐标与样式，数据量比整库还大。把它拆成独立文件后，打开应用只会读到 `vault` 里那几行元数据（名称、贴纸数、更新时间），**只有真正打开某块板子时才去拉取并解密它的文件**；内存里最多同时缓存 2 块（LRU），离开就释放。
-
----
-
-## 5. 快捷键
-
-| 键 | 作用 |
-| --- | --- |
-| `⌘K` / `Ctrl+K` | 命令面板：全库搜索 + 跳转 |
-| `⌘↵` / `Ctrl+↵` | 在编辑面板中保存 |
-| `Esc` | 关闭面板 / 收起侧栏 |
-| `↵` | 记录栏、待办、习惯输入框：直接提交 |
-
----
-
-## 6. 目录
-
-```
-inksime/
-  index.html                 # 部署入口（需要 http/https）
-  favicon.ico                # 标签页图标（默认：先生那版）
-  favicon2.ico               # 另一枚（女士那版，设置里可切）
-  icon-180.png / icon-180-2.png   # iOS 主屏图标
-  icon-512.png               # PWA manifest 图标
-  inksime-standalone.html      # 单文件版，双击即用
-  sw.js                        # Service Worker：网络优先，断网回落到缓存
-  assets/
-    css/app.css
-    js/
-      app.js       启动、连接引导、路由、命令面板
-      views.js     九个页面与所有编辑器
-      store.js     vault、CRUD、同步与合并
-      crypto.js    PBKDF2 / AES-GCM
-      backend.js   GitHub 与本地两种存储适配
-      board.js     剪贴板：无限画布、贴纸拖拽/旋转/缩放、模板与样式
-      qr.js        二维码编码器（byte / M / v1–7，不联网、不引库）
-      insights.js  全局日历与统计
-      media.js     图片本地压缩（放进贴纸前先缩到 1100px）
-      demo.js      游客模式的示例数据（相对日期，永远像刚记的）
-      markdown.js  Markdown 渲染（全语法 + 白名单内联标签）
-      codehl.js    代码着色（js/ts/json/css/html/bash/python/sql/md）
-      richtags.js  排版白名单：字号 / 颜色 / 高亮 / 对齐 / 标题
-      mdedit.js    右键排版菜单 + Markdown 源码面板（浮窗 / 全屏）
-      paste.js     粘贴时「只留文字 / 保留格式」，以及 HTML→Markdown
-      findbar.js   笔记内查找替换（大小写 / 全词 / 正则）
-      revs.js      版本时光机（关闭、定时、字数触发，可设上限）
-      exportdoc.js 自包含 HTML 导出与打印
-      imgresize.js 图片拖角缩放
-      fluidseg.js  分段控件：可滑动的墨块 + 果冻回弹
-      focus.js     今日页的专注计时，结束时写进待办的实际用时
-      bridge.js    收藏摘录 ⇄ 剪贴板贴纸的搬运
-      relgraph.js  关系图：分屏工作台 + 12 张 3D 档案卡，含切片 / 找路 / 档案 / 海报
-      ui.js        抽屉、确认框、Toast
-      idb.js       IndexedDB 键值封装
-      utils.js     日期、数字、去抖
-```
-
-## 7. 打不开 / 卡在启动画面
-
-页面本身带一个看门狗：模块没能加载、或启动被卡住，会把启动画面换成一张说明页——写清楚原因，并给出一键动作（双击 `index.html` 时直接给「打开单文件版 →」按钮，点一下就能进），下面还有可展开的诊断信息与「复制」按钮。不会再无声地卡死，也不会给你一个点了没反应的「重试」。
-
-常见原因：
-
-| 现象 | 原因 | 处理 |
+| 入口 | 数据放在哪 | 适合谁 |
 | --- | --- | --- |
-| 停在启动画面 | 双击打开了 `index.html`（`file://`） | 改用 `inksime-standalone.html` 或起本地服务器 |
-| 报 `does not provide an export named …` | 缓存里是新旧两版脚本拼在一起（旧 `views.js` 配新 `relgraph.js`） | 会自动清缓存重载一次；没好的话点失败页的「修复缓存并重载」 |
-| 刚部署完，别人看到的是旧版 | CDN 边缘缓存（静态资源 4 小时） | 刷新；急的话去 CDN 后台 purge |
-| 显示「没能启动 · 启动超时」 | 云端请求挂住 / 浏览器存储被拦 | 点重试；检查网络与代理；看 F12 控制台 |
-| 登录后提示「读取云端超时」 | GitHub API 访问不通 | 检查令牌与网络；数据没有丢，只是这次没读上来 |
-| 一直转圈无响应 | 仓库里密文很大或网速很慢 | 最长等 9 秒会自动回到登录页 |
+| **游客模式 · 随便看看** | 示例数据只在内存里：游客存储不写 IndexedDB、不写 localStorage、不发数据请求；刷新即重置。 | 先随便看看。 |
+| **先在本机试用** | 加密后存进当前浏览器的 IndexedDB；以后可在设置里切到 GitHub。 | 只在同一台浏览器用，暂时不接 GitHub。 |
+| **GitHub 私有仓库** | 密文存进你自己的仓库，元数据也加密。 | 要在多台设备上读写。 |
 
----
+**用自己的 GitHub 私有仓库**
 
-## 8. 说明
+1. 新建一个**私有**仓库放密文，例如 `inksime-vault`，创建时勾选 **Add a README**。→ <https://github.com/new>
+2. 新建一枚**细粒度令牌**，只授权上面那个仓库，权限给 **Contents: Read and write**，并设置过期时间。→ <https://github.com/settings/personal-access-tokens/new>
+3. 在页面里填 `owner/repo`、分支（默认 `main`）和令牌，点 **Connect and continue**。
+4. 设置用户名和主密码——12–256 位，四种字符都要有——创建记录馆。
+5. 换设备时，用同一个用户名和主密码，再生成一枚新令牌。重新授权不会重设密码，也不会动数据。
 
-- 笔记可以附上**时间与地点**（编辑器里「此刻」/ One Moment 一键打当前时间），卡片上会显示成小标记；两者都可留空。
-- **剪贴板**：一块可以无限延伸的板子。点「贴纸」选模板（待办清单 / 今日三件事 / 一句话 / 购物 / 灵感 / 周计划 / 夜间便条 / 空白），
-  贴纸能拖动、旋转（按住 Shift 以 15° 对齐）、拉伸缩放；选中后底部工具栏可换纸张（8 种）、固定方式（图钉/胶带/夹子/无）、字体，
-  以及调整层级：移到最下层 / 下移一层 / 上移一层 / 移到最上层。
-  「待办清单」模板是**真的清单**：勾上会划掉整行，回车或点「＋ 一项」继续加行，空行按退格删掉；
-  以前手打的 `□ …` 清单在打开时会自动变成可勾选的清单。
-  双击贴纸进入文字编辑，画布空白处拖动是平移，`Ctrl/⌘ + 滚轮`缩放，`⌘K` 之外的快捷键同样可用（Delete 删除、方向键微调）。
-  画布会随着贴纸位置自动扩大，横向纵向都有滚动条。
-  纸身上还能直接**批注**（笔迹跟着纸一起挪、转、翻面）、盖一个**到期小旗**、**归档**（不删，随时放回来）；
-  板子上可以开**收件箱**（新贴 / 粘进来的纸先丢进去，拖出来算归位）、排**阅读顺序**（编号 + 虚线，导出照这个序）、
-  做**跨板引用**（改一处，原件跟着改）、把某一张回退到之前的版本；搜索条里能直接**替换**文字。
-  右侧有一条**分组工具栏**（笔与墨 / 纸张 / 结构 / 查看 / 导出，29 个按钮，可收起），不用再点"工具"再找一项；
-  缩放、导出、分享页、目录都在那里。「目录」会在没有目录卡时当场建一张，从目录跳出去的纸左下角会留一条
-  **"回到目录"**，点一下飞回去。
-  纸的种类也多了：**二维码**（改地址就重画）、**任务进度**（环按勾选的任务算，不是拖进度条）、
-  **色板**（点一下复制色值）、**本板目录**（自动列出所有纸，点一行飞过去）、
-  **倒计时 / 纪念日**（自己算还有几天、第几年，可每年重复）、**迷你甘特**（几段工期，拖一拖就改）。
-  还能给纸**打标签**并按标签筛、写**关键词规则**让新纸自动进分组、按创建时间排成**时间轴**看板子怎么长出来；
-  「显示」里可以开关语义缩放、磁吸成行、连线流光、纸纹和板子的年轮，还能选一层极轻的环境声（雨 / 纸 / 钟）。
-  选中一张纸，和它写得像的纸会浮出淡淡的**回声线**；批注**按速度变粗细**；拖动时纸面会透一道光。
-  手机上：**双指捏合**缩放画布，**长按一张纸**就是右键菜单（盖章、提醒、撕掉都在里面）；
-  缩得远时纸上会显示真正的内容摘要，不再是空白色块。游客模式下刷新 / 标签页被系统回收后会**自动回到游客**，
-  不会掉到登录页。
-  导出**只读分享页**（一个自包含 HTML，带目录 / 搜索 / 缩放，打开就是你在板上看到的样子）、
-  **加密分享链接**（密文塞进 `#` 后面，口令另给，不经过服务器）、查看**全部板子目录**；
-  「关联」面板会把一张纸的三层关系列出来，点名字就飞过去。
-- **离线备份包**：设置 → 离线备份包 → 导出，整库（含剪贴板）打成一个 `.inksime` 文件，用**独立口令**加密，
-  可丢 U 盘或网盘；恢复时可选合并或覆盖。它和主密码无关，也不依赖 GitHub。
-- **记录体检**：设置 → 记录体检，扫空笔记、半年没动的笔记、空剪贴板、贴纸过多的板子、积压两周的待办、只差大小写的重复标签，能一键清理空笔记。
-- **时间胶囊**：笔记可以填「封存至」，到期前它在列表、搜索、日历里都不存在；到那天才出现。设置 → 时间胶囊 可以看/取消封存。
-- **重逢**：每天在今日页递一条快被忘掉的旧记录（按「多久没看过」挑），看完就沉底，也可以换一条。
-- **安静模式**：`Alt+Q` 开一个只剩一行输入的面板，回车即存、立刻回到原来的页面。
-- **四行**：今日页自动从日记、待办、账目、打卡各抽一句拼成四行小传，可手改，改过就按你写的来。
-- **加密分享**：笔记里点分享，设一个口令，导出自包含的 `.html`——对方用口令打开就能读，文件本身只有密文。
-- **贴纸整理**：剪贴板「整理」可按网格 / 时间线 / 按纸色重排，保留一点手贴的歪斜。
-- **装订**：日记页点「装订」，把一个月排成有封面、分日的小册子，直接打印或存 PDF。
-- **今天不想记**：今日日记卡上可以标休息日，日历上是空心点，连续天数不清零。
-- **重复任务**：待办可以设「每天 / 每周 / 每月」重复；勾完当次自动排下一次（月份不存在的日期会落到月末）。
-- **笔记模板**：新建笔记时可选空白 / 会议记录 / 周报 / 读书笔记 / 复盘 / 点子；回车直接选空白。
-- **Markdown 模式**：笔记底部、日记正文上方的 `</>` 图标切到「左边源码 + 右边实时成稿」；点「退出编辑」收起源码看效果，「继续编辑」回来。支持 1–6 级标题、setext、嵌套列表、任务清单、表格、代码块（带语言角标）、`==高亮==`、引用块；工具条可一键插 H2 / 列表 / 待办 / 引用 / 代码 / 表格 / 分隔线。
-- **右键排版**：笔记和日记的正文里选中字右键，可改粗体、斜体、下划线、删除线、高亮、字号、颜色、对齐、标题，也能插入引用块和行内代码。排版结果和 Markdown 存在同一份正文里，切来切去都不丢；菜单最后一项仍是「引用到此刻」。
-- **日记每日一问**：日记顶部有一句提示，默认按日期轮换，也可以改成自己固定的一句。
-- **账目预算**：给分类设月度上限，账目页显示「已用 / 预算」，超支那行变红。
-- **笔记双链**：正文里写 `[[另一篇笔记]]` 就成了一条链接，点它直接跳过去（目标不存在时会就地新建）；被引用的那篇会显示「被 N 篇提到」。
-- **专注计时**：今日页顶部 15 / 25 / 45 分钟一轮，选一条待办开跑；暂停、继续、结束都行，结束时把真正过的分钟数写进那条待办的「实际用时」，统计里就能对比预计和实际。计时状态本机保存，切换页面、刷新都不会丢。
-- **这周**：`#/week`（或 `#/week/2026-12-08`）把这一周的日记摘句、完成的待办、支出、打卡和笔记按天排成七行，配上四个数字和「这周做完的 / 下周已排上的」；可以翻周，也能导出成 HTML 或打印成 PDF。
-- **摘录 ↔ 贴纸**：收藏里的摘录一键贴到某块剪贴板（带出处小字）；贴纸右键「收进收藏」反过来存成一条摘录。只搬文字，不动剪贴板本身的交互。
-- **关系图**（总览 · `#/graph`）：一整页的「一张纸的周围」。互相引用 / 同标签 / 同一地点 / 同一天四种关系，带强弱；除中心连线外，其他纸之间也有**网状连线**（可开关），悬停时只亮与它相关的那些。
-  - **两种算法**：「实时」每次换中心重算前 N 条；「预计算」先织一张网，换中心只迁移焦点、保留骨架。
-  - **两种形态**：「平面」是两圈排布加轻微视差；「球面」是一颗真的纸球——有经纬网、有落影，按住任意位置（包括卡片）都能转，1:1 贴手、松手带惯性、可以一直翻过极点，滚轮/双指缩放，背面卡片自动变淡变虚；右键换中心时球会先走最短弧把目标转到眼前。
-  - **两种线两种墨**：从中心射出去的线是朱色（应用主色 `#a8422a`，暗色下自动变浅）、更粗；其它纸之间的网状线是淡蓝墨、更细。悬停时只亮与它相关的那些。右栏图例写明了这两条。
-  - **分屏工作台**：左边是关系图（固定、占满高度），右上是随时要调的（实时 / 预计算、平面 / 球面、五类筛选、上限、网状、低动效、复位），右下是**一摞 12 张档案卡** —— 整页不再往下滚。
-  - **卡片堆**：真 3D（`perspective` + `preserve-3d` + `translateZ` / `rotateX` / `rotateY`），滚轮切卡、点露出的卡角切卡、右侧竖签直接抽、‹ › 与「目录」逐张走，聚焦后方向键也能翻；手机上左右划。切卡时左边的中心、角度、缩放一点不动。
-  - **滑块**：原生 `range` 只留作点击 / 键盘 / 读屏，外观换成自绘的朱砂钮 —— 悬停微抬带一圈暖红光晕、按住捏合、轨道末端晕开一点墨、填充上一道克制的扫光、上限滑块每两格一条刻线并在经过时亮起、右侧数值变化时短促跳一下、点「均分」四项一起淌回 25%。低动效下这些全部收掉，读数和拖动照常。
-  - **关系权重合计 100%**：拉高一项，其余按比例让位；每项旁边写 `%`，下面一条四段色带；「均分」回到 25 / 25 / 25 / 25。强度阈值内部仍按「1.0 为常态」换算，所以默认手感和以前一样。
+> 网站和仓库最好分开：Pages 用的网站仓库可以公开；放密文的仓库应该是私有的。
+>
+> **记住此设备**默认不勾。不勾时，令牌只活在 `sessionStorage` 和内存里，关掉标签页就失效；刷新后需要重新输入主密码。
+>
+> 主密码没有找回。在写下任何舍不得丢的东西之前，先把它放进密码管理器。
 
-  - **时间切片**：右栏一根起止滑杆（跨三个月按月，挤在几周里按天）。拖到某一段，只有那段时间里的纸和线是清楚的，同标签 / 互相引用这类「一直都在」的关系淡下去 —— 一眼看出「这伙人是上个月才凑到一起的」。
-  - **两点找路**：选中一张纸 →「从这里找路」→ 点另一张，自动找一条「最宽的路」（让最弱那一跳尽量强），逐跳标出为什么连；路径上的纸和线点亮，其余退到后面，一句话可复制。
-  - **标签星系**：点右栏任意标签，它就变成中心（`#生活` 周围是所有挂这个标签的纸）；里面还能点别的标签，一层一层往里走。
-  - **关系档案**：右栏一块档案 —— 最强 5 条关系、所属团、被引用几次、最近变化时间；可一键复制成一段话，或直接存成带 `@` 引用的笔记。
-  - **孤岛搭桥**：体检里的孤岛不再只是名单，每个都推荐三个「最可能相关」的对象（同标签 / 同地点 / 同一天 / 同期），点一下就建立手动连线。
-  - **自动漫游 / 走过的路 / 视角书签**：右上 ▷ 每 4 秒沿最强的一根线走一步，碰一下就停；「走过的路」记最近 8 步，点哪一步回哪一步；「视角书签」把「中心 + 球转到哪 + 上限 / 权重 / 切片」一起存下来（最多 8 个，可改名）。
-  - **低动效 / A3 海报**：低动效关掉惯性、连线生长与呼吸；导出菜单里多一项 A3 海报——标题、日期、两种线的图例、指向本页的二维码，打印或存 PDF。
-  - **读图**：「分团」按 Louvain 把彼此也有关系的纸归成一伙（分不开时按主要标签兜底），同团卡片左侧一条同色细边，点一团只看这一伙；悬停一张纸时它的直接邻居亮、二级半亮、其余退到背景。
-  - **走网**：方向键在卡片之间走、回车换中心、退格返回。
-  - **改网**：四个滑杆调「引用 / 标签 / 地点 / 同一天」的分量（拖到 0 就当不存在）；选中一张纸可以「从这里连线」自己写一条关系；点中任意一条线能看「为什么连」，可以本次隐藏或以后都不连；「体检」列出孤岛、叶子、枢纽。
-  - **带走**：导出 SVG / 2× PNG；把一张纸的周围写成一篇带 @ 引用的笔记；「两张纸的交集」对比两个中心的重合度。
-  - 演示数据里配了 13 篇笔记、8 篇日记和一组互相引用的待办，游客一进来就能看到一张有意义的网。
-- **分段控件**：「列表 / 四象限」「小 / 标准 / 大」这类开关，胶囊里是一块会滑的墨；切换时墨块带着惯性冲过去、横向鼓一下再收回来，按下整条会轻缩。重渲染（比如切换视图）时墨块也从旧位置接着滑，不会瞬移。
-- **大纲**：笔记右侧「大纲」页签，1–6 级标题、setext、右键排版的标题都认，代码块里的 `#` 不算；打字时自动刷新并显示条数，点一条跳过去，滚动时高亮当前标题。
-- **完整 Markdown**：脚注、定义列表、任务清单、嵌套列表、表格对齐、围栏代码着色、`[TOC]`、提示块 `> [!NOTE]`、上下标、高亮、数学公式、引用式链接与自动链接。
-- **Markdown 工具条**：标题按钮可选 `正文 / H1–H6`；粗体、斜体、删除线；无序/有序/任务列表；引用、代码块、表格、分隔线；「更多」里还有链接、图片、高亮、行内代码、数学块、脚注、目录、提示块和一张 **Markdown 速查表**（左边语法、右边人话）。
-- **浮窗 / 全屏**：窗口图标变成居中的大浮窗（背景模糊），放大图标铺满整个浏览器，还原按钮 / `Esc` / 点背景回原位；打开是 FLIP 缩放 + 淡入，关闭缩回笔记位置再淡入，浮窗与全屏之间直接变形过渡，`prefers-reduced-motion` 下自动关掉动画。
-- **工具随窗口展开**：原位编辑时链接、图片、高亮、行内代码、数学、脚注、目录、提示块、速查这九个工具收在「⋯」里；到浮窗或全屏（宽度 ≥ 700px）就从「⋯」右边依次长出来，每格错开 24ms，收起时倒着缩回去，窗口改宽窄也会跟着收放。
-- **版本时光机**：点「完成」存一份，编辑时按分钟或字数自动存；列表能看时间、字数、与现在差多少字，可预览、恢复、清空，份数上限可调。
-- **查找替换**：`⌘/Ctrl+F`，显示 `3/12`，支持区分大小写、全词、正则、`$1` 分组替换；富文本和 Markdown 两种模式都能用。
-- **粘贴清洗**：从网页 / Word 粘内容时选「只留文字」或「保留格式」（标题、粗体、列表、引用清洗后插入）；Markdown 模式可直接转成 md。
-- **导出 / 打印**：底栏下载菜单里可选 Markdown、自包含 HTML（图片和样式一起打包）、打印或存 PDF（只打这一篇）。
-- **图片缩放**：点正文图片出现四角把手，拖动改宽，宽度写进 token；双击恢复原大。
-- **自动补全**：输入 `[[` 弹出笔记列表，选中即插入双链。
-- **代码高亮**：代码块按语言着色，亮色 / 暗色两套颜色。
-- **写作目标**：点底栏字数设目标，显示 `129 / 800 字` 和进度条。
-- **剪贴板连线**：选中贴纸 → 工具栏「连线」→ 点另一张贴纸，两者之间连一条带箭头的弧线；线画在纸片之上、但只有露在纸外的部分可以点（点一下即可删除）。
-- **日历**：把日记、待办（截止或完成日）、账目、打卡、笔记的时间归到一张月历上，点某一天看当天全部内容；下方是本月的四个小结。
-- **统计**：一年热力图、有记录的天数、当前/最长连续、每月记录量、常用标签。
-- **图片**：拍立得贴纸可以放照片，笔记里也能插图；图片在本地压到最长边 1100px 再存，随数据一起加密。
-- **外观**：五种强调色、三档阅读字号，只影响本机（存在 localStorage）。
-- **导出**：笔记可导出 Markdown，剪贴板可打印/另存为 PDF；首页搜索支持标签筛选、命中高亮与搜索历史。
-- **到期提醒**：在设置里开启后，有待办到期时会发浏览器通知（只在页面开着时）。
-- 游客模式**不落盘**：可以随便改、随便加，但一切只发生在内存里，刷新即丢弃。
-- 「打卡」页：每个项目有一张月度日历，点任意一天可以补记或取消；顶部有当前连续、最长连续、本月与累计天数。今日页也能直接勾。
-- 主题跟随系统，也可手动切换（右上角）。
-- 导出是**明文** JSON（包含所有剪贴板，导出时会逐块拉取解密），导入默认按时间合并，不会覆盖更新的记录。
-- 想彻底删除：设置 → 危险操作 → 删除云端数据（会删掉仓库里的账号与密文文件）。
+**想离线用？** 下载并直接打开 [`inksime-standalone.html`](./inksime-standalone.html)。它的样式和脚本都内联在文件里，数据存在本机 IndexedDB。不要直接双击 `index.html`：模块版需要 `http://` 或 `https://` 才能加载 ES module 和使用 Web Crypto；用单文件版或起一个本地服务器。
 
----
+### 部署自己的 INKSiME
 
-## 附：搜索收录与部署
+主应用是纯静态文件，不需要打包器、包管理器或构建步骤。
 
-- 主入口 `https://inksime.jr-l.com/`；`robots.txt`、`sitemap.xml`、`404.html`、`CNAME`、`.nojekyll` 与 `index.html` 的 SEO/分享 meta 都已就位。
-- 站点默认英文（Google / Bing 先收录）；连接、登录、注册页右上角和设置里可一键切「中文 / English」，选择存在本机。
-- **英文界面开放窗口（2026-12-20 起）**：新功能不用改 `assets/js/i18n.js`，在自己模块里登记即可——
-  `import { registerStrings, registerPatterns } from './i18n.js';`
-  `registerStrings('en', { '中文原文': 'English' })` / `registerPatterns('en', [[/^还有 (\d+) 条$/, (m) => `${m[1]} more`]])`；
-  页面脚本里等价的入口是 `window.INKSiME.i18n`。同一个词在不同位置意思不同（如「中」：对齐 = Center、字号 = Medium）时，
-  给元素写 `data-i18n-en="Medium"`；英文比中文长的按钮 / 标题在 `app.css` 里用 `html.lang-en ...` 覆盖（窄屏再套 `@media`），中文样式不动。
-  用户内容（笔记正文、标题、示例数据）不翻；系统块要跳过翻译加 `data-no-i18n`。
-- **首页静态正文（2026-12-21 起）**：`index.html` 的 `#gateAbout` 里直接写着中文源稿（约 420 字：产品是什么、加密模型、数据去向、离线单文件、开源与作者），英文由 `i18n.js` 末尾「首页静态正文」批次的 `DICT_EN` 整段替换；不跑 JS 也能读到（`<noscript>` 样式隐藏启动画面）。加段落：先在 `#gateAbout` 写一段中文（单文本节点），再到 `DICT_EN` 加一行英文；细节见 [`SEO.md`](./SEO.md)。
-- 详细取舍见 [`SEO.md`](./SEO.md)：hash 路由只有首页可收录、客户端语言切换不改变默认索引语言、加密数据与分享链接不进索引、**全站只保留一个域名 `https://inksime.jr-l.com/`**（旧 `zone.id` / `cc.cd` 已收拢，不再登记）。
-- 搜索「INKSiME」时希望同时出现本站与 GitHub：首页已加 `author`、`rel="me"`、JSON-LD（`WebSite` / `SoftwareApplication` / `Person`，`sameAs` 指向 GitHub 主页与两个仓库）和可见的 GitHub 链接；GitHub 仓库 About 与个人主页也应填上 `INKSiME` 与线上地址，详见 [`SEO.md` §6](./SEO.md)。
+```bash
+git clone https://github.com/Michael-Jinrong-Luo/INKSiME.git
+cd INKSiME
+python -m http.server 8765
+# 打开 http://localhost:8765
+```
 
+没有 Python 也可以用 `npx serve .`。Web Crypto 只在 `localhost` 或 HTTPS 下可用。
+
+**GitHub Pages**
+
+1. 把仓库（或 fork）推到 GitHub。
+2. 打开 **Settings → Pages**，Source 选 **Deploy from a branch**。
+3. 分支选 `main`，目录选 `/ (root)`，保存。
+4. 等一两分钟，访问 `https://<你的用户名>.github.io/<仓库名>/`。
+
+仓库里的 `CNAME` 指向 `inksime.jr-l.com`；想用这个域名就保留它并配好 DNS，否则换成你自己的。
+
+**更新**
+
+`sw.js` 是网络优先：联网时逐文件重新验证，没变就返回 304；断网才走缓存。缓存桶名取自 `index.html` 的 ETag，所以部署后不会出现“旧脚本配新脚本”。唯一不可控的是 CDN 边缘缓存：静态资源带 `Cache-Control: max-age=14400`，新版本最多可能四小时后才全员生效；着急就在 CDN 后台 purge。
+
+`inksime-standalone.html` 是仓库里附带的单文件版；`index.html` 加载的是 `assets/` 下的模块化源码。改了源码，记得同步更新单文件版。
+
+### 那些被认真想过的小事
+
+<details>
+<summary><b>写下来，想清楚</b> —— Markdown、双链、版本时光机、安静模式、时间胶囊</summary>
+
+- 笔记可以附上可留空的时间与地点；编辑器里的 **此刻 / This moment** 会填上当前时间。
+- 六种笔记模板：空白、会议记录、周报、读书笔记、复盘、点子。
+- Markdown 模式左边写源码、右边实时成稿。支持 1–6 级标题、setext、嵌套列表、任务清单、表格、带语言角标的代码块、`==高亮==`、引用、脚注、定义列表、`[TOC]`、`> [!NOTE]` 提示块、上下标、数学公式、引用式链接和自动链接。
+- 富文本和 Markdown 共用同一份正文：选中文字右键，可改粗体、斜体、下划线、删除线、高亮、字号、颜色、对齐、标题，也能插入引用和行内代码；来回切换不丢排版。
+- `[[双链]]` 会在输入时自动补全；被引用的笔记显示“被 N 篇提到”。右侧“大纲”识别 1–6 级标题（代码块里的 `#` 不算），滚动时高亮当前标题。
+- 查找替换（`Ctrl/⌘ + F`）显示 `3/12`，支持区分大小写、全词、正则和 `$1` 分组替换；富文本与 Markdown 模式都能用。
+- 版本时光机：点“完成”存一份，编辑时可按分钟或字数自动存；能预览、恢复、清空，份数上限可调。
+- 浮窗与全屏编辑带 FLIP 过渡；窗口变宽时，多出来的工具会依次长出来；`prefers-reduced-motion` 下动画自动关掉。
+- 图片四角可拖宽，双击恢复原大；粘贴可选“只留文字”或清洗后的格式，Markdown 模式还能把 HTML 转成 Markdown；代码块有亮 / 暗两套着色。
+- 写作目标：在底栏设一个目标，会显示 `129 / 800 字` 和进度条。
+- 笔记可导出 Markdown、自包含 HTML、打印或 PDF。加密分享会导出一份带口令的自包含 HTML，或生成一条把密文放在 `#` 后面的分享链接——都不经过服务器，口令另给。
+- 安静模式（`Alt+Q`）：只留一行输入；回车收进收件箱，立刻回到原来的页面。
+- 时间胶囊：把笔记封存到未来某天；到期前它在列表、搜索和日历里都不存在。可在设置里管理或取消封存。
+- 重逢：每天按“多久没看过”递一条旧记录；四行小传从当天的日记、待办、账目和打卡里各抽一句，改过之后就按你写的来。
+
+</details>
+
+<details>
+<summary><b>一天一页，慢慢来</b> —— 日记、每周页、休息日、专注计时</summary>
+
+- 每日一问按日期轮换，也可以固定成自己的一句。日记页还带心情、天气、地点和同行的人。
+- **休息日**在日历上留一个空心点，连续天数不清零。
+- **装订**把一个月排成带封面、按日分节的小册子，可直接打印或存 PDF。
+- **这周**（`#/week` 或 `#/week/YYYY-MM-DD`）把七天排成七行，配上四个数字、这周做完的和下周已排上的；可导出 HTML 或打印成 PDF。
+- 打卡：每个项目一张月历，显示当前 / 最长连续、本月与累计天数；可临时补记，也可用成就发的豁免把昨天补成休息日，不断连续。
+- 专注计时：15 / 25 / 45 分钟一轮，选一条待办开跑；能暂停、继续、结束。结束时把真实分钟数写进待办的“实际用时”，之后可在统计里对比预计和实际。
+- 重复任务：每天 / 每周 / 每月；勾完当次自动排下一次，月份里不存在的日期落到月末。
+- 账目可为每个分类设月度预算，超支那行变红；“往后 12 个月”只推算已设置的定期账单，不会替你真记账。
+- 今日页的**四行**从日记、待办、账目和打卡里各抽一句；**重逢**让一条旧记录再被看见。
+
+</details>
+
+<details>
+<summary><b>剪贴板与关系图</b> —— 一块可以摸的桌面，一张可以走的网</summary>
+
+- 剪贴板是一块无限画布：平移、缩放、触屏双指捏合、长按弹菜单；贴纸能拖动、旋转、缩放；按住 Shift 旋转按 15° 对齐；空白处拖动平移，`Ctrl/⌘ + 滚轮`缩放。
+- 八种纸张、四种固定方式（图钉 / 胶带 / 夹子 / 无）、几种字体和图层顺序。模板有：待办清单、今日三件事、一句话、购物、灵感、周计划、夜间便条、空白。
+- 清单贴纸是真的清单：勾上会划掉整行，回车或点“＋ 一项”加一行，空行按退格删掉；旧版手打的 `□ …` 打开时会自动变成可勾选项。
+- 可以直接在纸上批注，笔迹跟着纸一起挪、转、翻面；还有到期小旗、归档、收件箱、阅读顺序（编号 + 虚线）、跨板引用、单张贴纸的版本回退、板内查找替换。
+- 右侧 29 个按钮按“笔与墨 / 纸张 / 结构 / 查看 / 导出”分组，可收起。目录卡能当场建一张，从目录跳走的纸会留一个“回到目录”的角标。额外纸型有：二维码、任务进度环、色板、本板目录、倒计时 / 纪念日、迷你甘特图。
+- 可给纸打标签、写关键词规则自动归组，也能按创建时间排成时间轴。显示里能开关语义缩放、磁吸、连线流光、纸纹、年轮和一层很轻的环境声（雨 / 纸 / 钟）。和当前纸写得像的纸会浮出淡淡回声线；批注随速度变粗细；拖动时纸面会透一点光。
+- 手机上双指捏合缩放，长按是右键菜单；缩得很远时，纸片会显示真实内容摘要。游客模式下标签页被回收，回来仍是游客。
+- 导出：带目录、搜索、缩放的自包含只读 HTML；带口令的加密分享链接；PNG、Markdown、打印 / PDF；还能看所有板子的目录。“整理”可按网格、时间线或纸色重排，保留一点手贴的歪斜。
+- **关系图**：互相引用、同标签、同地点、同一天四类关系，权重滑杆合计始终 100%，可一键均分；实时或预计算；平面或一颗真正的 3D 纸球（经纬网、拖拽惯性、缩放、背面淡出）；时间切片；两点找“最宽的路”；标签星系；Louvain 分团；关系档案；手动连线与隐藏规则；孤岛、叶子、枢纽体检。
+- 关系图还有：沿最强关系自动漫游、最近八步的“走过的路”、最多八个视角书签、低动效模式、SVG / 2× PNG 导出、带图例和二维码的 A3 海报、“复制成一段话”、“存成带 @ 引用的笔记”，以及两个中心的交集对比。演示数据配了 13 篇笔记、8 篇日记和一组互相引用的待办。
+
+</details>
+
+<details>
+<summary><b>数据、信任与舒适</b> —— 备份、记录体检、分享、外观、离线</summary>
+
+- **离线备份包**：设置 → 离线备份 → 导出，把整库（含剪贴板）打成一个 `.inksime` 文件，用独立口令加密。恢复时可选合并或覆盖；不依赖 GitHub，也不依赖主密码。
+- **记录体检**：扫空笔记、半年没动的笔记、空剪贴板、纸太多的板子、积压两周的待办、只差大小写的重复标签；空笔记可一键清理。
+- **导出 / 导入**：明文 JSON 导出会逐块拉取并解密所有剪贴板；导入按时间合并，不会覆盖更新的记录。
+- **加密分享**：笔记可导出带口令的自包含 HTML，文件本身只有密文；分享链接把密文放在 `#` 后面，口令另给。
+- **到期提醒**：开启后，待办到期会发浏览器通知（只在页面开着时），没有推送服务器。
+- **游客模式**：游客存储不写 IndexedDB、不写 localStorage、不发数据请求；刷新即重置，可以随便改、随便试。
+- **外观**：五种强调色、三档阅读字号、跟随系统 / 亮 / 暗主题；设置只影响本机。尊重系统的减少动态效果偏好，关系图也有自己的低动效开关。
+- **可安装的 PWA**：`manifest.webmanifest` 和 `sw.js` 让它在首次访问后有应用图标和离线外壳。
+- **锁定**：闲置 5 / 15 / 30 分钟自动锁定；一键“锁定并清除令牌”会从内存拿掉密钥和令牌。
+- **搜索**：标题、正文、地点、标签、账目备注、日记和贴纸卡都能搜；支持标签筛选、命中高亮、搜索历史和 `Ctrl/⌘ + K` 命令面板。
+- **键盘友好**：方向键能在关系图的卡片间走（回车换中心，退格返回），选中的贴纸可用方向键微调；大多数操作都有可见的文字标签或 title。
+
+</details>
+
+### 快捷键
+
+| 按键 | 作用 |
+| --- | --- |
+| `Ctrl/⌘ + K` | 命令面板：全库搜索并跳转 |
+| `Ctrl/⌘ + Enter` | 在编辑面板里保存 |
+| `Ctrl/⌘ + F` | 在笔记或日记里查找替换 |
+| `Alt + Q` | 打开安静模式；回车收进收件箱 |
+| `Esc` | 关闭面板、收起侧栏或退出全屏 |
+| `Enter` | 提交待办、打卡或安静模式里的一行字 |
+| `← / →` | 前一天 / 后一天的日记 |
+| `Ctrl/⌘ + 滚轮` | 缩放剪贴板 |
+| 旋转时按住 `Shift` | 以 15° 对齐贴纸 |
+| `Delete` / 方向键 | 删除或微调选中的贴纸 |
+| 剪贴板里按 `B` / `E` | 批注笔 / 橡皮 |
+
+### 仓库地图
+
+```text
+.
+├─ index.html                  应用外壳与静态首页
+├─ inksime-standalone.html     单文件离线版
+├─ sw.js                       网络优先的 Service Worker
+├─ manifest.webmanifest        PWA 清单
+├─ assets/
+│  ├─ css/app.css              纸与墨的设计系统
+│  ├─ js/                      53 个无依赖的 ES 模块
+│  │  ├─ app.js               启动、连接页、路由、命令面板
+│  │  ├─ views.js             各页面与编辑器
+│  │  ├─ store.js             记录馆、CRUD、同步与合并
+│  │  ├─ crypto.js             PBKDF2 + AES-256-GCM
+│  │  ├─ backend.js            GitHub 与本机存储适配
+│  │  ├─ board.js              无限剪贴板
+│  │  ├─ relgraph.js           关系图与 3D 纸球
+│  │  ├─ insights.js           日历与统计
+│  │  ├─ tutorial.js           新手引导
+│  │  ├─ i18n.js               英文界面文案
+│  │  └─ demo.js               游客示例数据
+│  ├─ audio/ · midi/           可选的环境声与钢琴曲
+│  └─ readme/                  本 README 的海报、图标与截图
+├─ SEO.md                      收录与语言取舍
+└─ LICENSE                     GPL-3.0
+```
+
+可以从 [index.html](./index.html)、[crypto.js](./assets/js/crypto.js)、[store.js](./assets/js/store.js)、[backend.js](./assets/js/backend.js)、[board.js](./assets/js/board.js) 或 [relgraph.js](./assets/js/relgraph.js) 读起。收录与语言决策写在 [SEO.md](./SEO.md) 里；音频与 MIDI 的出处分别在 [assets/audio/CREDITS.md](./assets/audio/CREDITS.md) 和 [assets/midi/CREDITS.md](./assets/midi/CREDITS.md)。
+
+### 打不开？先看这里
+
+| 现象 | 可能的原因 | 怎么办 |
+| --- | --- | --- |
+| 停在启动画面 | 直接双击了 `index.html`（`file://`） | 改开 `inksime-standalone.html`，或用 HTTP 起本地服务器。 |
+| 报 `does not provide an export named …` | 缓存里新旧模块拼在了一起 | 应用会自动清缓存重载一次；不行就点失败页的“修复缓存并重载”，或清除站点数据。IndexedDB 不会丢，除非你也勾了它。 |
+| 刚部署完还是旧版 | CDN 边缘缓存（最长四小时） | 刷新；着急就 purge CDN。 |
+| “没能启动 · 启动超时” | 云端请求挂住，或浏览器存储被拦 | 重试；检查网络 / 代理和浏览器控制台。 |
+| 登录后“读取云端超时” | GitHub API 不通 | 检查令牌和网络；数据仍在仓库里。 |
+| 一直转圈 | 密文很大或网速很慢 | 最多九秒会回到登录页。 |
+| 忘了主密码 | 设计上没有找回 | 无法重置；只能从你保留的 `.inksime` 离线备份包或 JSON 导出恢复。 |
+
+### 参与、致谢与许可
+
+欢迎到 [INKSiME 仓库](https://github.com/Michael-Jinrong-Luo/INKSiME/issues) 提 issue 或 PR。请继续保持：无第三方依赖、本地优先、安静克制。
+
+- **作者：** [Michael J. Luo](https://github.com/Michael-Jinrong-Luo)
+- **浏览器扩展：** [INKSiME-Plugins](https://github.com/Michael-Jinrong-Luo/INKSiME-Plugins)
+- **技术：** 原生 HTML、CSS、JavaScript；Web Crypto；IndexedDB；Service Worker。字体：Newsreader、Inter Tight、JetBrains Mono、Noto Serif SC，来自 Google Fonts。
+- **出处：** [音频](./assets/audio/CREDITS.md) 与 [MIDI](./assets/midi/CREDITS.md)。
+- **许可：** [GPL-3.0](./LICENSE)。
+- **README 美术：** [`assets/readme/`](./assets/readme/) 里的手绘海报、章节图标和截图排版是为本仓库制作的；截图来自线上游客模式。
+
+站点默认英文，方便搜索收录；连接页和设置里可以切换中文 / English。取舍详见 [SEO.md](./SEO.md)。
+
+<p align="right"><a href="#top">回到顶部 ↑</a> · <a href="#english">English ↑</a></p>
